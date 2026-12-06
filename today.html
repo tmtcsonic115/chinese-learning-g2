@@ -115,6 +115,11 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
       <label class="btn"><input type="file" id="bookPick" accept="image/*">從相簿選</label>
       <span class="msg" id="bookMsg">拍好以後，會自動讀出今天要寫的作業。</span>
     </div>
+    <div class="paste">
+      <textarea id="pasteT" rows="3" aria-label="打字或貼上聯絡簿內容" placeholder="也可以打字或貼上聯絡簿內容，一行一項，例如：&#10;1. 國習 P.20&#10;2. 數習 P.45　3. 唸課文三遍"></textarea>
+      <button class="btn main" id="pasteGo" type="button">自動整理成作業</button>
+    </div>
+    <div class="quick" id="quick"></div>
     <div class="bookimg" id="bookImg" hidden></div>
     <form class="add" id="addForm">
       <select id="addSubj" aria-label="科目"><option>國語</option><option>數學</option><option>生活</option><option>英語</option><option>其他</option></select>
@@ -156,7 +161,10 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
     <h2>給爸爸媽媽看的紀錄 <small id="recSub"></small></h2>
     <table class="stack"><thead><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th><th>照片</th></tr></thead><tbody id="recBody"></tbody></table>
     <p class="tot" id="tot"></p>
-    <details><summary>前幾天的紀錄</summary><ul class="hist" id="hist"><li class="msg">讀取中…</li></ul></details>
+    <h3 class="calh">每天的完成紀錄</h3>
+    <p class="msg" id="calSum"></p>
+    <div class="cal" id="cal"></div>
+    <details><summary>每天寫了哪些作業</summary><ul class="hist" id="hist"></ul></details>
     <details><summary>完成通知設定</summary>
       <div class="set">
         <label><input type="checkbox" id="nOn" checked>每寫完一項，就用 Gmail 寄通知（附完成照片）</label>
@@ -202,6 +210,13 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
 .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .add input{flex:1 1 180px;min-height:48px;font-size:20px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
 .add select{min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--paper);padding:0 8px}
+ .paste{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:stretch}
+.paste textarea{flex:1 1 260px;min-height:76px;font-size:18px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);resize:vertical;line-height:1.4}
+.paste .btn{align-self:flex-end}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.quick span{font-size:14px;color:var(--soft)}
+.quick button{min-height:40px;border-radius:99px;border:2px dashed var(--line);background:var(--paper);padding:0 12px;cursor:pointer;font-size:16px}
+.quick button:hover{border-style:solid;border-color:var(--sun)}
 #items{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
 .it{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--paper)}
 .it.doing{border-color:var(--red);background:light-dark(#fff0e4,#3a2316)}
@@ -227,6 +242,14 @@ th{font-size:14px;color:var(--soft);font-weight:400}
 td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 td img{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .tot{font-size:20px;margin:10px 0 0}
+.calh{font-size:20px;margin:18px 0 2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.cal div{border:2px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;min-height:74px;background:var(--paper)}
+.cal div.today{border-color:var(--red)}
+.cal div.all{background:light-dark(#fff1c7,#3d3110);border-color:var(--sun)}
+.cal small{display:block;font-size:12px;color:var(--soft)}
+.cal b{display:block;font-size:15px;color:var(--sun);line-height:1.3;word-break:break-all}
+.cal svg{width:24px;height:24px;display:block;margin:2px auto 0}
 details{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:18px}
 .set{display:grid;gap:10px;margin-top:8px}
@@ -269,6 +292,24 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size
     <p class="msg" id="proofMsg"></p>
   </div>
 </div>
+<div class="ov" id="reward" hidden role="dialog" aria-modal="true" aria-labelledby="rwT">
+  <div class="dlg rw"><div class="conf" id="conf" aria-hidden="true"></div>
+    <div id="rwPic" aria-hidden="true"></div>
+    <h3 id="rwT"></h3><p id="rwP"></p>
+    <div class="rwS" id="rwS"></div>
+    <button class="btn main" id="rwOk">好耶！</button>
+  </div>
+</div>
+<style>
+.rw{position:relative;overflow:hidden}
+.rw #rwPic svg{width:150px;height:150px;animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.2) rotate(-20deg);opacity:0}}
+.rwS{font-size:34px;letter-spacing:4px;color:var(--sun);margin:-6px 0 8px}
+.rwS i{font-style:normal;color:var(--line)}
+.conf{position:absolute;inset:0;pointer-events:none}
+.conf span{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.6s linear forwards}
+@keyframes fall{to{transform:translateY(560px) rotate(720deg);opacity:.2}}
+</style>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script>
@@ -296,8 +337,11 @@ try{if(!window.claude&&parent!==window&&parent.claude)window.claude=parent.claud
 const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
 const dayRef=()=>db.collection('data/users/'+uid).doc('day-'+day.date);
 let chain=Promise.resolve();
+let HIST={};try{HIST=JSON.parse(localStorage.getItem('hw-hist')||'{}')||{}}catch(e){}
+const sumDay=d=>{const it=(d.items||[]).filter(x=>x.status==='done');return {n:(d.items||[]).length,d:it.length,ms:it.reduce((a,x)=>a+(x.ms||0),0),items:it.map(x=>[x.name,x.ms||0]),all:(d.items||[]).length>0&&it.length===(d.items||[]).length}};
+function saveHist(){try{localStorage.setItem('hw-hist',JSON.stringify(HIST))}catch(e){}}
 function save(){
-  day.upd=Date.now();
+  day.upd=Date.now();if(day.items.length){HIST[day.date]=sumDay(day);saveHist()}
   try{localStorage.setItem('hw-day',JSON.stringify(day))}catch(e){}
   if(db&&uid){const body=JSON.parse(JSON.stringify(day));body.items.forEach(i=>{if(i.proof&&!i.proof.id)delete i.proof});if(body.book&&!body.book.id)body.book=null;
     chain=chain.then(()=>dayRef().set(body)).catch(()=>{})}
@@ -339,7 +383,7 @@ function render(){
   if(cur){$('#fName').textContent=cur.name;$('#fNow').textContent=`${cur.subject||''}・${hm(cur.start)} 開始寫`;tick()}
   else{const left=day.items.filter(x=>x.status==='todo').length;$('#fNow').textContent='作業計時';$('#fName').textContent=left?'選一項作業，按「開始寫」':(day.items.length?'今天的作業都寫完了！':'先拍聯絡簿或自己加作業');
     $('#clock').textContent='00:00';$('#nextCheer').textContent='開始寫就會計時';$('#arc').style.strokeDashoffset=553}
-  renderRec();
+  renderRec();try{renderQuick()}catch(e){}
 }
 function renderRec(){
   const rows=day.items.filter(x=>x.status!=='todo');
@@ -410,9 +454,9 @@ $('#addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#addNa
 $('#undoBtn').onclick=()=>{const c=doing();if(!c)return;c.status='todo';delete c.start;delete c.cheers;save();render()};
 
 /* 完成 → 拍照 → 通知 */
-let proofFor=null,sent=false;
+let proofFor=null,sent=false,proofFresh=false;
 function openProof(x,fresh){
-  proofFor=x.id;sent=false;$('#proofT').textContent=fresh?'好棒，寫完了！':'補拍完成照片';
+  proofFor=x.id;sent=false;proofFresh=fresh;$('#proofT').textContent=fresh?'好棒，寫完了！':'補拍完成照片';
   $('#proofP').textContent=fresh?`「${x.name}」花了 ${mins(x.ms)}。拍下寫好的作業，給爸爸媽媽看！`:`「${x.name}」`;
   $('#proofMsg').textContent='';$('#proof').hidden=false;
 }
@@ -424,10 +468,10 @@ $('#proofIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';const x=find(proofFor);if(!f||!x)return;
   $('#proofMsg').textContent='照片存起來中…';
   try{const big=await shrink(f,1600,.8);x.proof=await keep(big);save();render();
-    $('#proof').hidden=true;toast('照片存好了！');notify(x,big)}
+    $('#proof').hidden=true;notify(x,big);if(proofFresh)showReward(x);else toast('照片存好了！')}
   catch(err){$('#proofMsg').textContent=(err&&err.message)||'照片存不起來，再拍一次。'}
 });
-$('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null)};
+$('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null);if(x&&proofFresh)showReward(x)};
 
 async function notify(x,blob){
   if(!cfg.notify||!cfg.mail)return;
@@ -502,14 +546,59 @@ async function onBook(e){
 }
 $('#bookCam').addEventListener('change',onBook);$('#bookPick').addEventListener('change',onBook);
 
+/* 獎勵畫面 */
+const STAR='<svg viewBox="0 0 100 100"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="var(--sun)" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="48" r="4" fill="#3b2418"/><circle cx="60" cy="48" r="4" fill="#3b2418"/><path d="M41 60q9 8 18 0" fill="none" stroke="#3b2418" stroke-width="3.5" stroke-linecap="round"/></svg>';
+const CUP='<svg viewBox="0 0 100 100"><path d="M28 12h44v22a22 22 0 0 1-44 0z" fill="var(--sun)" stroke="#c98a00" stroke-width="3"/><path d="M28 18H14q0 18 16 20M72 18h14q0 18-16 20" fill="none" stroke="#c98a00" stroke-width="5"/><rect x="44" y="56" width="12" height="16" fill="#e0a21b"/><rect x="30" y="72" width="40" height="12" rx="3" fill="var(--red)"/><path d="M50 20l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#fff"/></svg>';
+function streak(){let n=0;const d=new Date();for(;;){const k=ymd(d);if(HIST[k]&&HIST[k].all){n++;d.setDate(d.getDate()-1)}else break}return n}
+function fanfare(big){unlock();if(!actx)return;try{const t=actx.currentTime,seq=big?[523,659,784,1047,0,784,1047,1319]:[659,784,1047];
+  seq.forEach((f,i)=>{if(!f)return;const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;const s0=t+i*.14;
+    g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.3,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.45);o.connect(g).connect(actx.destination);o.start(s0);o.stop(s0+.5)})}catch(e){}}
+function showReward(x){
+  const n=day.items.length,d=day.items.filter(i=>i.status==='done').length,all=n>0&&d===n;
+  $('#rwPic').innerHTML=all?CUP:STAR;
+  $('#rwT').textContent=all?'今天的作業全部完成！':'好棒，完成一項了！';
+  const tot=day.items.filter(i=>i.status==='done').reduce((a,i)=>a+i.ms,0),st=streak();
+  $('#rwP').textContent=all?`今天一共寫了 ${mins(tot)}${st>1?`，已經連續 ${st} 天全部完成！`:'。'}`:`「${x.name}」用了 ${mins(x.ms)}，還有 ${n-d} 項，加油！`;
+  $('#rwS').innerHTML='★'.repeat(d)+'<i>'+'★'.repeat(n-d)+'</i>';
+  const cols=['#e04e2b','#ffc845','#2f8a52','#2f7fc1','#8a5cc2','#ff9a3c'];
+  $('#conf').innerHTML=Array.from({length:all?60:24},(_,i)=>`<span style="left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-delay:${(Math.random()*.9).toFixed(2)}s;animation-duration:${(2+Math.random()*1.4).toFixed(2)}s"></span>`).join('');
+  $('#reward').hidden=false;fanfare(all);renderCal();
+}
+$('#rwOk').onclick=()=>{$('#reward').hidden=true};
+
+/* 聯絡簿：打字或貼上自動整理、常用作業 */
+const guessSubj=t=>/數|算|加法|減法|乘法/.test(t)?'數學':/英|english|abc/i.test(t)?'英語':/生活/.test(t)?'生活':/國|生字|造句|圈詞|課文|唸|讀|聽寫|ㄅ本|ㄋ本|甲本|乙本|注音|作文|日記/.test(t)?'國語':'其他';
+const isNote=t=>/帶|簽名|繳|收費|考試|小考|通知|記得|請家長|穿/.test(t);
+function addItems(list){let added=0,notes=0;list.forEach((t,i)=>{t=t.trim().slice(0,60);if(t.length<2)return;
+    if(isNote(t)){if(!day.notes.includes(t)){day.notes.push(t);notes++}return}
+    if(day.items.some(x=>x.name===t))return;day.items.push({id:'h'+Date.now().toString(36)+i,name:t,subject:guessSubj(t),status:'todo'});added++});
+  save();render();return [added,notes]}
+$('#pasteGo').onclick=()=>{const v=$('#pasteT').value;if(!v.trim()){toast('先打字或貼上聯絡簿內容');return}
+  const parts=v.replace(/\r/g,'').split(/\n|；|;|(?=[①-⑳])|(?=(?:^|[\s，,])[0-9０-９]{1,2}\s*[.、．)）]\s*\D)/).map(x=>x.replace(/^[\s，,]*(?:[0-9０-９]{1,2}|[①-⑳]|[一二三四五六七八九十])\s*[.、．)）]?\s*/,'').replace(/[。，,]+$/,'').trim()).filter(Boolean);
+  const [a,n]=addItems(parts);$('#pasteT').value='';toast(a||n?`加入 ${a} 項作業${n?`、${n} 個提醒`:''}`:'沒有找到新的作業')};
+function renderQuick(){const cnt={};Object.values(HIST).forEach(h=>(h.items||[]).forEach(([nm])=>{cnt[nm]=(cnt[nm]||0)+1}));
+  const base=['國習','數習','唸課文','生字練習','圈詞','造句','聽寫準備','訂正'];
+  const list=[...Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8),...base].filter((v,i,a)=>a.indexOf(v)===i&&!day.items.some(x=>x.name===v)).slice(0,12);
+  $('#quick').innerHTML='<span>常用作業，點一下就加入：</span>'+list.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}
+$('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)addItems([b.dataset.q])});
+
+/* 每天的完成紀錄（日曆） */
+function renderCal(){const cells=[],d=new Date();d.setDate(d.getDate()-13);let month=0,allDays=0;const mo=new Date().getMonth();
+  for(let i=0;i<14;i++){const k=ymd(d),h=HIST[k];
+    cells.push(`<div class="${k===TODAY?'today ':''}${h&&h.all?'all':''}"><small>${d.getMonth()+1}/${d.getDate()} ${WK[d.getDay()]}</small>${h&&h.all?CUP:''}<b>${h&&h.d?'★'.repeat(Math.min(h.d,6)):''}</b>${h&&h.ms?`<small>${Math.round(h.ms/60000)} 分</small>`:''}</div>`);
+    d.setDate(d.getDate()+1)}
+  Object.entries(HIST).forEach(([k,h])=>{if(new Date(k+'T00:00').getMonth()===mo&&k.slice(0,4)==TODAY.slice(0,4)){month+=h.d||0;if(h.all)allDays++}});
+  $('#cal').innerHTML=cells.join('');const st=streak();
+  $('#calSum').textContent=`這個月得到 ★ ${month} 顆，全部完成 ${allDays} 天${st?`，現在連續 ${st} 天`:''}。`;
+  const ks=Object.keys(HIST).filter(k=>k!==TODAY).sort().reverse().slice(0,30);
+  $('#hist').innerHTML=ks.length?ks.map(k=>{const h=HIST[k];return `<li><b>${esc(k)}</b>：完成 ${h.d}/${h.n} 項${h.ms?`，共 ${mins(h.ms)}`:''}${h.all?'　全部完成':''}<div class="msg">${(h.items||[]).map(([nm,ms])=>`${esc(nm)}（${mins(ms)}）`).join('、')}</div></li>`}).join(''):'<li class="msg">還沒有前幾天的紀錄。</li>';
+  renderQuick()}
+
 /* 歷史 */
 async function loadHist(){
-  const h=$('#hist');if(!db||!uid){h.innerHTML='<li class="msg">登入 Claude 才會保存每天的紀錄。</li>';return}
-  try{const q=await db.collection('data/users/'+uid).orderBy('date','desc').limit(15).get();
-    const ds=q.docs.map(d=>d.data()).filter(d=>d&&d.date&&d.date!==TODAY);
-    h.innerHTML=ds.length?ds.map(d=>{const it=(d.items||[]).filter(x=>x.status==='done');const t=it.reduce((a,x)=>a+(x.ms||0),0);
-      return `<li><b>${esc(d.date)}</b>：完成 ${it.length}/${(d.items||[]).length} 項${t?`，共 ${mins(t)}`:''}<div class="msg">${it.map(x=>`${esc(x.name)}（${mins(x.ms)}）`).join('、')}</div></li>`}).join(''):'<li class="msg">還沒有前幾天的紀錄。</li>'}
-  catch(e){h.innerHTML='<li class="msg">紀錄暫時讀不到。</li>'}
+  renderCal();if(!db||!uid)return;
+  try{const q=await db.collection('data/users/'+uid).orderBy('date','desc').limit(40).get();
+    q.docs.map(d=>d.data()).forEach(d=>{if(d&&d.date&&d.date!==TODAY&&!HIST[d.date]&&(d.items||[]).length)HIST[d.date]=sumDay(d)});saveHist();renderCal()}catch(e){}
 }
 
 render();
