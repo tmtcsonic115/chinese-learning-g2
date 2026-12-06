@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的點數</title>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;--red:#e04e2b;--gold:#f2b822;--gold2:#c2410c;--bad:#c62f2f;--ok:#e07b00}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:22px/1.5 "LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.hidden{display:none!important}
+main{padding:18px max(2.5vw,14px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--paper);border:3px solid var(--line);border-radius:24px;padding:18px 22px}
+h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
+.hero{text-align:center;background:linear-gradient(180deg,#fff6d6,var(--paper));border-color:var(--gold)}
+.hero .big{font-size:96px;font-weight:700;line-height:1;color:var(--gold2);font-variant-numeric:tabular-nums}
+.hero .big::before{content:"⭐";font-size:70px;margin-right:6px}
+.hero p{margin:6px 0;font-size:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.stats div{background:#fff;border:2px solid var(--line);border-radius:16px;padding:8px}.stats small{display:block;color:var(--soft);font-size:17px}.stats b{font-size:30px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.days div{background:#fff;border:2px solid var(--line);border-radius:14px;text-align:center;padding:6px 2px;font-size:16px;color:var(--soft)}
+.days b{display:block;font-size:24px;color:var(--ink)}.days .neg b{color:var(--bad)}.days .td{border-color:var(--red)}
+.log{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.log li{display:flex;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px dashed var(--line);font-size:20px}
+.log li b{margin-left:auto;font-size:24px;color:var(--ok);white-space:nowrap}.log li.neg b{color:var(--bad)}.log li.rd b{color:var(--gold2)}
+.log time{color:var(--soft);font-size:17px;flex:none;width:3.2em}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.rw{background:#fff;border:3px solid var(--line);border-radius:20px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.rw .ic{font-size:56px;line-height:1.1}.rw .nm{font-size:22px;font-weight:700}.rw .cost{font-size:22px;color:var(--gold2);font-weight:700}
+.rw button{min-height:54px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:22px;font-weight:700}
+.rw button:disabled{background:var(--line);color:var(--soft)}
+.rw .need{font-size:16px;color:var(--soft)}
+.rules{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:19px}
+.rules li{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}.rules b{color:var(--ok)}.rules .neg b{color:var(--bad)}
+.btn{min-height:54px;padding:0 20px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);font-size:20px}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.par input{min-height:50px;border:2px solid var(--line);border-radius:12px;padding:4px 10px;background:#fff;font-size:20px}
+.par .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.par table{width:100%;border-collapse:collapse;font-size:19px}.par td{padding:4px;border-bottom:1px dashed var(--line)}.par td input{width:100%}
+.ov{position:fixed;inset:0;background:rgba(40,20,8,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:var(--paper);border-radius:26px;padding:24px;max-width:460px;width:100%;text-align:center;border:4px solid var(--gold)}
+.dlg h3{font-size:30px;margin:0 0 6px}.dlg p{font-size:22px}.dlg .ic{font-size:80px}
+.dlg .row{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.pin{display:flex;gap:10px;justify-content:center;margin:10px 0}.pin input{width:200px;text-align:center;font-size:34px;letter-spacing:10px;min-height:64px;border:3px solid var(--line);border-radius:14px}
+.note{color:var(--soft);font-size:17px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.acts button{min-height:150px;border-radius:22px;border:3px solid var(--gold);background:#fff6d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.acts span{font-size:60px;line-height:1.1}.acts b{font-size:28px}.acts small{font-size:18px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <section class="card hero">
+      <h2>我的點數</h2>
+      <div class="big" id="tot">0</div>
+      <p id="msg"></p>
+      <div class="stats"><div><small>今天得到</small><b id="sToday">0</b></div><div><small>這 7 天</small><b id="sWeek">0</b></div><div><small>已經兌換</small><b id="sUsed">0</b></div></div>
+    </section>
+    <section class="card" id="daysCard" style="margin-top:18px">
+      <h3 style="margin-top:0">最近 7 天</h3>
+      <div class="days" id="days"></div>
+      <h3>點數紀錄</h3>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+  <div>
+    <section class="card" id="actCard">
+      <h2>加分活動</h2>
+      <div class="acts"><button data-act="piano"><span>🎹</span><b>練鋼琴</b><small id="aPiano"></small></button><button data-act="sport"><span>🏃</span><b>運動</b><small id="aSport"></small></button></div>
+      <ul class="log" id="actLog" style="max-height:200px;margin-top:8px"></ul>
+    </section>
+    <section class="card" id="shopCard" style="margin-top:18px">
+      <h2>兌換獎勵</h2>
+      <div class="shop" id="shop"></div>
+    </section>
+    <section class="card" id="rulesCard" style="margin-top:18px">
+      <h3 style="margin-top:0">怎麼得到點數？</h3>
+      <ul class="rules" id="rules"></ul>
+      <p style="margin-top:14px" id="parBtnWrap"><button class="btn" id="parBtn">🔒 家長專區</button></p>
+    </section>
+    <section class="card par hidden" id="par" style="margin-top:18px">
+      <h2>家長專區</h2>
+      <h3 style="margin-top:0">手動加分／扣分</h3>
+      <div class="row"><input id="adjP" type="number" placeholder="點數，扣分打負數" style="width:12em"><input id="adjW" placeholder="原因，例如：主動整理書包" style="flex:1;min-width:12em"><button class="btn main" id="adjGo">送出</button></div>
+      <h3>得分規則</h3>
+      <table id="ruleT"></table>
+      <h3>獎勵清單</h3>
+      <table id="rwT"></table>
+      <div class="row"><button class="btn" id="rwAdd">＋ 新增獎勵</button><button class="btn main" id="parSave">儲存規則和獎勵</button><span class="note" id="parMsg"></span></div>
+      <h3>密碼</h3>
+      <div class="row"><input id="pinNew" type="password" inputmode="numeric" maxlength="8" placeholder="新的家長密碼"><button class="btn" id="pinSet">更改密碼</button><button class="btn" id="parLock">鎖上家長專區</button></div>
+      <p class="note">兌換獎勵時，如果有開「完成通知」，會寄信給爸爸媽媽。</p>
+    </section>
+  </div>
+</main>
+<div class="ov hidden" id="ov"><div class="dlg" id="dlg"></div></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const P=()=>parent.gyPts;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hm=t=>{const d=new Date(t);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+const RNAME=[['piano','練鋼琴（計時完成）'],['sport','運動（計時完成）'],['actMin','鋼琴、運動要做幾分鐘'],['actCap','鋼琴、運動每天各算幾次'],['done','完成一項作業'],['ontime','在時間內完成'],['photo','拍完成照片'],['all','今天作業全部完成'],['streak','連續全部完成（每天 × 天數）'],['water','喝水一次'],['waterCap','喝水每天最多算幾次'],['prac','練習一回合（答對六成以上）'],['perfect','練習全對再加'],['pracCap','練習每天最多得幾點'],['over','作業超時'],['wc','上廁所超過 15 分鐘']];
+const CAPS=new Set(['waterCap','pracCap','actMin','actCap']);
+function say(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}}
+function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),today=g.dk();
+  $('#tot').textContent=tot;
+  const earned=o.log.filter(r=>r.kind!=='redeem');const used=-o.log.filter(r=>r.kind==='redeem').reduce((a,r)=>a+r.p,0);
+  $('#sToday').textContent=g.dayNet(today,o);$('#sUsed').textContent=used;
+  let wk=0,dh='';for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=g.dk(d.getTime()),n=g.dayNet(k,o);wk+=n;
+    dh+=`<div class="${n<0?'neg':''} ${i===0?'td':''}">${d.getMonth()+1}/${d.getDate()}<b>${n>0?'+':''}${n}</b></div>`}
+  $('#sWeek').textContent=wk;$('#days').innerHTML=dh;
+  const cheapest=Math.min(...o.rewards.map(r=>+r.cost||0).filter(Boolean));
+  $('#msg').textContent=!o.log.length?'寫作業、喝水、做練習都可以得到點數！':tot>=cheapest?'可以去兌換獎勵囉！':`再 ${cheapest-tot} 點就可以換獎勵了，加油！`;
+  $('#log').innerHTML=o.log.length?o.log.slice(-60).reverse().map(r=>`<li class="${r.kind==='redeem'?'rd':r.p<0?'neg':''}"><time>${r.d===today?hm(r.at):r.d.slice(5).replace('-','/')}</time><span>${esc(r.why)}</span><b>${r.p>0?'+':''}${r.p}</b></li>`).join(''):'<li class="note">還沒有點數紀錄。</li>';
+  $('#shop').innerHTML=o.rewards.map((r,i)=>`<div class="rw"><div class="ic">${esc(r.icon||'🎁')}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${tot>=r.cost?`<button data-r="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}</div>`).join('')||'<p class="note">家長還沒設定獎勵。</p>';
+  $$('#shop [data-r]').forEach(b=>b.onclick=()=>redeem(+b.dataset.r));
+  const R=o.rules;$('#rules').innerHTML=RNAME.filter(([k])=>!CAPS.has(k)).map(([k,n])=>`<li class="${R[k]<0?'neg':''}"><span>${n}</span><b>${R[k]>0?'+':''}${R[k]}</b></li>`).join('')+`<li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li>`;
+  const A=parent.gyAct;if(A){const L=A.list();[['piano','#aPiano'],['sport','#aSport']].forEach(([k,id])=>{const n=A.count(k);$(id).textContent=A.running()===k?'計時中…':n>=R.actCap?`今天完成 ${n} 次 ✓`:`做 ${R.actMin} 分鐘得 ${R[k]} 點`});
+    $('#actLog').innerHTML=L.length?L.slice().reverse().map(r=>`<li><time>${hm(r.s)}</time><span>${r.k==='piano'?'🎹 練鋼琴':'🏃 運動'} ${r.min} 分鐘</span><b>${r.ok?'完成':'沒做完'}</b></li>`).join(''):'<li class="note">今天還沒有活動紀錄。按上面的按鈕開始計時。</li>'}}
+window.renderPts=renderPts;
+$$('[data-act]').forEach(b=>b.onclick=()=>{try{parent.gyAct.start(b.dataset.act)}catch(e){}});
+function dlg(html){$('#dlg').innerHTML=html;$('#ov').classList.remove('hidden')}
+const close=()=>$('#ov').classList.add('hidden');
+function redeem(i){const g=P(),o=g.load(),r=o.rewards[i],tot=g.total(o);if(!r||tot<r.cost)return;
+  dlg(`<div class="ic">${esc(r.icon||'🎁')}</div><h3>要兌換「${esc(r.name)}」嗎？</h3><p>會用掉 ⭐ ${r.cost} 點，剩下 ${tot-r.cost} 點。</p><div class="row"><button class="btn" id="no">再想想</button><button class="btn main" id="yes">確定兌換</button></div>`);
+  $('#no').onclick=close;$('#yes').onclick=async()=>{g.add(-r.cost,`兌換：${r.name}`,null,'redeem');renderPts();say(`兌換成功！記得拿給爸爸媽媽看喔`);
+    dlg(`<div class="ic">🎉</div><h3>兌換成功！</h3><p>「${esc(r.name)}」<br>把這個畫面給爸爸媽媽看。</p><p class="note" id="mailSt">通知爸爸媽媽中…</p><div class="row"><button class="btn main" id="ok">好</button></div>`);$('#ok').onclick=close;
+    let sent=false;try{const w=parent.document.getElementById('f-today').contentWindow;sent=await w.notifyRedeem(r.name,r.cost,g.total())}catch(e){}
+    const m=$('#mailSt');if(m)m.textContent=sent?'已經寄信通知爸爸媽媽了':'（沒有寄信通知，請直接告訴爸爸媽媽）'}}
+/* ---------- 家長專區 ---------- */
+const PIN=()=>{try{return localStorage.getItem('hw-pts-pin')||''}catch(e){return ''}};
+$('#parBtn').onclick=()=>{const has=PIN();
+  dlg(`<h3>${has?'輸入家長密碼':'設定家長密碼'}</h3><p class="note">${has?'':'第一次使用，請設定 4 位以上數字，小孩就不能自己加分。'}</p><div class="pin"><input id="pin" type="password" inputmode="numeric" maxlength="8" autocomplete="off"></div><p id="pinMsg" class="note"></p><div class="row"><button class="btn" id="no">取消</button><button class="btn main" id="yes">確定</button></div>`);
+  $('#pin').focus();$('#no').onclick=close;
+  $('#yes').onclick=()=>{const v=$('#pin').value.trim();if(!has){if(!/^\d{4,8}$/.test(v)){$('#pinMsg').textContent='請輸入 4 到 8 位數字';return}try{localStorage.setItem('hw-pts-pin',v)}catch(e){}}
+    else if(v!==has){$('#pinMsg').textContent='密碼不對';$('#pin').value='';return}
+    close();openPar()}};
+let RW=[];
+function openPar(){const o=P().load();$('#par').classList.remove('hidden');
+  $('#ruleT').innerHTML=RNAME.map(([k,n])=>`<tr><td>${n}</td><td style="width:7em"><input type="number" data-k="${k}" value="${o.rules[k]}"></td></tr>`).join('');
+  RW=o.rewards.map(r=>({...r}));drawRW();$('#par').scrollIntoView({behavior:'smooth'})}
+function drawRW(){$('#rwT').innerHTML='<tr><td style="width:5em">圖示</td><td>獎勵</td><td style="width:7em">點數</td><td style="width:4em"></td></tr>'+RW.map((r,i)=>`<tr><td><input data-i="${i}" data-f="icon" value="${esc(r.icon||'')}"></td><td><input data-i="${i}" data-f="name" value="${esc(r.name)}"></td><td><input type="number" data-i="${i}" data-f="cost" value="${r.cost}"></td><td><button class="btn" data-del="${i}" style="min-height:44px;padding:0 10px">刪</button></td></tr>`).join('');
+  $$('#rwT input').forEach(x=>x.oninput=()=>{const r=RW[+x.dataset.i];r[x.dataset.f]=x.dataset.f==='cost'?+x.value:x.value});
+  $$('#rwT [data-del]').forEach(b=>b.onclick=()=>{RW.splice(+b.dataset.del,1);drawRW()})}
+$('#rwAdd').onclick=()=>{RW.push({icon:'🎁',name:'新的獎勵',cost:50});drawRW()};
+$('#parSave').onclick=()=>{const g=P(),o=g.load();$$('#ruleT input').forEach(x=>{const v=+x.value;if(!isNaN(v))o.rules[x.dataset.k]=v});
+  o.rewards=RW.filter(r=>r.name&&r.cost>0);g.keep(o);g.refresh();renderPts();$('#parMsg').textContent='已儲存'};
+$('#adjGo').onclick=()=>{const p=+$('#adjP').value,w=$('#adjW').value.trim();if(!p){$('#adjP').focus();return}
+  P().add(p,'爸爸媽媽：'+(w||(p>0?'表現很好':'扣分')),null,'parent');$('#adjP').value='';$('#adjW').value='';renderPts()};
+$('#pinSet').onclick=()=>{const v=$('#pinNew').value.trim();if(!/^\d{4,8}$/.test(v)){$('#parMsg').textContent='密碼要 4 到 8 位數字';return}try{localStorage.setItem('hw-pts-pin',v)}catch(e){}$('#pinNew').value='';$('#parMsg').textContent='密碼已更改'};
+$('#parLock').onclick=()=>$('#par').classList.add('hidden');
+const VIEW=new URLSearchParams(location.search).get('v')==='shop'?'shop':'bonus';
+if(VIEW==='shop'){document.title='兌換獎勵';['actCard','rulesCard','daysCard'].forEach(id=>$('#'+id).classList.add('hidden'));$('#shopCard').style.marginTop='0';
+  $('#rulesCard').after($('#parBtnWrap'));document.querySelector('.hero h2').textContent='我可以用的點數';}
+else{$('#shopCard').classList.add('hidden')}
+renderPts();
+</script>
+</body>
+</html>

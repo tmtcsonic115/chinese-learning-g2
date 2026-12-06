@@ -167,6 +167,10 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
     <p class="msg" id="calSum"></p>
     <div class="cal" id="cal"></div>
     <details><summary>每天寫了哪些作業</summary><ul class="hist" id="hist"></ul></details>
+    <h3 class="calh">喝水與上廁所</h3>
+    <p class="msg" style="margin:0 0 6px">按上方的「💧喝水」「🚽上廁所」就會登記。上廁所超過 10 分鐘會語音提醒，超過 15 分鐘會寄信通知。</p>
+    <div class="use" id="brkSum"></div>
+    <ul class="hist" id="brkList" style="margin-top:6px"></ul>
     <h3 class="calh">使用時間監視</h3>
     <p class="msg" style="margin:0 0 6px">只要打開作業監視器就會自動記錄，不用按計時器。超過 3 分鐘沒有碰畫面算「閒置」。</p>
     <div class="use" id="use"></div>
@@ -440,7 +444,7 @@ function tick(){
   $('.fc').classList.toggle('late',over);
   if(!over){const half=Math.floor(L/2);if(el>=half&&!cur.half){cur.half=1;save();alertKid('加油！',`「${cur.name}」已經寫了 ${Math.round(half/60000)} 分鐘，還剩一半時間，加油！`,{btn:'好！繼續寫'})}return}
   const k=Math.floor((el-L)/(10*60000))+1;
-  if(k>(cur.overN||0)){const first=!cur.overN;cur.overN=k;save();
+  if(k>(cur.overN||0)){const first=!cur.overN;cur.overN=k;save();if(first)PT('rule','over','作業超時',`over-${cur.id}`);
     const say=`任務未完成！「${cur.name}」已經寫了 ${Math.round(el/60000)} 分鐘還沒寫完，你爸爸要找你來算帳囉！`;
     alertKid('時間到了！任務未完成',say,{repeat:true,btn:'我知道了，馬上寫'});
     if(first)notifyOver(cur,el)}
@@ -503,13 +507,15 @@ function openProof(x,fresh){
 }
 $('#doneBtn').onclick=()=>{
   const c=doing();if(!c)return;c.end=Date.now();c.ms=c.end-c.start;c.status='done';save();render();
+  PT('rule','done',`完成「${c.name}」`,`done-${c.id}`);if(c.ms<=LIMIT())setTimeout(()=>PT('rule','ontime','準時完成',`ontime-${c.id}`),1900);
+  if(day.items.length&&day.items.every(i=>i.status==='done'))setTimeout(()=>{PT('rule','all','今天作業全部完成',`all-${TODAY}`);const st=streak();if(st>1)setTimeout(()=>PT('add',Math.min(st,10)*PTR().streak,`連續 ${st} 天全部完成`,`streak-${TODAY}`),1900)},3800);
   openProof(c,true);try{$('#proofIn').click()}catch(e){}
 };
 $('#proofIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';const x=find(proofFor);if(!f||!x)return;
   $('#proofMsg').textContent='照片存起來中…';
   try{const big=await shrink(f,1600,.8);x.proof=await keep(big);save();render();
-    $('#proof').hidden=true;notify(x,big);if(proofFresh)showReward(x);else toast('照片存好了！')}
+    $('#proof').hidden=true;PT('rule','photo','拍完成照片',`photo-${x.id}`);notify(x,big);if(proofFresh)showReward(x);else toast('照片存好了！')}
   catch(err){$('#proofMsg').textContent=(err&&err.message)||'照片存不起來，再拍一次。'}
 });
 $('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null);if(x&&proofFresh)showReward(x)};
@@ -531,10 +537,11 @@ async function notify(x,blob){
   const tot=day.items.filter(i=>i.status==='done').reduce((a,i)=>a+i.ms,0);
   const subj=all?`【作業完成】今天的作業全部寫完了（共 ${mins(tot)}）`:`【作業完成】${x.name}（花了 ${mins(x.ms)}）`;
   const rows=day.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${hm(i.start)}</td><td>${i.status==='done'?hm(i.end):''}</td><td>${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}</td></tr>`).join('');
+  const bk=brkLine(TODAY),bkt=`今天喝水 ${bk.w} 次、上廁所 ${bk.c} 次（共 ${mm(bk.ct)} 分）。`;
   const att=[];let img='';
   if(blob){try{att.push({content:await b64(await shrink(blob,1000,.72)),filename:'作業完成照片.jpg',mimeType:'image/jpeg',inline:true});img='<p><img src="cid:att0" alt="完成照片" style="max-width:100%;border-radius:8px"></p>'}catch(e){}}
-  const html=`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px">${esc(x.name)} 寫完了</h2><p>${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。</p>${img}<h3>${esc(TODAY)} 今天的作業</h3><table cellpadding="6" border="1" style="border-collapse:collapse;border-color:#f2cfae"><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th></tr>${rows}</table>${all?'<p><b>今天的作業全部完成！</b></p>':''}${(()=>{const u=useSum(TODAY);return u?`<p>今天打開作業監視器並有在操作 ${mm(u.act)} 分鐘（閒置 ${mm(u.idle)} 分鐘）。</p>`:''})()}<p style="color:#999;font-size:13px">作業小幫手自動寄出</p></div>`;
-  const text=`${x.name} 寫完了：${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。\n\n`+day.items.map(i=>`・${i.name}：${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}`).join('\n');
+  const html=`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px">${esc(x.name)} 寫完了</h2><p>${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。</p><p>${bkt}</p>${img}<h3>${esc(TODAY)} 今天的作業</h3><table cellpadding="6" border="1" style="border-collapse:collapse;border-color:#f2cfae"><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th></tr>${rows}</table>${all?'<p><b>今天的作業全部完成！</b></p>':''}${(()=>{const u=useSum(TODAY);return u?`<p>今天打開作業監視器並有在操作 ${mm(u.act)} 分鐘（閒置 ${mm(u.idle)} 分鐘）。</p>`:''})()}<p style="color:#999;font-size:13px">作業小幫手自動寄出</p></div>`;
+  const text=`${x.name} 寫完了：${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。\n${bkt}\n\n`+day.items.map(i=>`・${i.name}：${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}`).join('\n');
   x.mail='寄送中…';renderRec();
   try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:html,attachments:att});x.mail='ok';toast('已經通知爸爸媽媽了！')}
   catch(e){const c=e&&e.code;
@@ -628,6 +635,11 @@ function streak(){let n=0;const d=new Date();for(;;){const k=ymd(d);if(HIST[k]&&
 function fanfare(big){unlock();if(!actx)return;try{const t=actx.currentTime,seq=big?[523,659,784,1047,0,784,1047,1319]:[659,784,1047];
   seq.forEach((f,i)=>{if(!f)return;const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;const s0=t+i*.14;
     g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.3,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.45);o.connect(g).connect(actx.destination);o.start(s0);o.stop(s0+.5)})}catch(e){}}
+function PT(fn,...a){try{return parent.gyPts[fn](...a)}catch(e){}}
+function PTR(){try{return parent.gyPts.rules()}catch(e){return {streak:0}}}
+window.notifyRedeem=async function(name,cost,left){if(!cfg.notify||!cfg.mail||!mcp)return false;
+  const subj=`【點數兌換】${name}（${cost} 點）`,text=`${hm(Date.now())} 用 ${cost} 點兌換了「${name}」，剩下 ${left} 點。`;
+  try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px;color:#c2410c">⭐ 點數兌換：${esc(name)}</h2><p>${esc(text)}</p></div>`});return true}catch(e){return false}};
 function showReward(x){
   const n=day.items.length,d=day.items.filter(i=>i.status==='done').length,all=n>0&&d===n;
   $('#rwPic').innerHTML=all?CUP:STAR;
@@ -668,6 +680,17 @@ function renderUse(){const u=useSum(TODAY),timed=day.items.filter(i=>i.status!==
   $('#use').innerHTML=`<div><small>今天打開又有在操作</small><b>${mm(u.act)} 分</b></div><div><small>有按計時器寫作業</small><b>${mm(timed)} 分</b></div><div class="${warn?'warn':''}"><small>在 App 裡但沒有計時</small><b>${mm(gap)} 分</b></div><div><small>開著但閒置</small><b>${mm(u.idle)} 分</b></div>
   <ul><li>各分頁：${Object.entries(u.m).map(([a,b])=>`${MODE[a]||a} ${mm(b)} 分`).join('、')||'—'}</li>${u.ss.slice(-8).map(s=>`<li>${hm(s.s)}–${hm(s.e)}　操作 ${mm(s.act)} 分${s.idle>60000?`、閒置 ${mm(s.idle)} 分`:''}</li>`).join('')}</ul>`}
 setInterval(renderUse,10000);
+const BRK=()=>{try{return JSON.parse(localStorage.getItem('hw-break')||'{}')||{}}catch(e){return {}}};
+const msec=ms=>{const s=Math.round(ms/1000);return s<60?`${s} 秒`:`${Math.floor(s/60)} 分 ${s%60} 秒`};
+function brkLine(k){const t=BRK()[k]||[];const w=t.filter(r=>r.t==='water').length,c=t.filter(r=>r.t==='wc'),ct=c.reduce((a,r)=>a+(r.e-r.s),0);return {w,c:c.length,ct,list:t}}
+window.renderBreak=function(){const b=brkLine(TODAY);
+  $('#brkSum').innerHTML=`<div><small>今天喝水</small><b>${b.w} 次</b></div><div><small>今天上廁所</small><b>${b.c} 次</b></div><div class="${b.c&&b.ct/b.c>10*60000?'warn':''}"><small>上廁所共花</small><b>${mm(b.ct)} 分</b></div>`;
+  $('#brkList').innerHTML=b.list.length?b.list.slice().reverse().map((r,i)=>`<li>${r.t==='water'?'💧 喝水':'🚽 上廁所'}　${hm(r.s)}${r.t==='wc'?`–${hm(r.e)}（${msec(r.e-r.s)}）`:''} <button class="resend" data-bk="${b.list.length-1-i}" title="刪除這筆">刪除</button></li>`).join(''):'<li class="msg">今天還沒有登記。</li>';
+  document.querySelectorAll('#brkList [data-bk]').forEach(x=>x.onclick=()=>{if(!confirm('刪除這筆登記？'))return;const o=BRK();(o[TODAY]||[]).splice(+x.dataset.bk,1);try{localStorage.setItem('hw-break',JSON.stringify(o))}catch(e){}renderBreak();try{parent.gyBreakCount&&parent.gyBreakCount()}catch(e){}})};
+renderBreak();setInterval(renderBreak,30000);
+window.notifyWc=async function(s,m){if(!cfg.notify||!cfg.mail||!mcp)return;const cur=day.items.find(i=>i.status==='doing');
+  const subj=`【上廁所超過 ${m} 分鐘】${hm(s)} 去上廁所還沒回來`;const text=`${hm(s)} 按了「上廁所」，到現在 ${m} 分鐘還沒按「我回來了」。`+(cur?`\n正在寫的作業：${cur.name}`:'');
+  try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px;color:#e04e2b">上廁所超過 ${m} 分鐘</h2><p>${esc(text).replace(/\n/g,'<br>')}</p></div>`})}catch(e){}};
 try{$('#vOn').checked=localStorage.getItem('hw-voice')!=='0'}catch(e){}
 $('#limit').value=cfg.limit||30;
 $('#limit').addEventListener('change',e=>{cfg.limit=Math.min(120,Math.max(5,+e.target.value||30));e.target.value=cfg.limit;try{localStorage.setItem('hw-cfg',JSON.stringify(cfg))}catch(x){}tick()});

@@ -378,8 +378,9 @@ function say(txt){try{speechSynthesis.cancel();const u=new SpeechSynthesisUttera
 function zyHTML(z){if(!z)return '';let tone='',light=false,b=z;if(b[0]==='˙'){light=true;b=b.slice(1)}if(/[ˊˇˋ]$/.test(b)){tone=b.slice(-1);b=b.slice(0,-1)}
   return `<span class="zy"><span class="b">${light?'<i class="l">˙</i>':''}${[...b].map(c=>`<i>${c}</i>`).join('')}</span>${tone?`<span class="t">${tone}</span>`:''}</span>`}
 const RZY={"人": "ㄖㄣˊ", "儿": "ㄖㄣˊ", "入": "ㄖㄨˋ", "八": "ㄅㄚ", "冂": "ㄐㄩㄥ", "冫": "ㄅㄧㄥ", "刀": "ㄉㄠ", "力": "ㄌㄧˋ", "匕": "ㄅㄧˇ", "十": "ㄕˊ", "卩": "ㄐㄧㄝˊ", "厂": "ㄏㄢˇ", "又": "ㄧㄡˋ", "口": "ㄎㄡˇ", "囗": "ㄨㄟˊ", "土": "ㄊㄨˇ", "夕": "ㄒㄧˋ", "大": "ㄉㄚˋ", "女": "ㄋㄩˇ", "子": "ㄗˇ", "宀": "ㄇㄧㄢˊ", "小": "ㄒㄧㄠˇ", "尸": "ㄕ", "己": "ㄐㄧˇ", "巾": "ㄐㄧㄣ", "干": "ㄍㄢ", "幺": "ㄧㄠ", "彳": "ㄔˋ", "心": "ㄒㄧㄣ", "手": "ㄕㄡˇ", "攴": "ㄆㄨ", "方": "ㄈㄤ", "日": "ㄖˋ", "曰": "ㄩㄝ", "月": "ㄩㄝˋ", "木": "ㄇㄨˋ", "欠": "ㄑㄧㄢˋ", "止": "ㄓˇ", "气": "ㄑㄧˋ", "水": "ㄕㄨㄟˇ", "火": "ㄏㄨㄛˇ", "牛": "ㄋㄧㄡˊ", "玉": "ㄩˋ", "瓦": "ㄨㄚˇ", "甘": "ㄍㄢ", "用": "ㄩㄥˋ", "田": "ㄊㄧㄢˊ", "癶": "ㄅㄛ", "皮": "ㄆㄧˊ", "目": "ㄇㄨˋ", "石": "ㄕˊ", "立": "ㄌㄧˋ", "竹": "ㄓㄨˊ", "米": "ㄇㄧˇ", "糸": "ㄇㄧˋ", "羊": "ㄧㄤˊ", "羽": "ㄩˇ", "老": "ㄌㄠˇ", "耳": "ㄦˇ", "肉": "ㄖㄡˋ", "臣": "ㄔㄣˊ", "至": "ㄓˋ", "色": "ㄙㄜˋ", "艸": "ㄘㄠˇ", "虫": "ㄏㄨㄟˇ", "行": "ㄒㄧㄥˊ", "衣": "ㄧ", "襾": "ㄧㄚˋ", "見": "ㄐㄧㄢˋ", "言": "ㄧㄢˊ", "豕": "ㄕˇ", "豸": "ㄓˋ", "貝": "ㄅㄟˋ", "走": "ㄗㄡˇ", "足": "ㄗㄨˊ", "車": "ㄔㄜ", "辵": "ㄔㄨㄛˋ", "邑": "ㄧˋ", "金": "ㄐㄧㄣ", "隹": "ㄓㄨㄟ", "雨": "ㄩˇ", "頁": "ㄧㄝˋ", "風": "ㄈㄥ", "飛": "ㄈㄟ", "食": "ㄕˊ", "首": "ㄕㄡˇ", "鬥": "ㄉㄡˋ", "鹿": "ㄌㄨˋ", "黃": "ㄏㄨㄤˊ", "鼓": "ㄍㄨˇ", "扌": "ㄕㄡˇ", "灬": "ㄏㄨㄛˇ", "忄": "ㄒㄧㄣ"};
-const radHTML=r=>`<span class="rad">${r}${RZY[r]?zyHTML(RZY[r]):''}</span>`;
-const words=ch=>(WORDS[ch]||ch).split('|');
+const radHTML=r=>`<span class="rad">${r}${((D&&D.rzy&&D.rzy[r])||RZY[r])?zyHTML(((D&&D.rzy&&D.rzy[r])||RZY[r])):''}</span>`;
+const words=ch=>((D&&D.words&&D.words[ch])||WORDS[ch]||ch).split('|');
+const zyc=ch=>(D&&D.zy&&D.zy[ch])||ZY[ch];
 const prompt=ch=>{const w=words(ch)[0];return w===ch?ch:`${w}的${ch}`};
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800)}
 /* ---------- navigation ---------- */
@@ -404,7 +405,7 @@ const VERS=['康軒','南一','翰林'];
 const YRS=[113,114,115,116,117];
 const GLV=['1a','1b','2a','2b','3a','3b','4a','4b','5a','5b','6a','6b'];
 const GNM=g=>`${'一二三四五六'[+g[0]-1]}年級${g[1]==='a'?'上':'下'}學期`,GSH=g=>`${'一二三四五六'[+g[0]-1]}${g[1]==='a'?'上':'下'}`;
-const CAT=[{id:'k115-2a',ver:'康軒',yr:115,g:'2a',file:'data.json'},{id:'k116-3a',ver:'康軒',yr:116,g:'3a',file:'data-3a.json'}];
+const CAT=[{id:'k115-2a',ver:'康軒',yr:115,g:'2a',file:'data.json'},{id:'k115-3a',ver:'康軒',yr:115,g:'3a',file:'data-3a.json'}];
 const GCACHE={};let GOK={'k115-2a':true};
 const curC=()=>CAT.find(c=>c.id===S.grade)||CAT[0];
 const gname=()=>{const c=curC();return c.ver+'國語'+GSH(c.g)};
@@ -443,8 +444,10 @@ function renderHome(){
 }
 $$('.mode').forEach(b=>b.onclick=()=>{const g=b.dataset.go;const list=selChars();
   if((g==='learn'||g==='practice'||g==='dict'||g==='quiz')&&!list.length)return toast('先選要複習的課');
-  if(g==='learn')startWrite('learn',list);else if(g==='practice')startDict(list,'zy');
-  else if(g==='dict')startDict(shuffle(list).slice(0,S.count));else if(g==='quiz')startQuiz(list);
+  const wl=list.filter(c=>D.chars[c]&&!D.chars[c].x&&D.chars[c].s&&D.chars[c].s.length);
+  if((g==='learn'||g==='practice'||g==='dict')&&wl.length<list.length){const sk=list.filter(c=>!wl.includes(c));toast(`「${sk.join('、')}」的筆順資料跟課本寫法不同，寫字練習先略過`);if(!wl.length)return}
+  if(g==='learn')startWrite('learn',wl);else if(g==='practice')startDict(wl,'zy');
+  else if(g==='dict')startDict(shuffle(wl).slice(0,S.count));else if(g==='quiz')startQuiz(list);
   else if(g==='look')lookup();else if(g==='miss')renderMiss();else if(g==='settings')renderSettings()});
 /* ---------- write mode (learn / practice) ---------- */
 let W={};const board=Board($('#board'));
@@ -527,7 +530,7 @@ function dq(){const ch=Dc.list[Dc.i];Dc.tries=0;dboard.reset();dboard.enabled=tr
   $('#dprog').style.width=(Dc.i/Dc.list.length*100)+'%';
   $('#dq').innerHTML=`第 ${Dc.i+1} 題 / 共 ${Dc.list.length} 題`;$('#dhinttxt').textContent='';const zyMode=Dc.mode==='zy';
   $('#dhint').classList.toggle('hidden',zyMode);$('#dsay').textContent=zyMode?'🔊 聽語詞':'🔊 再念一次';
-  if(zyMode){const w=words(ch)[0];$('#dhinttxt').innerHTML=`<div class="zyq">${zyHTML(ZY[ch])}</div><div class="zyw">${[...w].map(c=>c===ch?zyHTML(ZY[ch]):c).join('')}</div>`}
+  if(zyMode){const w=words(ch)[0];$('#dhinttxt').innerHTML=`<div class="zyq">${zyHTML(zyc(ch))}</div><div class="zyw">${[...w].map(c=>c===ch?zyHTML(zyc(ch)):c).join('')}</div>`}
   $('#dmini').innerHTML=gridSVG();$('#dmsg').className='msg';$('#dmsg').textContent='聽完再寫，寫完按「寫好了」。';$('#dlist').innerHTML='';
   ['dnext','dretry'].forEach(x=>$('#'+x).classList.add('hidden'));['dundo','dclear','dsubmit'].forEach(x=>$('#'+x).disabled=false);
   if(!zyMode)setTimeout(()=>say(`第${Dc.i+1}題，${prompt(ch)}`),250);else $('#dmsg').textContent='看注音，把國字寫在格子裡，寫完按「寫好了」。'}
@@ -546,7 +549,7 @@ $('#dsubmit').onclick=()=>{const ch=Dc.list[Dc.i],r=judgeFree(dboard.strokes,ch)
   $('#dnext').classList.remove('hidden')};
 $('#dretry').onclick=()=>{dboard.clear();dboard.enabled=true;$('#dretry').classList.add('hidden');['dundo','dclear','dsubmit'].forEach(x=>$('#'+x).disabled=false);$('#dmsg').className='msg';$('#dmsg').textContent='看過正確的字了，再寫一次（這次不計分）。';$('#dlist').innerHTML=''};
 $('#dnext').onclick=()=>{Dc.i++;if(Dc.i<Dc.list.length)dq();else dictResult()};
-function dictResult(){const ok=Dc.res.filter(r=>r.ok).length,n=Dc.res.length,pct=ok/n,st=pct===1?3:pct>=.8?2:pct>=.5?1:0;
+function dictResult(){const ok=Dc.res.filter(r=>r.ok).length,n=Dc.res.length,pct=ok/n,st=pct===1?3:pct>=.8?2:pct>=.5?1:0;try{parent.gyPts.practice(pct,Dc.mode==='zy'?'生字練習':'聽寫')}catch(e){}
   const zyM=Dc.mode==='zy';show('dres',zyM?'練習成績':'聽寫成績');
   $('#dresbox').innerHTML=`<h2>${zyM?'練習':'聽寫'}成績：${ok} / ${n}</h2><div class="stars">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
   <p class="note">第一次寫的結果才計分。寫錯的字已經放進錯字本。</p>
@@ -556,7 +559,7 @@ function dictResult(){const ok=Dc.res.filter(r=>r.ok).length,n=Dc.res.length,pct
 /* ---------- radical / stroke quiz ---------- */
 let Q={};
 function makeQ(list){const qs=[],rads=[...new Set(Object.values(D.chars).map(c=>c.r))];
-  shuffle(list.filter(x=>D.chars[x].e>=0)).slice(0,12).forEach((ch,i)=>{const c=std(ch),t=i%5;
+  shuffle(list.filter(x=>D.chars[x].e>=0)).slice(0,12).forEach((ch,i)=>{const c=std(ch);let t=i%5;if(t===3&&(D.chars[ch].x||!c.s.length))t=1;
     if(t===0){const pool=shuffle(rads.filter(r=>r!==c.r));const near={月:'肉',肉:'月',冫:'水',水:'冫',口:'囗',囗:'口',日:'曰',曰:'日',手:'扌',人:'入',入:'人',火:'灬',心:'忄'};
       const opts=shuffle([c.r,...(near[c.r]&&rads.includes(near[c.r])?[near[c.r]]:[]),...pool].filter((v,j,a)=>a.indexOf(v)===j).slice(0,4));
       qs.push({ch,rad:1,text:`「${ch}」的部首是哪一個？`,opts,ans:c.r,why:`「${ch}」是「${c.r}」部，部首外 ${c.e} 畫。`})}
@@ -581,7 +584,7 @@ function answer(ok,onWrong){Q.done=true;beep(ok);const q=Q.qs[Q.i];if(ok)Q.ok++;
   $('#qmsg').className='msg '+(ok?'good':'bad');$('#qmsg').textContent=(ok?'答對了！':'再想想：')+q.why;
   const b=$('#qnext');b.classList.remove('hidden');b.textContent=Q.i<Q.qs.length-1?'下一題 →':'看成績'}
 $('#qnext').onclick=()=>{Q.i++;if(Q.i<Q.qs.length)qShow();else{$('#qprog').style.width='100%';$('#qchar').innerHTML='';$('#qchar').onclick=null;
-  $('#qtext').innerHTML=`答對 <b>${Q.ok}</b> / ${Q.qs.length} 題`;$('#opts').innerHTML='';$('#qmsg').className='msg';$('#qmsg').textContent=Q.ok===Q.qs.length?'全對！部首和筆畫都很熟了。':'錯的題目再練一次就會了。';
+  $('#qtext').innerHTML=`答對 <b>${Q.ok}</b> / ${Q.qs.length} 題`;try{parent.gyPts.practice(Q.ok/Q.qs.length,'部首與筆畫')}catch(e){}$('#opts').innerHTML='';$('#qmsg').className='msg';$('#qmsg').textContent=Q.ok===Q.qs.length?'全對！部首和筆畫都很熟了。':'錯的題目再練一次就會了。';
   const b=$('#qnext');b.textContent='再玩一次';b.onclick=()=>{$('#qnext').onclick=qNextDefault;startQuiz(selChars())}}};
 const qNextDefault=$('#qnext').onclick;
 /* ---------- lookup ---------- */
@@ -599,7 +602,7 @@ function lookup(q){show('look','造詞成語查詢');if(lookL===null)lookL=S.les
     if(!c)return `<div class="lcard"><p class="msg" style="grid-column:1/-1">「${ch}」不在${gname()}的生字表裡，目前只收錄課本生字。</p></div>`;
     const ls=D.lessons.find(l=>l.chars.includes(ch));const own=new Set(words(ch));
     return `<div class="lcard"><div><div class="cell" data-anim="${ch}">${gridSVG()+charSVG(ch)}</div>
-      <p class="zyq" style="font-size:40px">${zyHTML(ZY[ch])}</p>
+      <p class="zyq" style="font-size:40px">${zyHTML(zyc(ch))}</p>
       <div class="facts"><div><small>部首</small><b>${radHTML(c.r)}</b></div><div><small>部首外</small><b>${c.e<0?'—':c.e}</b></div><div><small>總筆畫</small><b>${c.n}</b></div></div>
       <p class="note" style="text-align:center">第${cn[ls.n]}課生字・點字看筆順</p><p style="text-align:center;margin:8px 0 0"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="https://www.google.com/search?q=${encodeURIComponent(ch+' 造詞')}" target="_blank" rel="noopener">Google 查「${ch}」</a></p></div>
       <div>${bookHTML(ch,ls)}<h3>「${ch}」開頭的詞</h3><div class="wl">${lx&&lx.s.length?lx.s.map(([w,z])=>wordHTML(w,z,ch,own.has(w)?'own':'')).join(''):'<p class="note">很少有「'+ch+'」開頭的詞。</p>'}</div>
@@ -636,9 +639,9 @@ function renderSettings(){show('settings','家長設定');
 window.__gy={std,compare,judgeFree,S,startDict,get Dc(){return Dc}};
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!D)return;const m=e.data||{};if(m.go==='lesson'&&D.lessons.some(l=>l.n===m.n)){S.lessons=[m.n];saveAll();renderHome();show('home')}});
 /* ---------- boot ---------- */
-(async()=>{if(S.grade==='2a')S.grade='k115-2a';if(S.grade==='3a')S.grade='k116-3a';if(!CAT.some(c=>c.id===S.grade))S.grade='k115-2a';try{D=await loadGrade(S.grade)}catch(e){try{S.grade='k115-2a';D=await loadGrade('k115-2a')}catch(e2){D=null}}if(!D){document.querySelector('main').innerHTML='<p>資料載入失敗，請重新整理。</p>';return}
+(async()=>{if(S.grade==='2a')S.grade='k115-2a';if(S.grade==='3a'||S.grade==='k116-3a')S.grade='k115-3a';if(!CAT.some(c=>c.id===S.grade))S.grade='k115-2a';try{D=await loadGrade(S.grade)}catch(e){try{S.grade='k115-2a';D=await loadGrade('k115-2a')}catch(e2){D=null}}if(!D){document.querySelector('main').innerHTML='<p>資料載入失敗，請重新整理。</p>';return}
   S.lessons=S.lessons.filter(n=>D.lessons.some(l=>l.n===n));if(!S.lessons.length)S.lessons=[D.lessons[0].n];renderHome();
-  fetch('data-3a.json',{method:'HEAD',cache:'no-cache'}).then(r=>{GOK['k116-3a']=r.ok?GOK['k116-3a']:false}).catch(()=>{GOK['k116-3a']=false}).finally(()=>{if(!$('#home').classList.contains('hidden'))renderHome()})})();
+  fetch('data-3a.json',{method:'HEAD',cache:'no-cache'}).then(r=>{GOK['k115-3a']=r.ok?GOK['k115-3a']:false}).catch(()=>{GOK['k115-3a']=false}).finally(()=>{if(!$('#home').classList.contains('hidden'))renderHome()})})();
 }
 </script>
 <style>/* 大字、滿版 */

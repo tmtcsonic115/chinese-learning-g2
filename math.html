@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>數學練習</title>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;--red:#e04e2b;--ok:#e07b00;--sun:#ffc34d;--bad:#c62f2f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+.hidden{display:none!important}
+main{padding:18px max(2.5vw,14px) 40px}
+h2{font-size:30px;margin:4px 0 12px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#back{min-height:52px;border-radius:14px;border:2px solid var(--ink);background:var(--paper);padding:0 18px;font-size:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.card{background:var(--paper);border:3px solid var(--line);border-radius:22px;padding:18px 20px;text-align:left;display:flex;gap:16px;align-items:center;min-height:120px}
+.card b{display:block;font-size:28px}.card span{font-size:18px;color:var(--soft)}
+.card .ic{flex:none;width:76px;height:76px;border-radius:18px;background:var(--sun);display:grid;place-items:center;font-size:36px;font-weight:700}
+.box{background:var(--paper);border:3px solid var(--line);border-radius:22px;padding:18px 20px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.chip{min-height:54px;min-width:64px;padding:6px 16px;border-radius:28px;border:3px solid var(--line);background:#fff;font-size:22px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.go{min-height:64px;padding:0 34px;border:0;border-radius:18px;background:var(--red);color:#fff;font-size:26px;font-weight:700}
+.btn{min-height:56px;padding:0 22px;border-radius:16px;border:3px solid var(--ink);background:var(--paper);font-size:22px}
+.play{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:18px;align-items:start}
+@media (max-width:800px){.play{grid-template-columns:1fr}}
+.q{background:var(--paper);border:3px solid var(--line);border-radius:24px;padding:20px;text-align:center;min-height:330px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+.qn{font-size:20px;color:var(--soft)}
+.expr{font-size:clamp(48px,7vw,78px);font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.ans{display:inline-block;min-width:2.4em;border-bottom:6px solid var(--red);color:var(--red)}
+.vert{display:inline-grid;font-size:clamp(46px,6.5vw,72px);font-weight:700;font-variant-numeric:tabular-nums;text-align:right;line-height:1.15}
+.vert .op{border-bottom:5px solid var(--ink);padding-bottom:4px}
+.vert .a{color:var(--red);min-height:1.15em}
+.fb{font-size:26px;font-weight:700;min-height:40px}
+.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{min-height:78px;border-radius:18px;border:3px solid var(--line);background:#fff;font-size:34px;font-weight:700}
+.pad .del{background:var(--line)}.pad .ok{background:var(--red);border-color:var(--red);color:#fff}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .3s}
+table.tt{border-collapse:separate;border-spacing:8px;width:100%}
+table.tt button{width:100%;min-height:58px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:20px}
+table.tt th{font-size:22px;color:var(--red)}
+.res{text-align:center}.res .big{font-size:64px;font-weight:700;color:var(--red)}
+.wrong{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:14px 0}
+.wrong span{background:#fff;border:2px solid var(--bad);border-radius:12px;padding:6px 12px;font-size:22px}
+.clock{width:min(300px,70vw);height:min(300px,70vw)}
+.note{color:var(--soft);font-size:17px}
+.hist{font-size:18px}.hist td{padding:4px 12px;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><button id="back" class="hidden">← 回數學首頁</button><h2 id="ttl">數學練習</h2></div>
+
+  <section id="home">
+    <div class="cards">
+      <button class="card" data-go="mul"><span class="ic">×</span><div><b>九九乘法</b><span>選要練的乘法表，一題一題算</span></div></button>
+      <button class="card" data-go="add"><span class="ic">＋</span><div><b>加法直式</b><span>二位數、三位數加法，可選要不要進位</span></div></button>
+      <button class="card" data-go="sub"><span class="ic">－</span><div><b>減法直式</b><span>二位數、三位數減法，可選要不要退位</span></div></button>
+      <button class="card" data-go="clock"><span class="ic">🕒</span><div><b>認識時鐘</b><span>看時鐘，說出幾點幾分</span></div></button>
+      <button class="card" data-go="table"><span class="ic">表</span><div><b>九九乘法表</b><span>點一下就念給你聽</span></div></button>
+      <button class="card" data-go="rec"><span class="ic">★</span><div><b>練習紀錄</b><span>每次練習的成績和錯題</span></div></button>
+    </div>
+  </section>
+
+  <section id="setup" class="hidden">
+    <div class="box">
+      <div id="setBody"></div>
+      <p style="margin:6px 0 4px">題數</p>
+      <div class="chips" id="cnt"></div>
+      <button class="go" id="startQ">開始練習</button>
+    </div>
+  </section>
+
+  <section id="play" class="hidden">
+    <div class="bar"><i id="prog"></i></div>
+    <div class="play">
+      <div class="q"><div class="qn" id="qn"></div><div id="qbody"></div><div class="fb" id="fb"></div></div>
+      <div class="pad" id="pad"></div>
+    </div>
+  </section>
+
+  <section id="result" class="hidden"><div class="box res" id="resBody"></div></section>
+  <section id="table" class="hidden"><div class="box"><table class="tt" id="tt"></table><p class="note">點算式會念出來，例如「三七二十一」。</p></div></section>
+  <section id="rec" class="hidden"><div class="box" id="recBody"></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('math.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('math.'+k,JSON.stringify(v))}catch(e){}}};
+const S=Object.assign({tables:[2,3,4,5],count:10,digits:2,carry:'mix',clock:'half'},store.get('set',{}));
+const CN='零一二三四五六七八九';
+function say(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function tone(ok){try{const a=tone.a=tone.a||new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);const t=a.currentTime;o.type=ok?'triangle':'square';o.frequency.setValueAtTime(ok?660:200,t);if(ok)o.frequency.setValueAtTime(990,t+.09);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)}catch(e){}}
+const views=['home','setup','play','result','table','rec'];
+function show(v,t){views.forEach(x=>$('#'+x).classList.toggle('hidden',x!==v));$('#back').classList.toggle('hidden',v==='home');$('#ttl').textContent=t||'數學練習';scrollTo(0,0)}
+$('#back').onclick=()=>show('home');
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function chips(el,list,key,multi){el.innerHTML=list.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${multi?S[key].includes(v):S[key]==v}">${t}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;
+    if(multi){S[key]=S[key].includes(v)?S[key].filter(x=>x!==v):[...S[key],v].sort((a,b)=>a-b);if(!S[key].length)S[key]=[v]}else S[key]=v;store.set('set',S);chips(el,list,key,multi)})}
+/* ---------- 出題 ---------- */
+function genMul(){const a=S.tables[rnd(0,S.tables.length-1)],b=rnd(1,9);return {text:`${a} × ${b} =`,ans:a*b,say:`${CN[a]}${CN[b]}${a*b<10?'得':''}${spell(a*b)}`,show:`${a} × ${b} = ${a*b}`}}
+function spell(n){if(n<10)return CN[n];const t=Math.floor(n/10),o=n%10;return (t>1?CN[t]:'')+'十'+(o?CN[o]:'')}
+function genAS(op){const D=S.digits,lo=D===2?10:100,hi=D===2?99:999;
+  for(let k=0;k<200;k++){let a=rnd(lo,hi),b=rnd(D===2?10:10,op==='+'?hi:a);if(op==='+'&&a+b>(D===2?99:999)&&S.carry!=='yes')continue;
+    if(op==='-'&&b>a)[a,b]=[b,a];
+    const need=op==='+'?((a%10)+(b%10)>=10||(Math.floor(a/10)%10)+(Math.floor(b/10)%10)>=10):((a%10)<(b%10)||(Math.floor(a/10)%10)<(Math.floor(b/10)%10));
+    if(S.carry==='yes'&&!need)continue;if(S.carry==='no'&&need)continue;
+    const ans=op==='+'?a+b:a-b;if(op==='-'&&ans<0)continue;
+    return {vert:[a,b],op,ans,show:`${a} ${op==='+'?'+':'−'} ${b} = ${ans}`}}
+  return {vert:[25,13],op,ans:op==='+'?38:12,show:''}}
+function genClock(){const h=rnd(1,12),m=S.clock==='hour'?0:S.clock==='half'?[0,30][rnd(0,1)]:S.clock==='five'?rnd(0,11)*5:rnd(0,59);return {clock:[h,m],ans:h*100+m,show:`${h} 點 ${m?m+' 分':'整'}`}}
+let Q=null,inp='';
+function startPlay(kind){const n=S.count;const gen=kind==='mul'?genMul:kind==='add'?()=>genAS('+'):kind==='sub'?()=>genAS('-'):genClock;
+  const qs=[];const seen=new Set();for(let i=0;qs.length<n&&i<500;i++){const q=gen();const k=q.show;if(seen.has(k)&&i<300)continue;seen.add(k);qs.push(q)}
+  Q={kind,qs,i:0,ok:0,wrong:[],t0:Date.now(),tries:0};show('play',{mul:'九九乘法',add:'加法直式',sub:'減法直式',clock:'認識時鐘'}[kind]);renderQ()}
+function clockSVG(h,m){const ang=(m/60)*360,hang=((h%12)+m/60)*30;let t='';for(let i=1;i<=12;i++){const a=(i*30-90)*Math.PI/180;t+=`<text x="${150+112*Math.cos(a)}" y="${150+112*Math.sin(a)+10}" text-anchor="middle" font-size="28" font-weight="700" fill="#3b2418">${i}</text>`}
+  let ticks='';for(let i=0;i<60;i++){const a=(i*6-90)*Math.PI/180,r1=i%5?136:130;ticks+=`<line x1="${150+r1*Math.cos(a)}" y1="${150+r1*Math.sin(a)}" x2="${150+142*Math.cos(a)}" y2="${150+142*Math.sin(a)}" stroke="#86624c" stroke-width="${i%5?1.5:4}"/>`}
+  return `<svg class="clock" viewBox="0 0 300 300"><circle cx="150" cy="150" r="146" fill="#fff" stroke="#e04e2b" stroke-width="6"/>${ticks}${t}
+  <line x1="150" y1="150" x2="150" y2="85" stroke="#3b2418" stroke-width="10" stroke-linecap="round" transform="rotate(${hang} 150 150)"/>
+  <line x1="150" y1="150" x2="150" y2="42" stroke="#e04e2b" stroke-width="6" stroke-linecap="round" transform="rotate(${ang} 150 150)"/><circle cx="150" cy="150" r="9" fill="#3b2418"/></svg>`}
+function renderQ(){const q=Q.qs[Q.i];inp='';Q.tries=0;$('#fb').textContent='';$('#fb').className='fb';
+  $('#qn').textContent=`第 ${Q.i+1} 題／共 ${Q.qs.length} 題`;$('#prog').style.width=(Q.i/Q.qs.length*100)+'%';
+  if(q.clock){$('#qbody').innerHTML=`${clockSVG(...q.clock)}<div class="expr" style="font-size:44px"><span class="ans" id="a1">　</span> 點 <span class="ans" id="a2">　</span> 分</div><p class="note">先輸入「點」，按 ✓，再輸入「分」</p>`;Q.part=0}
+  else if(q.vert){const w=Math.max(String(q.vert[0]).length,String(q.vert[1]).length,String(q.ans).length);
+    $('#qbody').innerHTML=`<div class="vert"><div>${q.vert[0]}</div><div class="op">${q.op==='+'?'+':'−'}&nbsp;${q.vert[1]}</div><div class="a" id="a1"></div></div><p class="note">直式從個位開始算，答案由左往右輸入</p>`}
+  else $('#qbody').innerHTML=`<div class="expr">${q.text} <span class="ans" id="a1">　</span></div>`;
+  pad()}
+function pad(){$('#pad').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-k="${n}">${n}</button>`).join('')+`<button class="del" data-k="del">⌫</button><button data-k="0">0</button><button class="ok" data-k="ok">✓</button>`;
+  $$('#pad button').forEach(b=>b.onclick=()=>key(b.dataset.k))}
+function cur(){return $(Q.qs[Q.i].clock&&Q.part===1?'#a2':'#a1')}
+function key(k){if(!Q)return;const el=cur();if(k==='del'){inp=inp.slice(0,-1)}else if(k==='ok'){check();return}else if(inp.length<4){inp+=k}el.textContent=inp||'　'}
+function check(){const q=Q.qs[Q.i];if(!inp)return;let val=+inp;
+  if(q.clock){if(Q.part===0){Q.h=val;Q.part=1;inp='';return}val=Q.h*100+val}
+  if(val===q.ans){tone(true);if(!Q.tries)Q.ok++;$('#fb').textContent=['答對了！','好棒！','太厲害了！','正確！'][rnd(0,3)];$('#fb').className='fb ok';
+    if(q.say)say(q.say);setTimeout(next,900)}
+  else{tone(false);Q.tries++;if(Q.tries===1)Q.wrong.push(q.show);
+    if(Q.tries>=2){$('#fb').innerHTML=`正確答案：${q.show}`;$('#fb').className='fb no';if(q.say)say(q.say);setTimeout(next,2200)}
+    else{$('#fb').textContent='再想一想，再試一次';$('#fb').className='fb no';inp='';if(q.clock){Q.part=0;$('#a1').textContent='　';$('#a2').textContent='　'}else cur().textContent='　'}}}
+function next(){Q.i++;if(Q.i<Q.qs.length)renderQ();else finish()}
+function finish(){const sec=Math.round((Date.now()-Q.t0)/1000),n=Q.qs.length,sc=Math.round(Q.ok/n*100);try{parent.gyPts.practice(Q.ok/n,'數學'+$('#ttl').textContent)}catch(e){}
+  const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,n,ok:Q.ok,sec,w:Q.wrong});store.set('hist',H.slice(0,100));
+  $('#prog').style.width='100%';show('result','練習成績');
+  $('#resBody').innerHTML=`<div class="big">${sc} 分</div><p>答對 ${Q.ok} / ${n} 題，用了 ${Math.floor(sec/60)} 分 ${sec%60} 秒</p>${Q.wrong.length?`<p>要再練習的題目：</p><div class="wrong">${Q.wrong.map(w=>`<span>${w}</span>`).join('')}</div>`:'<p>全部第一次就答對，太棒了！</p>'}<button class="go" id="again">再練一次</button>`;
+  say(sc===100?'全部答對，太棒了！':sc>=80?'很不錯喔，繼續加油！':'沒關係，再練習一次會更好！');const k=Q.kind;$('#again').onclick=()=>startPlay(k);Q=null}
+document.addEventListener('keydown',e=>{if(!Q||$('#play').classList.contains('hidden'))return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')});
+/* ---------- setup ---------- */
+let kind='mul';
+function setup(k){kind=k;const T={mul:'九九乘法',add:'加法直式',sub:'減法直式',clock:'認識時鐘'};show('setup',T[k]);const B=$('#setBody');
+  if(k==='mul'){B.innerHTML='<p style="margin:0">要練哪幾個乘法表？（可多選）</p><div class="chips" id="tabs"></div>';chips($('#tabs'),[2,3,4,5,6,7,8,9].map(n=>[n,n+' 的乘法']),'tables',true)}
+  else if(k==='clock'){B.innerHTML='<p style="margin:0">時鐘難度</p><div class="chips" id="ck"></div>';chips($('#ck'),[['hour','整點'],['half','整點和半點'],['five','5 分鐘一格'],['any','任何時間']],'clock')}
+  else{B.innerHTML=`<p style="margin:0">幾位數</p><div class="chips" id="dg"></div><p style="margin:0">${k==='add'?'進位':'退位'}</p><div class="chips" id="cy"></div>`;
+    chips($('#dg'),[[2,'二位數'],[3,'三位數']],'digits');chips($('#cy'),[['no',k==='add'?'不進位':'不退位'],['yes',k==='add'?'要進位':'要退位'],['mix','都有']],'carry')}
+  chips($('#cnt'),[[5,'5 題'],[10,'10 題'],[15,'15 題'],[20,'20 題']],'count')}
+$('#startQ').onclick=()=>startPlay(kind);
+function table(){show('table','九九乘法表');let h='<tr><th></th>'+[1,2,3,4,5,6,7,8,9].map(b=>`<th>×${b}</th>`).join('')+'</tr>';
+  for(let a=2;a<=9;a++)h+=`<tr><th>${a}</th>`+[1,2,3,4,5,6,7,8,9].map(b=>`<td><button data-a="${a}" data-b="${b}">${a}×${b}=${a*b}</button></td>`).join('')+'</tr>';
+  $('#tt').innerHTML=h;$$('#tt button').forEach(x=>x.onclick=()=>{const a=+x.dataset.a,b=+x.dataset.b;say(`${CN[a]}${CN[b]}${a*b<10?'得':''}${spell(a*b)}`)})}
+function rec(){show('rec','練習紀錄');const H=store.get('hist',[]);
+  $('#recBody').innerHTML=H.length?`<table class="hist"><tr><th>時間</th><th>項目</th><th>成績</th><th>用時</th><th>錯題</th></tr>${H.map(h=>`<tr><td>${h.d}</td><td>${h.k}</td><td>${h.ok}/${h.n}</td><td>${Math.floor(h.sec/60)}:${String(h.sec%60).padStart(2,'0')}</td><td>${(h.w||[]).join('、')}</td></tr>`).join('')}</table>`:'<p>還沒有紀錄，先去練習吧！</p>'}
+$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='table')table();else if(g==='rec')rec();else setup(g)});
+</script>
+<style>/* 大字 */
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}main>section>p,#home>p{font-size:26px}
+.expr{white-space:nowrap}.expr .ans{min-width:1.6em}
+html,body{font-size:24px}
+h2{font-size:38px}#back{font-size:24px;min-height:60px}
+.card{min-height:150px}.card b{font-size:36px}.card span{font-size:22px}.card .ic{width:96px;height:96px;font-size:46px}
+.chip{font-size:27px;min-height:64px;padding:6px 22px}
+.go{font-size:32px;min-height:76px}.btn{font-size:26px;min-height:64px}
+.qn{font-size:26px}.expr{font-size:clamp(56px,7.5vw,96px)}.vert{font-size:clamp(64px,8.5vw,96px)}
+.fb{font-size:32px}.pad button{min-height:92px;font-size:44px}
+table.tt button{font-size:26px;min-height:70px}table.tt th{font-size:28px}
+.note{font-size:21px}.res .big{font-size:84px}.wrong span{font-size:28px}.hist{font-size:22px}
+.clock{width:min(360px,75vw);height:min(360px,75vw)}
+.box p{font-size:24px}
+</style>
+</body>
+</html>
