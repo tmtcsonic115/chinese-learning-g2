@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>國語二上學習樂園</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffb36b">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
+   IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
+   PICTURE: 打開的那一本（寫字格或練習本）就是畫面本身
+   COLOUR and TYPE: 杏桃色暖紙、紙白、老師紅筆、向日葵黃；霞鶩文楷
+   LAYOUT: 上方三個大分頁切換模式，下面整片是目前的那一本 */
+:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--mint:light-dark(#ffc99a,#5a3218);--tab:light-dark(#ffb47a,#6a3a1c);--red:light-dark(#e04e2b,#ff7a55);--ok:light-dark(#2f8a52,#63cf8b);--sun:light-dark(#ffc845,#d9a21e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "LXGW WenKai TC","BiauKai","Kaiti TC","PingFang TC","Noto Sans TC",sans-serif;overflow:hidden}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+body.rot #app{inset:auto;top:0;left:0;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+
+<style>
+.bar{flex:none;background:var(--mint);display:flex;align-items:end;gap:10px;padding:8px max(2vw,10px) 0}
+.brand{font-size:20px;font-weight:700;align-self:center;padding:0 6px 8px 0;white-space:nowrap}
+.modes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.mode{flex:none;min-height:50px;padding:6px 18px 8px;border:0;border-radius:14px 14px 0 0;background:var(--tab);font-size:19px;display:flex;align-items:center;gap:8px}
+.mode svg{width:22px;height:22px}
+.mode[aria-selected=true]{background:var(--bg);font-weight:700}
+@media (max-width:560px){.brand{display:none}.mode{padding:6px 12px 8px;font-size:17px}}
+.stage{flex:1;position:relative}
+.gs{margin-left:auto;align-self:center;display:flex;gap:6px;padding:0 0 8px}
+.gs input{width:min(24vw,220px);min-height:42px;font-size:16px;padding:4px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
+.gs a{min-height:42px;padding:4px 14px;border-radius:12px;background:var(--ink);color:var(--paper);text-decoration:none;display:inline-flex;align-items:center;font-size:16px;white-space:nowrap}
+.gs a[aria-disabled=true]{opacity:.45;pointer-events:none}
+.vw{align-self:center;display:flex;gap:6px;padding:0 0 8px}
+.vw button{min-width:44px;height:42px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);display:grid;place-items:center;padding:0 10px}
+.vw button svg{width:22px;height:22px}
+.vw button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+@media (max-height:560px){.bar{padding-top:4px}.mode{min-height:42px;font-size:17px;padding:4px 14px 6px}.brand{font-size:18px}.gs,.vw{padding-bottom:4px}.gs input,.gs a,.vw button{min-height:38px;height:38px}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:16px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
+@media (max-width:640px){.bar{flex-wrap:wrap}.gs{order:-1;width:100%;margin:0}.gs input{flex:1;width:auto}}
+.backb{align-self:center;margin-bottom:8px;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);display:inline-flex;align-items:center;gap:4px;padding:0 12px 0 8px;font-size:17px;white-space:nowrap;flex:none}
+.backb svg{width:20px;height:20px}.backb[disabled]{opacity:.35;cursor:default}
+.chip{align-self:center;margin-bottom:8px;min-height:42px;border-radius:99px;border:2px solid var(--red);background:var(--paper);padding:2px 14px;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;max-width:min(240px,30vw)}
+@media (max-width:1000px){.gs a{display:none}}
+.chip b{font-variant-numeric:tabular-nums;color:var(--red);font-size:18px}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.ov{position:fixed;inset:0;background:rgba(40,20,8,.55);display:grid;place-items:center;padding:16px;z-index:50}
+.dlg{background:var(--paper);border-radius:26px;padding:24px;max-width:440px;width:100%;text-align:center;border:4px solid var(--sun)}
+.dlg h3{font-size:34px;margin:0 0 6px}.dlg p{font-size:20px;margin:4px 0 16px}
+.dlg button{width:100%;min-height:60px;font-size:24px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:700}
+.start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(180deg,light-dark(#ffb36b,#5a2f14),var(--bg));border:0;width:100%;cursor:pointer;text-align:center;padding:20px}
+.start b{display:block;font-size:clamp(34px,6vw,60px);line-height:1.15}
+.start span{display:inline-block;margin-top:22px;font-size:clamp(22px,3vw,30px);background:var(--red);color:#fff;border-radius:18px;padding:14px 34px;font-weight:700}
+.start small{display:block;margin-top:14px;font-size:16px;color:var(--soft)}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+</style>
+<div class="bar">
+  <button class="backb" id="backb" aria-label="上一頁" title="上一頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>上一頁</button>
+  <div class="brand">國語二上學習樂園</div>
+  <nav class="modes" role="tablist" aria-label="切換模式">
+    <button class="mode" role="tab" data-m="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>今天作業</button>
+    <button class="mode" role="tab" data-m="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v18M3 12h18" stroke-dasharray="2 2"/></svg>生字複習</button>
+    <button class="mode" role="tab" data-m="homework"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>ㄋ本</button>
+  </nav>
+  <button class="chip hidden" id="hwChip" title="回到今天作業"><i></i><span id="hwName"></span><b id="hwTime"></b></button>
+  <form class="gs" id="gs" role="search"><input id="gq" type="search" placeholder="Google 查詢" aria-label="Google 查詢" autocomplete="off"><a id="ga" href="https://www.google.com/" target="_blank" rel="noopener" aria-disabled="true">Google</a></form>
+  <div class="vw">
+    <button id="rot" aria-pressed="false" title="平板直拿時，畫面轉成橫向" aria-label="橫向顯示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 3.5h5l-2-2M13 3.5l-2 2"/></svg></button>
+    <button id="fs" aria-pressed="false" title="橫放全螢幕" aria-label="橫放全螢幕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="toast" id="toast" role="status"></div>
+  <iframe id="f-today" class="hidden" title="今天作業" allow="fullscreen; autoplay"></iframe>
+  <iframe id="f-review" class="hidden" title="生字複習" allow="fullscreen; autoplay"></iframe>
+  <iframe id="f-homework" class="hidden" title="ㄋ本" allow="fullscreen; autoplay"></iframe>
+
+</div>
+</div>
+<button class="start hidden" id="start"><div><b>國語二上學習樂園</b><span>點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
+<div class="ov hidden" id="cheer" role="dialog" aria-modal="true" aria-labelledby="cheerT"><div class="dlg"><h3 id="cheerT">加油！</h3><p id="cheerP"></p><button id="cheerOk">好！繼續寫</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const MODES=['today','review','homework'],SRC={today:'today.html',review:'review.html',homework:'hw.html'};
+let cur=null;const hist=[];
+function setMode(m,fromBack){if(!MODES.includes(m))m='today';
+  if(cur&&cur!==m&&!fromBack){hist.push(cur);if(hist.length>30)hist.shift()}cur=m;$('#backb').disabled=!canBack();
+  document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
+  MODES.forEach(k=>{const f=$('#f-'+k);if(k===m&&!f.src)f.src=SRC[k];f.classList.toggle('hidden',k!==m)});
+  try{localStorage.setItem('gyall.mode',JSON.stringify(m))}catch(e){}
+  if(location.hash!=='#'+m)history.replaceState(null,'','#'+m)}
+/* 上一頁：先退回分頁裡面的上一層（例如生字複習的練習畫面），沒有的話回到上一個分頁 */
+function inner(){try{const w=$('#f-'+cur).contentWindow,b=w.document.getElementById('back');if(b&&!b.classList.contains('hidden'))return b}catch(e){}return null}
+const canBack=()=>!!inner()||hist.length>0;
+$('#backb').onclick=()=>{const b=inner();if(b){b.click();setTimeout(()=>$('#backb').disabled=!canBack(),50);return}
+  const p=hist.pop();if(p)setMode(p,true);else toast('已經在第一頁了')};
+setInterval(()=>{$('#backb').disabled=!canBack()},700);
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)setMode(b.dataset.m)});
+window.addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+let saved='today';try{saved=JSON.parse(localStorage.getItem('gyall.mode'))||'today'}catch(e){}
+setMode(location.hash.slice(1)||saved);
+const gq=$('#gq'),ga=$('#ga');
+gq.addEventListener('input',()=>{const v=gq.value.trim();ga.href=v?'https://www.google.com/search?q='+encodeURIComponent(v):'https://www.google.com/';ga.setAttribute('aria-disabled',!v)});
+/* ---------- 橫向顯示 ---------- */
+const portrait=()=>window.innerHeight>window.innerWidth;
+let wantLand=false;try{wantLand=localStorage.getItem('gyall.land')==='1'}catch(e){}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
+function applyRot(){const on=wantLand&&portrait();document.body.classList.toggle('rot',on);$('#rot').setAttribute('aria-pressed',wantLand)}
+$('#rot').onclick=()=>{wantLand=!wantLand;try{localStorage.setItem('gyall.land',wantLand?'1':'0')}catch(e){}applyRot();
+  toast(wantLand?(portrait()?'已轉成橫向，請把平板橫著拿':'已開啟橫向：平板直拿時也會維持橫向'):'已關閉，畫面跟著平板方向轉')};
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+$('#fs').onclick=async()=>{const d=document,el=d.documentElement;
+  if(fsEl()){fsPaused=true;try{screen.orientation.unlock()}catch(e){}try{await (d.exitFullscreen||d.webkitExitFullscreen).call(d)}catch(e){}return}
+  fsPaused=false;let full=false;try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){await f.call(el,{navigationUI:'hide'});full=true}}catch(e){}
+  let locked=false;try{await screen.orientation.lock('landscape');locked=true}catch(e){}
+  setTimeout(()=>{if(!locked&&portrait()&&!wantLand){wantLand=true;applyRot()}
+    if(!full)toast('這台平板不支援網頁全螢幕；可用瀏覽器「加入主畫面」');$('#fs').setAttribute('aria-pressed',!!fsEl())},250)};
+const onFs=()=>{$('#fs').setAttribute('aria-pressed',!!fsEl())};
+document.addEventListener('fullscreenchange',onFs);document.addEventListener('webkitfullscreenchange',onFs);
+window.addEventListener('resize',()=>{clearTimeout(applyRot.t);applyRot.t=setTimeout(applyRot,150)});
+applyRot();
+/* 自動全螢幕：瀏覽器規定要先點一下才能全螢幕，所以一打開先顯示「點一下開始」；之後只要跳出全螢幕，下一次點畫面就自動回到全螢幕 */
+const appMode=()=>matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: standalone)').matches;
+let fsPaused=false;
+async function goFull(){const el=document.documentElement;
+  try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!fsEl())await f.call(el,{navigationUI:'hide'})}catch(e){}
+  try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
+  $('#fs').setAttribute('aria-pressed',!!fsEl())}
+function sticky(){if(!fsPaused&&!fsEl()&&!appMode())goFull()}
+document.addEventListener('click',sticky,true);
+document.querySelectorAll('.stage iframe').forEach(f=>f.addEventListener('load',()=>{try{f.contentDocument.addEventListener('click',sticky,true)}catch(e){}}));
+if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
+$('#start').onclick=()=>{fsPaused=false;goFull();$('#start').classList.add('hidden')};
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+window.gyMode=setMode;
+/* 今天作業：上方計時小標籤、加油提醒 */
+$('#f-today').src=SRC.today; /* 先載入，計時和提醒才會一直跑 */
+const pad=n=>String(n).padStart(2,'0');
+function chip(){let cur=null;try{const d=JSON.parse(localStorage.getItem('hw-day')||'null');if(d&&Array.isArray(d.items))cur=d.items.find(x=>x.status==='doing')}catch(e){}
+  $('#hwChip').classList.toggle('hidden',!cur);if(!cur)return;
+  const s=Math.max(0,Math.floor((Date.now()-cur.start)/1000)),h=Math.floor(s/3600);
+  $('#hwName').textContent=cur.name;$('#hwTime').textContent=(h?h+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
+setInterval(chip,1000);chip();
+$('#hwChip').onclick=()=>setMode('today');
+window.gyCheer=t=>{$('#cheerP').textContent=t;$('#cheer').classList.remove('hidden')};
+$('#cheerOk').onclick=()=>$('#cheer').classList.add('hidden');
+$('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作業小幫手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫暖、鼓勵，像坐在旁邊陪寫作業的媽媽
+   IDEA: 書桌上的聯絡簿＋計時沙漏：一項一項打勾
+   PICTURE: 正在寫的那一項變成大時鐘，外圈一點一點走向下一次「加油」
+   COLOUR and TYPE: 杏桃色紙、番茄紅筆、向日葵黃；楷體 LXGW WenKai TC
+   LAYOUT: 手機單欄：計時區 → 今天作業清單 → 給爸媽看的紀錄 */
+:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--red:light-dark(#e04e2b,#ff7a55);--sun:light-dark(#ffc845,#d9a21e);--ok:light-dark(#2f8a52,#63cf8b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "LXGW WenKai TC","BiauKai","DFKai-SB","Kaiti TC",serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:860px;margin:auto;padding:0 max(4vw,14px)}
+.btn{min-height:48px;padding:6px 18px;border-radius:14px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn[disabled]{opacity:.5;cursor:wait}
+.msg{font-size:15px;color:var(--soft);margin:6px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,light-dark(#ffb36b,#5a2f14),var(--bg));padding:22px 0 8px}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
+.date{font-size:18px;color:var(--soft);margin-top:4px}
+.bar{flex:1 1 220px;max-width:320px}
+.bar b{font-size:20px}
+.track{height:14px;border-radius:99px;background:var(--paper);overflow:hidden;border:2px solid var(--line)}
+.track i{display:block;height:100%;width:0;background:var(--ok);transition:width .5s}
+</style>
+<header><div class="wrap">
+  <div><h1>今天的作業</h1><div class="date" id="date"></div></div>
+  <div class="bar"><b id="prog">還沒有作業</b><div class="track"><i id="progBar"></i></div></div>
+</div></header>
+
+<style>
+#focus{margin:16px auto 0}
+.fc{background:var(--paper);border:3px solid var(--red);border-radius:24px;padding:18px clamp(14px,3vw,28px)}
+.fc .now{font-size:16px;color:var(--soft)}
+.fc h2{font-size:clamp(26px,5vw,36px);margin:2px 0 8px;line-height:1.2}
+.clockrow{display:flex;flex-wrap:wrap;align-items:center;gap:18px 26px}
+.ring{position:relative;width:min(240px,62vw);aspect-ratio:1;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .t b{font-size:clamp(40px,11vw,58px);font-variant-numeric:tabular-nums;line-height:1}
+.ring .t small{display:block;font-size:14px;color:var(--soft);margin-top:4px}
+.fbtns{display:flex;flex-direction:column;gap:10px;flex:1 1 200px}
+.fbtns .btn.main{min-height:72px;font-size:28px;justify-content:center}
+.fbtns .undo{border:0;background:none;color:var(--soft);font-size:15px;text-decoration:underline;cursor:pointer;min-height:40px;align-self:flex-start}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 0;border-bottom:3px solid var(--line)}
+.tab{min-height:48px;padding:6px 16px;border:0;border-radius:12px 12px 0 0;background:var(--line);cursor:pointer;font-size:18px}
+.tab[aria-selected=true]{background:var(--sun);color:#3b2418;font-weight:700}
+.pane{padding:14px 2px 2px}
+.pane form{display:flex;gap:8px;flex-wrap:wrap}
+.pane input[type=text],.pane textarea{flex:1 1 200px;min-height:52px;font-size:24px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
+.pane textarea{width:100%;flex-basis:100%;min-height:64px;font-size:22px}
+.out{margin-top:12px;border-left:5px solid var(--sun);padding:4px 0 4px 12px}
+.out .big{font-size:52px;line-height:1.1}
+.out .zy{font-size:24px;color:var(--red)}
+.out ul{margin:6px 0;padding-left:1.2em;font-size:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:26px}
+.lnk{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<style>
+.cols{display:flex;flex-direction:column;padding-bottom:40px}
+.colA,.colB{display:contents}
+#nowCard{order:1}#focus{order:2}#listCard{order:3}#recCard{order:4}
+#nowCard .card{margin-bottom:0}
+.nowc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px 20px;align-items:center}
+.nowl{font-size:15px;color:var(--soft)}
+.nowT{font-size:clamp(44px,5.4vw,64px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.nowD{font-size:18px;color:var(--soft);margin-top:6px}
+.cd{text-align:center}
+.cdT{font-size:clamp(36px,4.4vw,52px);line-height:1.05;font-variant-numeric:tabular-nums;color:var(--red);font-weight:700}
+.cdT.end{animation:blink2 .6s infinite}@keyframes blink2{50%{opacity:.2}}
+.cdP{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.cdP button{min-height:44px;min-width:48px;padding:0 6px;border-radius:12px;border:2px solid var(--line);background:var(--paper);cursor:pointer;font-size:16px}
+.cdP button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#3b2418;font-weight:700}
+.cdB{display:flex;gap:8px;justify-content:center}
+.fc.idle{border-color:var(--line)}.fc.idle #arc{stroke-dashoffset:553}
+#focus{margin-top:16px}
+#listCard,#recCard{width:min(860px,100% - 2*max(4vw,14px));margin-inline:auto}
+/* 平板橫放：左邊計時＋作業清單，右邊工具＋紀錄 */
+@media (min-width:880px) and (orientation:landscape){
+ .cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 20px;max-width:1500px;margin:0 auto;padding:0 20px 30px;align-items:start}
+ .colA,.colB{display:block}
+ .cols .wrap{max-width:none;padding:0}
+ #listCard,#recCard{width:auto}
+ .colB{position:sticky;top:0;max-height:100vh;overflow-y:auto;padding-bottom:20px;scrollbar-width:thin}
+ header{padding:12px 0 4px}header .wrap{max-width:1500px;padding:0 20px}h1{font-size:34px}
+ .ring{width:min(180px,18vw)}
+ #focus .fc{padding:14px 20px}#focus h2{margin-bottom:4px}
+ .fbtns .btn.main{min-height:64px}
+}
+</style>
+<div class="cols">
+<div class="colA">
+
+  <section class="card" id="listCard">
+    <h2>拍聯絡簿</h2>
+    <div class="snap">
+      <label class="btn main"><input type="file" id="bookCam" accept="image/*" capture="environment">拍聯絡簿</label>
+      <label class="btn"><input type="file" id="bookPick" accept="image/*">從相簿選</label>
+      <span class="msg" id="bookMsg">拍好以後，會自動讀出今天要寫的作業。</span>
+    </div>
+    <div class="bookimg" id="bookImg" hidden></div>
+    <form class="add" id="addForm">
+      <select id="addSubj" aria-label="科目"><option>國語</option><option>數學</option><option>生活</option><option>英語</option><option>其他</option></select>
+      <input id="addName" type="text" placeholder="自己加一項，例如：國習第十課" autocomplete="off" aria-label="作業內容">
+      <button class="btn" type="submit">加進去</button>
+    </form>
+    <ul id="items"></ul>
+  </section>
+</div>
+<div class="colB">
+<section id="nowCard" class="wrap"><div class="card nowc">
+  <div><div class="nowl">現在時間</div><div class="nowT" id="nowT">--:--</div><div class="nowD" id="nowD"></div></div>
+  <div class="cd">
+    <div class="nowl">計時器</div>
+    <div class="cdT" id="cdT">10:00</div>
+    <div class="cdP" id="cdP"><button data-m="5">5 分</button><button data-m="10" aria-pressed="true">10 分</button><button data-m="15">15 分</button><button data-m="20">20 分</button><button data-m="30">30 分</button></div>
+    <div class="cdB"><button class="btn main" id="cdGo">開始</button><button class="btn" id="cdReset">重設</button></div>
+  </div>
+</div></section>
+<section id="focus" class="wrap">
+  <div class="fc">
+    <div class="now" id="fNow"></div>
+    <h2 id="fName"></h2>
+    <div class="clockrow">
+      <div class="ring" aria-live="off">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="var(--line)" stroke-width="16"/><circle id="arc" cx="100" cy="100" r="88" fill="none" stroke="var(--sun)" stroke-width="16" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="553"/></svg>
+        <div class="t"><div><b id="clock">00:00</b><small id="nextCheer">再 30 分鐘幫你加油</small></div></div>
+      </div>
+      <div class="fbtns">
+        <button class="btn main" id="doneBtn">寫完了！</button>
+        <p class="msg" id="doneTip">寫完按這裡，會打開相機，拍下寫好的作業給爸爸媽媽看。</p>
+        <button class="undo" id="undoBtn">按錯了，還沒要開始</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <section class="card rec" id="recCard">
+    <h2>給爸爸媽媽看的紀錄 <small id="recSub"></small></h2>
+    <table class="stack"><thead><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th><th>照片</th></tr></thead><tbody id="recBody"></tbody></table>
+    <p class="tot" id="tot"></p>
+    <details><summary>前幾天的紀錄</summary><ul class="hist" id="hist"><li class="msg">讀取中…</li></ul></details>
+    <details><summary>完成通知設定</summary>
+      <div class="set">
+        <label><input type="checkbox" id="nOn" checked>每寫完一項，就用 Gmail 寄通知（附完成照片）</label>
+        <input type="email" id="nMail" aria-label="通知寄到這個信箱" placeholder="通知信箱">
+        <p class="msg" id="gStat">通知會用這台裝置登入的 Claude 帳號所連接的 Gmail 寄出。</p>
+      </div>
+    </details>
+    <details id="aiSet"><summary>AI 設定（Google Gemini）</summary>
+      <div class="set">
+        <p class="msg" style="margin:0">用你自己 Google 帳號的 Gemini 來讀聯絡簿、造句和查字。到 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> 用你的 Google 帳號登入，按「Create API key」，把金鑰貼在下面。金鑰只存在這台平板上。</p>
+        <label><input type="radio" name="eng" value="gemini" checked>優先用 Gemini，不行時改用 Claude</label>
+        <label><input type="radio" name="eng" value="claude">只用 Claude</label>
+        <input type="password" id="gKey" placeholder="貼上 Gemini API 金鑰（AIza 開頭）" autocomplete="off" aria-label="Gemini API 金鑰">
+        <input type="text" id="gModel" placeholder="模型名稱" aria-label="Gemini 模型名稱" style="min-height:48px;font-size:18px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);max-width:420px">
+        <div><button class="btn" id="gTest" type="button">測試 Gemini</button> <button class="btn" id="gClear" type="button">刪除金鑰</button></div>
+        <p class="msg" id="gMsg"></p>
+      </div>
+    </details>
+  </section>
+</div>
+</div>
+
+
+<style>
+#tools .tabs{margin-top:0}
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.app{display:block;text-decoration:none;color:inherit;background:var(--paper);border:3px solid var(--sun);border-radius:18px;padding:14px 16px;min-height:96px}
+.app:hover{background:light-dark(#fff3d6,#3a2a12)}
+.app b{display:block;font-size:24px;line-height:1.25}
+.app span{display:block;font-size:15px;color:var(--soft);margin-top:4px}
+</style>
+
+
+<style>
+.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:18px clamp(14px,3vw,26px);margin:16px 0}
+.card h2{font-size:26px;margin:0 0 10px}
+.snap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.snap label{cursor:pointer}
+.snap input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.bookimg{display:flex;gap:12px;align-items:flex-start;margin-top:12px;flex-wrap:wrap}
+.bookimg img{width:120px;border-radius:10px;border:2px solid var(--line)}
+.notes{font-size:16px;margin:0;padding-left:1.2em}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.add input{flex:1 1 180px;min-height:48px;font-size:20px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
+.add select{min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--paper);padding:0 8px}
+#items{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+.it{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--paper)}
+.it.doing{border-color:var(--red);background:light-dark(#fff0e4,#3a2316)}
+.it.done{border-color:var(--ok)}
+.it.done .nm{text-decoration:line-through;text-decoration-color:var(--ok);text-decoration-thickness:2px}
+.sj{flex:none;font-size:15px;color:#fff;background:var(--c);border-radius:8px;padding:2px 8px}
+.nm{flex:1;font-size:22px;line-height:1.3}
+.nm small{display:block;font-size:14px;color:var(--soft);text-decoration:none}
+.go{flex:none;min-height:56px;min-width:96px;border-radius:14px;border:0;background:var(--sun);color:#3b2418;font-size:22px;font-weight:700;cursor:pointer}
+.x{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;cursor:pointer;font-size:22px;color:var(--soft)}
+.x.arm{border-color:var(--red);color:var(--red);font-size:13px;width:auto;border-radius:12px;padding:0 8px}
+.chk{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;font-size:24px}
+.pf{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.sm{flex:none;min-height:44px;border-radius:12px;border:2px solid var(--red);color:var(--red);background:none;cursor:pointer;font-size:15px;padding:0 10px}
+.empty{color:var(--soft);font-size:17px;margin:4px 0}
+</style>
+
+<style>
+.rec h2 small{font-size:15px;color:var(--soft);font-weight:400}
+table{width:100%;border-collapse:collapse;font-size:17px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:400}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+td img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.tot{font-size:20px;margin:10px 0 0}
+details{border-top:1px dashed var(--line);margin-top:14px;padding-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:18px}
+.set{display:grid;gap:10px;margin-top:8px}
+.set input[type=password],.set input[type=email]{min-height:48px;font-size:18px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);width:100%;max-width:420px}
+.set label{display:flex;align-items:center;gap:8px;min-height:44px}
+.set input[type=checkbox],.set input[type=radio]{width:24px;height:24px}
+.hist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:6px;font-size:16px}
+.mail{font-size:13px}.mail.ok{color:var(--ok)}.mail.bad{color:var(--red)}
+.resend{min-height:36px;border-radius:10px;border:1.5px solid var(--red);color:var(--red);background:none;cursor:pointer;font-size:13px;margin-top:4px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:5.5em}.stack td::before{content:attr(data-l);float:inline-start;width:5em;margin-inline-start:-5.5em;color:var(--soft);font-size:13px}.stack td:empty{display:none}}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(40,20,8,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.dlg{background:var(--paper);border-radius:26px;padding:24px;max-width:440px;width:100%;text-align:center;border:4px solid var(--sun)}
+.dlg h3{font-size:34px;margin:0 0 6px;line-height:1.2}
+.dlg p{font-size:20px;margin:4px 0 16px}
+.dlg .btn{width:100%;justify-content:center;min-height:60px;font-size:24px;margin-top:8px}
+.dlg label input{position:absolute;width:1px;height:1px;opacity:0}
+.sunb{width:110px;height:110px;margin:0 auto 8px;animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-8px) rotate(8deg)}}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:14px;font-size:17px;z-index:10;max-width:90vw}
+.toast[hidden]{display:none}
+</style>
+<div class="ov" id="cheer" hidden role="dialog" aria-modal="true" aria-labelledby="cheerT">
+  <div class="dlg">
+    <svg class="sunb" viewBox="0 0 100 100" aria-hidden="true"><g stroke="var(--sun)" stroke-width="6" stroke-linecap="round"><path d="M50 6v12M50 82v12M6 50h12M82 50h12M19 19l8 8M73 73l8 8M19 81l8-8M73 27l8-8"/></g><circle cx="50" cy="50" r="24" fill="var(--sun)"/><circle cx="42" cy="46" r="3" fill="#3b2418"/><circle cx="58" cy="46" r="3" fill="#3b2418"/><path d="M41 56q9 8 18 0" fill="none" stroke="#3b2418" stroke-width="3" stroke-linecap="round"/></svg>
+    <h3 id="cheerT">加油！</h3>
+    <p id="cheerP"></p>
+    <button class="btn main" id="cheerOk">好！繼續寫</button>
+  </div>
+</div>
+<div class="ov" id="proof" hidden role="dialog" aria-modal="true" aria-labelledby="proofT">
+  <div class="dlg">
+    <h3 id="proofT">好棒，寫完了！</h3>
+    <p id="proofP"></p>
+    <label class="btn main"><input type="file" id="proofIn" accept="image/*" capture="environment">拍下寫好的作業</label>
+    <button class="btn" id="proofSkip">等一下再拍</button>
+    <p class="msg" id="proofMsg"></p>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const clk=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
+const mins=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
+const SUBJ={國語:'#e04e2b',數學:'#2f7fc1',生活:'#3c9a5f',英語:'#8a5cc2',其他:'#b07a2a'};
+const CHEER=30*60*1000, WK='日一二三四五六';
+const TODAY=ymd(new Date());
+$('#date').textContent=TODAY.replace(/-/g,' / ')+'（星期'+WK[new Date().getDay()]+'）';
+
+let day={date:TODAY,items:[],notes:[],book:null,upd:0};
+let cfg={mail:'tmtcsonic@gmail.com',notify:true};
+try{const s=JSON.parse(localStorage.getItem('hw-day')||'null');if(s&&s.date===TODAY)day=s}catch(e){}
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('hw-cfg')||'{}'))}catch(e){}
+$('#nMail').value=cfg.mail;$('#nOn').checked=cfg.notify;
+
+let db=null,uid=null,assets=null,sample=null,mcp=null,imgOK=false;
+try{if(!window.claude&&parent!==window&&parent.claude)window.claude=parent.claude}catch(e){}
+const use=n=>window.claude&&claude.use?claude.use(n).catch(()=>null):Promise.resolve(null);
+const dayRef=()=>db.collection('data/users/'+uid).doc('day-'+day.date);
+let chain=Promise.resolve();
+function save(){
+  day.upd=Date.now();
+  try{localStorage.setItem('hw-day',JSON.stringify(day))}catch(e){}
+  if(db&&uid){const body=JSON.parse(JSON.stringify(day));body.items.forEach(i=>{if(i.proof&&!i.proof.id)delete i.proof});if(body.book&&!body.book.id)body.book=null;
+    chain=chain.then(()=>dayRef().set(body)).catch(()=>{})}
+}
+const toastEl=$('#toast');let tt;
+function toast(t){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toastEl.hidden=true,3500)}
+const src=x=>x&&(x.id?'/_blob/'+x.id:(x.thumb||''));
+const find=id=>day.items.find(x=>x.id===id);
+const doing=()=>day.items.find(x=>x.status==='doing');
+
+/* 照片處理 */
+function shrink(blob,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(blob);
+  img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('照片處理失敗')),'image/jpeg',q)};
+  img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('讀不到這張照片'))};img.src=u})}
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
+const dataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+async function keep(blob){ // 存照片：有 assets 就上傳，否則只留在這台裝置
+  if(assets){try{const a=await assets.upload(blob);return {id:a.id}}catch(e){}}
+  return {thumb:await dataURL(await shrink(blob,360,.6))};
+}
+
+/* 畫面 */
+function render(){
+  const n=day.items.length,d=day.items.filter(x=>x.status==='done').length;
+  $('#prog').textContent=n?(d===n?'全部寫完了！':`完成 ${d} / ${n} 項`):'還沒有作業';
+  $('#progBar').style.width=n?(d/n*100)+'%':'0';
+  $('#items').innerHTML=n?day.items.map(x=>{
+    const st=x.status==='done'?`${hm(x.start)}–${hm(x.end)}・花了 ${mins(x.ms)}`:x.status==='doing'?`${hm(x.start)} 開始・正在寫`:'還沒開始';
+    const right=x.status==='todo'?`<button class="go" data-act="start">開始寫</button><button class="x" data-act="del" aria-label="刪掉這項">×</button>`
+      :x.status==='done'?(x.proof?`<img class="pf" src="${esc(src(x.proof))}" alt="完成照片">`:`<button class="sm" data-act="photo">補拍照片</button>`)+'<span class="chk" aria-label="完成">✓</span>':'';
+    return `<li class="it ${x.status}" data-id="${esc(x.id)}"><span class="sj" style="--c:${SUBJ[x.subject]||SUBJ.其他}">${esc(x.subject||'其他')}</span><div class="nm">${esc(x.name)}<small>${st}</small></div>${right}</li>`}).join('')
+    :'<li class="empty">還沒有作業。先拍聯絡簿，或在上面自己加一項。</li>';
+  const b=$('#bookImg');
+  if(day.book||day.notes.length){b.hidden=false;b.innerHTML=(day.book&&src(day.book)?`<img src="${esc(src(day.book))}" alt="今天的聯絡簿">`:'')+(day.notes.length?`<div><div class="msg">聯絡簿上的其他提醒</div><ul class="notes">${day.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'')}
+  else b.hidden=true;
+  const cur=doing();$('.fc').classList.toggle('idle',!cur);$('#doneBtn').hidden=$('#undoBtn').hidden=!cur;
+  $('#doneTip').hidden=!cur;
+  if(cur){$('#fName').textContent=cur.name;$('#fNow').textContent=`${cur.subject||''}・${hm(cur.start)} 開始寫`;tick()}
+  else{const left=day.items.filter(x=>x.status==='todo').length;$('#fNow').textContent='作業計時';$('#fName').textContent=left?'選一項作業，按「開始寫」':(day.items.length?'今天的作業都寫完了！':'先拍聯絡簿或自己加作業');
+    $('#clock').textContent='00:00';$('#nextCheer').textContent='開始寫就會計時';$('#arc').style.strokeDashoffset=553}
+  renderRec();
+}
+function renderRec(){
+  const rows=day.items.filter(x=>x.status!=='todo');
+  $('#recSub').textContent=TODAY;
+  $('#recBody').innerHTML=rows.length?rows.map(x=>`<tr><td data-l="作業">${esc(x.name)}${x.status==='done'?`<div class="mail ${x.mail==='ok'?'ok':x.mail?'bad':''}">${x.mail==='ok'?'已寄通知':x.mail?esc(x.mail):''}</div>${x.mail&&x.mail!=='ok'?`<button class="resend" data-re="${esc(x.id)}">重寄通知</button>`:''}`:''}</td><td data-l="開始" class="n">${hm(x.start)}</td><td data-l="完成" class="n">${x.status==='done'?hm(x.end):'寫作業中'}</td><td data-l="花了" class="n">${x.status==='done'?mins(x.ms):''}</td><td data-l="照片">${x.proof?`<img src="${esc(src(x.proof))}" alt="完成照片">`:''}</td></tr>`).join('')
+    :'<tr><td colspan="5" class="msg">今天還沒開始寫作業。</td></tr>';
+  const tot=day.items.filter(x=>x.status==='done').reduce((a,x)=>a+x.ms,0);
+  $('#tot').textContent=tot?`今天一共寫了 ${mins(tot)}`:'';
+}
+
+/* 計時與加油 */
+let actx=null;
+function unlock(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}}
+function chime(){if(!actx)return;try{const t=actx.currentTime;[523,659,784,1047,784,1047].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.35,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.5);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.55)})}catch(e){}}
+const WORDS=['你好專心！喝口水，伸伸懶腰再繼續。','好厲害，已經寫很久了！慢慢寫、字寫漂亮。','加油加油！快要完成了吧？','你真有毅力！休息一下眼睛再繼續。'];
+function tick(){
+  const cur=doing();if(!cur)return;
+  const el=Date.now()-cur.start;
+  $('#clock').textContent=clk(el);
+  const left=CHEER-el%CHEER;
+  $('#arc').style.strokeDashoffset=553*(1-(el%CHEER)/CHEER);
+  $('#nextCheer').textContent=`再 ${Math.ceil(left/60000)} 分鐘幫你加油`;
+  const k=Math.floor(el/CHEER);
+  if(k>(cur.cheers||0)){cur.cheers=k;save();
+    $('#cheerP').textContent=`已經專心寫了 ${k*30} 分鐘。${WORDS[(k-1)%WORDS.length]}`;chime();setTimeout(chime,1400);let sh=false;try{if(parent!==window&&parent.gyCheer){parent.gyCheer($('#cheerP').textContent);sh=true}}catch(e){}if(!sh)$('#cheer').hidden=false}
+}
+setInterval(tick,1000);
+document.addEventListener('pointerdown',unlock,{passive:true});
+$('#cheerOk').onclick=()=>{$('#cheer').hidden=true};
+
+/* 現在時間 */
+function nowTick(){const d=new Date();$('#nowT').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  $('#nowD').textContent=`${d.getMonth()+1} 月 ${d.getDate()} 日　星期${WK[d.getDay()]}`}
+nowTick();setInterval(nowTick,1000);
+/* 計時器（倒數） */
+let cdSet=10*60000,cdLeft=cdSet,cdEnd=0,cdRun=false,cdDone=false;
+try{const c=JSON.parse(localStorage.getItem('hw-cd')||'null');if(c){cdSet=c.set||cdSet;cdLeft=c.left??cdSet;if(c.end&&c.end>Date.now()){cdEnd=c.end;cdRun=true}else if(c.end){cdLeft=0}}}catch(e){}
+const cdSave=()=>{try{localStorage.setItem('hw-cd',JSON.stringify({set:cdSet,left:cdLeft,end:cdRun?cdEnd:0}))}catch(e){}};
+function cdShow(){const ms=cdRun?Math.max(0,cdEnd-Date.now()):cdLeft,s=Math.ceil(ms/1000);
+  $('#cdT').textContent=pad(Math.floor(s/60))+':'+pad(s%60);$('#cdT').classList.toggle('end',cdDone);
+  $('#cdGo').textContent=cdRun?'暫停':(cdLeft<cdSet&&cdLeft>0?'繼續':'開始');
+  document.querySelectorAll('#cdP button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m*60000===cdSet));
+  if(cdRun&&ms<=0){cdRun=false;cdLeft=0;cdDone=true;cdSave();chime();setTimeout(chime,1400);setTimeout(chime,2800);
+    const t='計時器的時間到了！';let sh=false;try{if(parent!==window&&parent.gyCheer){parent.gyCheer(t);sh=true}}catch(e){}
+    if(!sh){$('#cheerP').textContent=t;$('#cheer').hidden=false}}}
+setInterval(cdShow,250);cdShow();
+$('#cdP').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;cdSet=+b.dataset.m*60000;cdLeft=cdSet;cdRun=false;cdDone=false;cdSave();cdShow()});
+$('#cdGo').onclick=()=>{unlock();cdDone=false;if(cdRun){cdLeft=Math.max(0,cdEnd-Date.now());cdRun=false}else{if(cdLeft<=0)cdLeft=cdSet;cdEnd=Date.now()+cdLeft;cdRun=true}cdSave();cdShow()};
+$('#cdReset').onclick=()=>{cdRun=false;cdDone=false;cdLeft=cdSet;cdSave();cdShow()};
+
+/* 清單操作 */
+let armed=null;
+$('#items').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const id=b.closest('[data-id]').dataset.id,x=find(id);if(!x)return;
+  const act=b.dataset.act;
+  if(act==='start'){
+    const c=doing();if(c){toast(`先把「${c.name}」寫完喔！`);return}
+    unlock();x.status='doing';x.start=Date.now();x.cheers=0;save();render();
+    $('#focus').scrollIntoView({behavior:'smooth',block:'nearest'});toast(`${hm(x.start)} 開始寫「${x.name}」，加油！`);
+  }else if(act==='del'){
+    if(armed!==id){armed=id;b.textContent='再按一次刪掉';b.classList.add('arm');setTimeout(()=>{if(armed===id){armed=null;render()}},3000);return}
+    armed=null;day.items=day.items.filter(i=>i.id!==id);save();render();
+  }else if(act==='photo'){openProof(x,false)}
+});
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#addName').value.trim();if(!v)return;
+  day.items.push({id:'h'+Date.now().toString(36),name:v,subject:$('#addSubj').value,status:'todo'});$('#addName').value='';save();render()});
+$('#undoBtn').onclick=()=>{const c=doing();if(!c)return;c.status='todo';delete c.start;delete c.cheers;save();render()};
+
+/* 完成 → 拍照 → 通知 */
+let proofFor=null,sent=false;
+function openProof(x,fresh){
+  proofFor=x.id;sent=false;$('#proofT').textContent=fresh?'好棒，寫完了！':'補拍完成照片';
+  $('#proofP').textContent=fresh?`「${x.name}」花了 ${mins(x.ms)}。拍下寫好的作業，給爸爸媽媽看！`:`「${x.name}」`;
+  $('#proofMsg').textContent='';$('#proof').hidden=false;
+}
+$('#doneBtn').onclick=()=>{
+  const c=doing();if(!c)return;c.end=Date.now();c.ms=c.end-c.start;c.status='done';save();render();
+  openProof(c,true);try{$('#proofIn').click()}catch(e){}
+};
+$('#proofIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';const x=find(proofFor);if(!f||!x)return;
+  $('#proofMsg').textContent='照片存起來中…';
+  try{const big=await shrink(f,1600,.8);x.proof=await keep(big);save();render();
+    $('#proof').hidden=true;toast('照片存好了！');notify(x,big)}
+  catch(err){$('#proofMsg').textContent=(err&&err.message)||'照片存不起來，再拍一次。'}
+});
+$('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null)};
+
+async function notify(x,blob){
+  if(!cfg.notify||!cfg.mail)return;
+  if(!mcp){x.mail='這個畫面不能寄 Gmail（要在 Claude 裡打開）';save();renderRec();return}
+  const all=day.items.length&&day.items.every(i=>i.status==='done');
+  const tot=day.items.filter(i=>i.status==='done').reduce((a,i)=>a+i.ms,0);
+  const subj=all?`【作業完成】今天的作業全部寫完了（共 ${mins(tot)}）`:`【作業完成】${x.name}（花了 ${mins(x.ms)}）`;
+  const rows=day.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${hm(i.start)}</td><td>${i.status==='done'?hm(i.end):''}</td><td>${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}</td></tr>`).join('');
+  const att=[];let img='';
+  if(blob){try{att.push({content:await b64(await shrink(blob,1000,.72)),filename:'作業完成照片.jpg',mimeType:'image/jpeg',inline:true});img='<p><img src="cid:att0" alt="完成照片" style="max-width:100%;border-radius:8px"></p>'}catch(e){}}
+  const html=`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px">${esc(x.name)} 寫完了</h2><p>${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。</p>${img}<h3>${esc(TODAY)} 今天的作業</h3><table cellpadding="6" border="1" style="border-collapse:collapse;border-color:#f2cfae"><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th></tr>${rows}</table>${all?'<p><b>今天的作業全部完成！</b></p>':''}<p style="color:#999;font-size:13px">作業小幫手自動寄出</p></div>`;
+  const text=`${x.name} 寫完了：${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。\n\n`+day.items.map(i=>`・${i.name}：${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}`).join('\n');
+  x.mail='寄送中…';renderRec();
+  try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:html,attachments:att});x.mail='ok';toast('已經通知爸爸媽媽了！')}
+  catch(e){const c=e&&e.code;
+    x.mail=c==='server_not_connected'?'Gmail 還沒連上：請到 claude.ai 設定 → 連接器加入 Gmail'
+      :c==='needs_reauth'?'Gmail 要重新連線：請到 claude.ai 設定 → 連接器'
+      :(c==='approval_required'||c==='not_in_manifest'||c==='consent_required')?'需要允許這個頁面用 Gmail，按「重寄通知」再允許一次'
+      :c==='blocked_by_policy'?'Gmail 被帳號設定擋住了'
+      :'通知可能沒寄出，請先看看信箱再決定要不要重寄'}
+  save();renderRec();
+}
+$('#recBody').addEventListener('click',e=>{const b=e.target.closest('[data-re]');if(!b)return;const x=find(b.dataset.re);if(x){x.mail='';notify(x,null)}});
+$('#nMail').addEventListener('change',e=>{cfg.mail=e.target.value.trim();try{localStorage.setItem('hw-cfg',JSON.stringify(cfg))}catch(x){}});
+$('#nOn').addEventListener('change',e=>{cfg.notify=e.target.checked;try{localStorage.setItem('hw-cfg',JSON.stringify(cfg))}catch(x){}});
+
+/* AI：優先用使用者自己的 Google Gemini，不行時用 Claude */
+const GDEF='gemini-3.8-flash';
+const GEM=()=>{try{return Object.assign({use:'gemini',model:GDEF},JSON.parse(localStorage.getItem('gemini-cfg')||'{}'))}catch(e){return {use:'gemini',model:GDEF}}};
+const setGEM=o=>{try{localStorage.setItem('gemini-cfg',JSON.stringify(Object.assign(GEM(),o)))}catch(e){}};
+const wantG=()=>{const g=GEM();return !!g.key&&g.use!=='claude'};
+async function gemini(prompt,blob){const g=GEM();
+  const parts=[{text:prompt}];if(blob)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(blob)}});
+  let r;try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(g.model||GDEF)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})})}
+  catch(e){throw {code:'blocked',message:'連不到 Gemini（在 claude.ai 裡打開時會被擋住，要用下載版）'}}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw {code:'gemini',message:'Gemini：'+((j.error&&j.error.message)||('錯誤 '+r.status))};
+  const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('');
+  const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw {code:'gemini',message:'Gemini 沒有給答案'};return JSON.parse(m[0])}
+let lastEng='';
+const aiOK=img=>wantG()||(!!sample&&(!img||imgOK));
+async function askAI(prompt,blob){let gErr=null;
+  if(wantG()){try{const v=await gemini(prompt,blob);lastEng='Gemini';return v}catch(e){gErr=e}}
+  if(sample&&(!blob||imgOK)){const v=await sample.json(prompt,blob?{images:[blob],modelTier:'default'}:{});lastEng='Claude';return v}
+  throw gErr||{message:'沒有可以用的 AI'}}
+$('#gKey').value=GEM().key||'';$('#gModel').value=GEM().model||GDEF;
+document.querySelectorAll('[name=eng]').forEach(r=>{r.checked=r.value===GEM().use;r.onchange=()=>setGEM({use:r.value})});
+$('#gKey').addEventListener('change',e=>setGEM({key:e.target.value.trim()}));
+$('#gModel').addEventListener('change',e=>setGEM({model:e.target.value.trim()||GDEF}));
+$('#gClear').onclick=()=>{setGEM({key:''});$('#gKey').value='';$('#gMsg').textContent='金鑰已刪除。'};
+$('#gTest').onclick=async()=>{setGEM({key:$('#gKey').value.trim(),model:$('#gModel').value.trim()||GDEF});
+  if(!GEM().key){$('#gMsg').textContent='請先貼上金鑰。';return}$('#gMsg').textContent='測試中…';
+  try{const j=await gemini('只回 JSON：{"ok":true,"say":"用一句繁體中文跟小學生打招呼"}');$('#gMsg').textContent='可以用了！Gemini 說：'+String(j.say||'你好')}
+  catch(e){$('#gMsg').textContent=e.message||'測試失敗'}};
+
+/* 聯絡簿 → AI 讀作業 */
+async function onBook(e){
+  const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#bookMsg');
+  let big;try{big=await shrink(f,1600,.82)}catch(err){m.textContent=err.message;return}
+  m.textContent='照片收到了，正在讀今天的作業…';
+  keep(big).then(p=>{day.book=p;save();render()});
+  if(!aiOK(true)){m.textContent='這裡沒辦法自動讀照片：請到最下面「AI 設定」貼上 Gemini 金鑰，或在下面自己加作業。';return}
+  try{
+    const j=await askAI(`這是一張台灣國小二年級學生聯絡簿的照片。請找出今天的「回家作業／家庭作業」項目（常寫成 1. 2. 3. 或「國習」「數習」「圈詞」「造句」「唸課文」等），一項一項列出。不要把「要帶的東西、考試通知、家長簽名、老師的話」當作業，這些放到 notes。科目從「國語、數學、生活、英語、其他」選一個。字看不清楚的地方用「？」。只回 JSON：{"items":[{"name":"照聯絡簿寫的作業內容，簡短","subject":"國語"}],"notes":["其他提醒"]}`,big);
+    const items=Array.isArray(j&&j.items)?j.items:[];let added=0;
+    items.forEach((it,i)=>{const name=String(it&&it.name||'').trim().slice(0,60);if(!name||day.items.some(x=>x.name===name))return;
+      day.items.push({id:'h'+Date.now().toString(36)+i,name,subject:SUBJ[it.subject]?it.subject:'其他',status:'todo'});added++});
+    day.notes=(Array.isArray(j&&j.notes)?j.notes:[]).map(t=>String(t).slice(0,80)).slice(0,6);
+    save();render();
+    m.textContent=added?`${lastEng} 讀到 ${added} 項作業，點「開始寫」選要先做的那一項。不對的可以刪掉，漏掉的自己加。`:'沒有讀到作業，請在下面自己加。';
+  }catch(err){m.textContent=err&&err.code==='rate_limited'?'讀太多次了，等一下再試，或自己加作業。':((err&&err.message)?err.message+'。':'')+'照片讀不出來，請在下面自己加作業。'}
+}
+$('#bookCam').addEventListener('change',onBook);$('#bookPick').addEventListener('change',onBook);
+
+/* 歷史 */
+async function loadHist(){
+  const h=$('#hist');if(!db||!uid){h.innerHTML='<li class="msg">登入 Claude 才會保存每天的紀錄。</li>';return}
+  try{const q=await db.collection('data/users/'+uid).orderBy('date','desc').limit(15).get();
+    const ds=q.docs.map(d=>d.data()).filter(d=>d&&d.date&&d.date!==TODAY);
+    h.innerHTML=ds.length?ds.map(d=>{const it=(d.items||[]).filter(x=>x.status==='done');const t=it.reduce((a,x)=>a+(x.ms||0),0);
+      return `<li><b>${esc(d.date)}</b>：完成 ${it.length}/${(d.items||[]).length} 項${t?`，共 ${mins(t)}`:''}<div class="msg">${it.map(x=>`${esc(x.name)}（${mins(x.ms)}）`).join('、')}</div></li>`}).join(''):'<li class="msg">還沒有前幾天的紀錄。</li>'}
+  catch(e){h.innerHTML='<li class="msg">紀錄暫時讀不到。</li>'}
+}
+
+render();
+(async()=>{
+  const [u,d,a,s,m]=await Promise.all(['user','db','assets','sample','mcp'].map(use));
+  assets=a;mcp=m;sample=s;
+  if(s){try{imgOK=!!(await s.limits()).images}catch(e){imgOK=false}}
+  if(!m)$('#gStat').textContent='在 Claude 裡打開這一頁，才能用 Gmail 寄通知。';
+  if(u&&d){try{uid=await u.id()}catch(e){}}
+  if(d&&uid){db=d;
+    try{const snap=await dayRef().get();if(snap.exists){const r=snap.data();if((r.upd||0)>(day.upd||0)){
+      const th={};day.items.forEach(i=>{if(i.proof&&i.proof.thumb)th[i.id]=i.proof});
+      day=JSON.parse(JSON.stringify(r));day.notes=day.notes||[];day.items.forEach(i=>{if(!i.proof&&th[i.id])i.proof=th[i.id]});render()}}}catch(e){}
+  }
+  loadHist();
+})();
+}
+</script>
+</body>
+</html>
