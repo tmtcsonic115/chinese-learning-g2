@@ -47,6 +47,7 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
 .dlg .row{display:flex;gap:10px;justify-content:center;margin-top:12px}
 .pin{display:flex;gap:10px;justify-content:center;margin:10px 0}.pin input{width:200px;text-align:center;font-size:34px;letter-spacing:10px;min-height:64px;border:3px solid var(--line);border-radius:14px}
 .note{color:var(--soft);font-size:17px}
+.sync{font-size:17px;color:var(--soft);margin:2px 0 0}.sync.ok{color:#2f7d32}.sync.err{color:var(--bad)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.acts button{min-height:150px;border-radius:22px;border:3px solid var(--gold);background:#fff6d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .acts span{font-size:60px;line-height:1.1}.acts b{font-size:28px}.acts small{font-size:18px;color:var(--soft)}
 </style>
@@ -58,6 +59,7 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
       <h2>我的點數</h2>
       <div class="big" id="tot">0</div>
       <p id="msg"></p>
+      <p class="sync" id="syncLine">☁ …</p>
       <div class="stats"><div><small>今天得到</small><b id="sToday">0</b></div><div><small>這 7 天</small><b id="sWeek">0</b></div><div><small>已經兌換</small><b id="sUsed">0</b></div></div>
     </section>
     <section class="card" id="daysCard" style="margin-top:18px">
@@ -91,6 +93,13 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
       <h3>獎勵清單</h3>
       <table id="rwT"></table>
       <div class="row"><button class="btn" id="rwAdd">＋ 新增獎勵</button><button class="btn main" id="parSave">儲存規則和獎勵</button><span class="note" id="parMsg"></span></div>
+      <h3>Google 雲端硬碟備份</h3>
+      <p id="syncState" class="note"></p>
+      <div id="syncClaude" class="hidden"><p class="note">在 Claude 裡打開時，會用你在 Claude 連接的 Google 雲端硬碟，自動把點數、兌換、喝水、上廁所、練琴、運動、錯字本和練習紀錄存到「作業監視器」資料夾。第一次會跳出授權視窗，按允許就好。</p>
+        <div class="row"><button class="btn main" id="syncNow">立即備份</button><button class="btn" id="syncPull">從雲端讀回紀錄</button></div></div>
+      <div id="syncGis" class="hidden"><p class="note">從自己的網址（NAS）打開時，用 Google 帳號登入。需要先在 Google Cloud 建立「OAuth 用戶端 ID（網頁應用程式）」，並把這個網址加到「已授權的 JavaScript 來源」，網址必須是 https。</p>
+        <div class="row"><input id="gcid" placeholder="貼上 Client ID（xxxx.apps.googleusercontent.com）" style="flex:1;min-width:16em"><button class="btn main" id="gLogin">登入 Google</button><button class="btn" id="gOut">登出</button></div>
+        <div class="row"><button class="btn" id="syncNow2">立即備份</button><button class="btn" id="syncPull2">從雲端讀回紀錄</button></div></div>
       <h3>密碼</h3>
       <div class="row"><input id="pinNew" type="password" inputmode="numeric" maxlength="8" placeholder="新的家長密碼"><button class="btn" id="pinSet">更改密碼</button><button class="btn" id="parLock">鎖上家長專區</button></div>
       <p class="note">兌換獎勵時，如果有開「完成通知」，會寄信給爸爸媽媽。</p>
@@ -122,6 +131,15 @@ function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),to
   const A=parent.gyAct;if(A){const L=A.list();[['piano','#aPiano'],['sport','#aSport']].forEach(([k,id])=>{const n=A.count(k);$(id).textContent=A.running()===k?'計時中…':n>=R.actCap?`今天完成 ${n} 次 ✓`:`做 ${R.actMin} 分鐘得 ${R[k]} 點`});
     $('#actLog').innerHTML=L.length?L.slice().reverse().map(r=>`<li><time>${hm(r.s)}</time><span>${r.k==='piano'?'🎹 練鋼琴':'🏃 運動'} ${r.min} 分鐘</span><b>${r.ok?'完成':'沒做完'}</b></li>`).join(''):'<li class="note">今天還沒有活動紀錄。按上面的按鈕開始計時。</li>'}}
 window.renderPts=renderPts;
+function syncUI(st){const t=st.at?`（上次 ${new Date(st.at).toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}）`:'';
+  const l=$('#syncLine');l.textContent=(st.state==='ok'?'☁ ':st.state==='err'?'⚠ ':'☁ ')+st.msg+(st.state==='ok'?t:'');l.className='sync '+(st.state==='ok'?'ok':st.state==='err'?'err':'');
+  $('#syncState').textContent=st.msg+t}
+try{const S=parent.gySync;S.on(syncUI);addEventListener('unload',()=>S.off(syncUI));
+  const inC=S.inClaude();$('#syncClaude').classList.toggle('hidden',!inC);$('#syncGis').classList.toggle('hidden',inC);$('#gcid').value=S.cid();
+  const busy=async(f)=>{try{await f()}catch(e){$('#syncState').textContent='失敗：'+(e&&e.message||e)}renderPts()};
+  $('#syncNow').onclick=$('#syncNow2').onclick=()=>busy(()=>S.now());
+  $('#syncPull').onclick=$('#syncPull2').onclick=()=>{if(confirm('把雲端的紀錄讀回來，和這台平板的紀錄合併？'))busy(()=>S.restore())};
+  $('#gLogin').onclick=()=>busy(()=>S.login($('#gcid').value));$('#gOut').onclick=()=>S.logout()}catch(e){$('#syncLine').textContent=''}
 $$('[data-act]').forEach(b=>b.onclick=()=>{try{parent.gyAct.start(b.dataset.act)}catch(e){}});
 function dlg(html){$('#dlg').innerHTML=html;$('#ov').classList.remove('hidden')}
 const close=()=>$('#ov').classList.add('hidden');

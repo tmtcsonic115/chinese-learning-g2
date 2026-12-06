@@ -199,6 +199,89 @@ if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
 $('#start').onclick=()=>{fsPaused=false;goFull();$('#start').classList.add('hidden')};
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 window.gyMode=setMode;
+/* ---------- Google 雲端硬碟同步 ---------- */
+{const FILE='作業監視器紀錄',FOLDER='作業監視器',MK='gy-sync';
+ const KEYS=k=>/^(hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+ const meta=()=>{try{return JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(e){return {}}},setMeta=m=>{try{localStorage.setItem(MK,JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
+ let st={state:'off',msg:'還沒連線 Google 雲端硬碟',at:meta().last||0},mcp=null,dirty=false,busy=false,tok=null,gisReady=null;
+ const listeners=new Set();function set(s,msg){st={state:s,msg,at:meta().last||0};listeners.forEach(f=>{try{f(st)}catch(e){}})}
+ function bundle(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEYS(k))data[k]=localStorage.getItem(k)}return {app:'作業監視器',v:1,savedAt:Date.now(),data}}
+ const idOf=x=>x&&typeof x==='object'?(x.key||(x.at!=null?x.at+'|'+x.p+'|'+x.why:null)||(x.s!=null?x.t+'|'+x.k+'|'+x.s:null)||JSON.stringify(x)):JSON.stringify(x);
+ function merge(a,b){ /* a=本機, b=雲端；陣列取聯集，其餘以雲端較新者為準 */
+   if(Array.isArray(a)&&Array.isArray(b)){const m=new Map();a.forEach(x=>m.set(idOf(x),x));b.forEach(x=>{const k=idOf(x);if(!m.has(k))m.set(k,x)});
+     const arr=[...m.values()];if(arr.every(x=>x&&typeof x==='object'&&(x.at!=null||x.s!=null)))arr.sort((x,y)=>(x.at??x.s)-(y.at??y.s));return arr}
+   if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){const o={...a};for(const k in b)o[k]=k in a?merge(a[k],b[k]):b[k];return o}
+   return b===undefined?a:b}
+ function applyRemote(r){if(!r||!r.data)return 0;let n=0;
+   for(const [k,v] of Object.entries(r.data)){const cur=localStorage.getItem(k);if(cur===v)continue;let out=v;
+     if(cur!=null){try{const A=JSON.parse(cur),B=JSON.parse(v);out=JSON.stringify(merge(A,B))}catch(e){out=v}}
+     try{localStorage.setItem(k,out);n++}catch(e){}}
+   if(n){try{gyPts&&gyPts.refresh()}catch(e){}try{gyBreakCount&&gyBreakCount()}catch(e){}
+     ['today','points','shop'].forEach(m=>{try{const w=$('#f-'+m).contentWindow;w.renderPts&&w.renderPts();w.renderBreak&&w.renderBreak()}catch(e){}})}
+   return n}
+ const parseJSON=p=>{const cands=[];if(typeof p==='string')cands.push(p);if(p&&typeof p==='object'){['fileContent','content','text','textContent','data'].forEach(k=>typeof p[k]==='string'&&cands.push(p[k]));
+     if(Array.isArray(p.content))p.content.forEach(c=>{if(c&&typeof c.text==='string')cands.push(c.text);if(c&&c.resource){if(c.resource.text)cands.push(c.resource.text);if(c.resource.blob)try{cands.push(new TextDecoder().decode(Uint8Array.from(atob(c.resource.blob),x=>x.charCodeAt(0))))}catch(e){}}})}
+   for(let c of cands){try{const j=JSON.parse(c);if(j&&j.app==='作業監視器')return j}catch(e){}try{const t=new TextDecoder().decode(Uint8Array.from(atob(c.trim()),x=>x.charCodeAt(0)));const j=JSON.parse(t);if(j&&j.app==='作業監視器')return j}catch(e){}}
+   return null};
+ /* ---- 後端 A：在 Claude 裡，用 Google 雲端硬碟連接器 ---- */
+ const call=async(tool,input)=>{const r=await mcp.callTool('Google Drive',tool,input);return r&&('payload' in r)?r.payload:r};
+ const C={name:'Claude 的 Google 雲端硬碟連接器',
+   async folder(){let f=meta().folderId;if(f)return f;const r=await call('search_files',{query:`title = '${FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,excludeContentSnippets:true,pageSize:5});
+     f=(r&&r.files&&r.files[0]&&r.files[0].id)||null;if(!f){const c=await call('create_file',{title:FOLDER,contentMimeType:'application/vnd.google-apps.folder'});f=c&&(c.id||(c.file&&c.file.id))}setMeta({folderId:f});return f},
+   async latest(){const fo=await C.folder();const r=await call('search_files',{query:`parentId = '${fo}' and title contains '${FILE}' and trashed = false`,excludeContentSnippets:true,pageSize:10,orderBy:'modifiedTime desc'});
+     const fs=(r&&r.files)||[];if(!fs.length)return null;const f=fs[0];let j=null;
+     try{j=parseJSON(await call('read_file_content',{fileId:f.id}))}catch(e){}
+     if(!j)try{j=parseJSON(await call('download_file_content',{fileId:f.id}))}catch(e){}
+     return j?{j,id:f.id,others:fs.slice(1).map(x=>x.id)}:null},
+   async save(b){const fo=await C.folder();const d=new Date(b.savedAt),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+     const c=await call('create_file',{title:`${FILE} ${stamp}.json`,parentId:fo,textContent:JSON.stringify(b),contentMimeType:'text/plain',disableConversionToGoogleType:true});
+     const id=c&&(c.id||(c.file&&c.file.id));const old=meta().fileId;setMeta({fileId:id});
+     if(old&&old!==id)call('trash_file',{fileId:old}).catch(()=>{});return id}};
+ /* ---- 後端 B：自己架的網址（NAS），用 Google 登入 ---- */
+ const G={name:'Google 帳號登入',
+   cid:()=>{try{return (JSON.parse(localStorage.getItem('gy-gcid')||'""')||'').trim()}catch(e){return ''}},
+   load(){if(gisReady)return gisReady;gisReady=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('載入 Google 登入失敗'));document.head.appendChild(s)});return gisReady},
+   async token(interactive){if(tok&&tok.exp>Date.now()+60000)return tok.t;await G.load();
+     return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:G.cid(),scope:'https://www.googleapis.com/auth/drive.file',prompt:interactive?'consent':'',
+       callback:r=>{if(r.error)return no(new Error(r.error));tok={t:r.access_token,exp:Date.now()+(r.expires_in||3500)*1000};setMeta({gisOk:1});ok(tok.t)},error_callback:e=>no(new Error(e&&e.type||'login'))});c.requestAccessToken()})},
+   async api(path,opt={}){const t=await G.token(false);const r=await fetch('https://www.googleapis.com/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(!r.ok)throw new Error('Drive '+r.status);return r},
+   async latest(){const q=encodeURIComponent(`name='${FILE}.json' and trashed=false`);const r=await (await G.api(`drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)`)).json();
+     const f=r.files&&r.files[0];if(!f)return null;setMeta({gFile:f.id});const j=await (await G.api(`drive/v3/files/${f.id}?alt=media`)).json();return j&&j.app==='作業監視器'?{j,id:f.id}:null},
+   async save(b){let id=meta().gFile;const body=JSON.stringify(b);
+     if(id){try{await G.api(`upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return id}catch(e){id=null}}
+     const bd='gy'+Date.now(),mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:FILE+'.json',mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+     const r=await (await G.api('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})).json();setMeta({gFile:r.id});return r.id}};
+ let B=null;
+ async function pick(){if(B)return B;
+   try{if(window.claude&&claude.use){mcp=await claude.use('mcp');if(mcp){B=C;return B}}}catch(e){}
+   if(G.cid()&&meta().gisOk){B=G;return B}return null}
+ async function pull(){const be=await pick();if(!be)return;set('busy','讀取雲端紀錄中…');
+   const r=await be.latest();if(r&&r.j){const m=meta();if(!m.last||r.j.savedAt>m.last){const n=applyRemote(r.j);setMeta({last:r.j.savedAt});if(n)toast('已從 Google 雲端硬碟讀回紀錄')}
+     if(B===C&&r.others&&r.others.length)r.others.slice(0,5).forEach(id=>call('trash_file',{fileId:id}).catch(()=>{}))}
+   return r}
+ async function push(force){if(busy)return;const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
+   if(!dirty&&!force)return;busy=true;dirty=false;set('busy','備份中…');
+   try{const b=bundle();await be.save(b);setMeta({last:b.savedAt,hash:hash(b.data)});set('ok',`已備份到 Google 雲端硬碟（${be.name}）`)}
+   catch(e){dirty=true;const c=e&&(e.code||e.message)||'';set('err',/consent|denied|not_connected|auth|401|403/i.test(c)?'需要授權：請在 Claude 連接 Google 雲端硬碟，或重新登入 Google':'備份失敗，稍後會再試（'+c+'）')}
+   busy=false}
+ function hash(d){let s=JSON.stringify(d),h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
+ function check(){try{const h=hash(bundle().data);if(h!==meta().hash)dirty=true}catch(e){}}
+ async function start(){try{const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
+     await pull();check();await push(dirty);if(st.state==='busy')set('ok',`已連線 Google 雲端硬碟（${be.name}）`)}
+   catch(e){set('err','連線失敗：'+(e&&(e.code||e.message)||''))}}
+ let soonT=null;
+ window.gySync={soon(){clearTimeout(soonT);soonT=setTimeout(()=>{check();if(dirty)push()},45000)},status:()=>st,on(f){listeners.add(f);f(st)},off(f){listeners.delete(f)},
+   now:async()=>{check();await push(true)},restore:async()=>{setMeta({last:0});await pull();set('ok','已讀回雲端紀錄')},
+   async login(cid){if(cid!=null){try{localStorage.setItem('gy-gcid',JSON.stringify(cid.trim()))}catch(e){}}
+     if(!G.cid())throw new Error('請先填 Client ID');B=null;mcp=null;await G.token(true);B=G;await start()},
+   logout(){tok=null;B=null;setMeta({gisOk:0,gFile:null});set('off','已登出 Google')},
+   inClaude:()=>!!(window.claude&&claude.use),cid:()=>G.cid()};
+ setTimeout(start,2500);
+ setInterval(()=>{check();if(dirty)push()},5*60000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){check();if(dirty)push()}});
+ window.addEventListener('storage',()=>{dirty=true;gySync.soon()});
+}
+
 /* ---------- 積分點數 ---------- */
 {const PK='hw-pts';const DEF={piano:10,sport:10,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
  const dk=(t=Date.now())=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -210,7 +293,7 @@ window.gyMode=setMode;
  function show(){$('#ptN').textContent=total();['#f-points','#f-shop'].forEach(id=>{try{const w=$(id).contentWindow;w.renderPts&&w.renderPts()}catch(e){}})}
  const API={rules:()=>load().rules,load,keep,total,dayNet,dk,
   add(p,why,key,kind='earn'){p=Math.round(+p||0);if(!p)return 0;const o=load(),d=dk();if(key&&o.log.some(r=>r.key===key))return 0;
-    o.log.push({at:Date.now(),d,p,why,key:key||null,kind});keep(o);show();pop(p,why);
+    o.log.push({at:Date.now(),d,p,why,key:key||null,kind});keep(o);show();pop(p,why);try{gySync.soon()}catch(e){}
     if(p>0&&kind==='earn')try{tone()}catch(e){}return p},
   rule(name,why,key){return API.add(load().rules[name],why,key)},
   practice(pct,label){const o=load(),R=o.rules,d=dk();const got=o.log.filter(r=>r.d===d&&r.kind==='prac').reduce((a,r)=>a+r.p,0);
