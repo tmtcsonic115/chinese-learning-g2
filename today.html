@@ -13,7 +13,7 @@
    PICTURE: 正在寫的那一項變成大時鐘，外圈一點一點走向下一次「加油」
    COLOUR and TYPE: 杏桃色紙、番茄紅筆、向日葵黃；楷體 LXGW WenKai TC
    LAYOUT: 手機單欄：計時區 → 今天作業清單 → 給爸媽看的紀錄 */
-:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--red:light-dark(#e04e2b,#ff7a55);--sun:light-dark(#ffc845,#d9a21e);--ok:light-dark(#2f8a52,#63cf8b)}
+:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--red:light-dark(#e04e2b,#ff7a55);--sun:light-dark(#ffc845,#d9a21e);--ok:light-dark(#e07b00,#ffb347)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -89,6 +89,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
 .cdP button{min-height:44px;min-width:48px;padding:0 6px;border-radius:12px;border:2px solid var(--line);background:var(--paper);cursor:pointer;font-size:16px}
 .cdP button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#3b2418;font-weight:700}
 .cdB{display:flex;gap:8px;justify-content:center}
+.fc.late{border-color:var(--red);animation:latebg 1.2s ease-in-out infinite alternate}@keyframes latebg{to{background:light-dark(#ffe1d6,#4a2416)}}
 .fc.idle{border-color:var(--line)}.fc.idle #arc{stroke-dashoffset:553}
 #focus{margin-top:16px}
 #listCard,#recCard{width:min(860px,100% - 2*max(4vw,14px));margin-inline:auto}
@@ -165,10 +166,22 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
     <p class="msg" id="calSum"></p>
     <div class="cal" id="cal"></div>
     <details><summary>每天寫了哪些作業</summary><ul class="hist" id="hist"></ul></details>
+    <h3 class="calh">使用時間監視</h3>
+    <p class="msg" style="margin:0 0 6px">只要打開作業監視器就會自動記錄，不用按計時器。超過 3 分鐘沒有碰畫面算「閒置」。</p>
+    <div class="use" id="use"></div>
+    <details><summary>提醒設定（時間、語音）</summary>
+      <div class="set">
+        <label>每項作業給 <input type="number" id="limit" min="5" max="120" step="5" style="width:5em;min-height:44px;font-size:20px;padding:2px 8px;border:2px solid var(--line);border-radius:10px;background:var(--paper)"> 分鐘，超過會語音提醒並寄信通知</label>
+        <label><input type="checkbox" id="vOn" checked>時間到、每 30 分鐘加油時，用語音唸出來</label>
+        <div><button class="btn" id="vTest" type="button">試聽語音</button></div>
+        <p class="msg">平板要開聲音。每次打開後，小孩點一下畫面（「點一下開始」）語音才會啟動。沒按「我知道了」的話，每 1 分鐘再提醒一次，最多 5 次。</p>
+      </div>
+    </details>
     <details><summary>完成通知設定</summary>
       <div class="set">
         <label><input type="checkbox" id="nOn" checked>每寫完一項，就用 Gmail 寄通知（附完成照片）</label>
         <input type="email" id="nMail" aria-label="通知寄到這個信箱" placeholder="通知信箱">
+        <div><button class="btn" id="mailTest" type="button">寄一封測試信</button></div>
         <p class="msg" id="gStat">通知會用這台裝置登入的 Claude 帳號所連接的 Gmail 寄出。</p>
       </div>
     </details>
@@ -242,6 +255,11 @@ th{font-size:14px;color:var(--soft);font-weight:400}
 td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 td img{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .tot{font-size:20px;margin:10px 0 0}
+.use{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.use div{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--paper)}
+.use small{display:block;font-size:14px;color:var(--soft)}.use b{font-size:24px}
+.use .warn{border-color:var(--red);background:light-dark(#fff0ea,#3a2316)}.use .warn b{color:var(--red)}
+.use ul{grid-column:1/-1;margin:0;padding-left:1.2em;font-size:16px;color:var(--soft)}
 .calh{font-size:20px;margin:18px 0 2px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
 .cal div{border:2px solid var(--line);border-radius:12px;padding:6px 2px;text-align:center;min-height:74px;background:var(--paper)}
@@ -321,13 +339,13 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clk=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
 const mins=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
-const SUBJ={國語:'#e04e2b',數學:'#2f7fc1',生活:'#3c9a5f',英語:'#8a5cc2',其他:'#b07a2a'};
+const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
 const CHEER=30*60*1000, WK='日一二三四五六';
 const TODAY=ymd(new Date());
 $('#date').textContent=TODAY.replace(/-/g,' / ')+'（星期'+WK[new Date().getDay()]+'）';
 
 let day={date:TODAY,items:[],notes:[],book:null,upd:0};
-let cfg={mail:'tmtcsonic@gmail.com',notify:true};
+let cfg={mail:'tmtcsonic@gmail.com',notify:true,limit:30};
 try{const s=JSON.parse(localStorage.getItem('hw-day')||'null');if(s&&s.date===TODAY)day=s}catch(e){}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('hw-cfg')||'{}'))}catch(e){}
 $('#nMail').value=cfg.mail;$('#nOn').checked=cfg.notify;
@@ -383,12 +401,12 @@ function render(){
   if(cur){$('#fName').textContent=cur.name;$('#fNow').textContent=`${cur.subject||''}・${hm(cur.start)} 開始寫`;tick()}
   else{const left=day.items.filter(x=>x.status==='todo').length;$('#fNow').textContent='作業計時';$('#fName').textContent=left?'選一項作業，按「開始寫」':(day.items.length?'今天的作業都寫完了！':'先拍聯絡簿或自己加作業');
     $('#clock').textContent='00:00';$('#nextCheer').textContent='開始寫就會計時';$('#arc').style.strokeDashoffset=553}
-  renderRec();try{renderQuick()}catch(e){}
+  renderRec();try{renderQuick();renderUse()}catch(e){}
 }
 function renderRec(){
   const rows=day.items.filter(x=>x.status!=='todo');
   $('#recSub').textContent=TODAY;
-  $('#recBody').innerHTML=rows.length?rows.map(x=>`<tr><td data-l="作業">${esc(x.name)}${x.status==='done'?`<div class="mail ${x.mail==='ok'?'ok':x.mail?'bad':''}">${x.mail==='ok'?'已寄通知':x.mail?esc(x.mail):''}</div>${x.mail&&x.mail!=='ok'?`<button class="resend" data-re="${esc(x.id)}">重寄通知</button>`:''}`:''}</td><td data-l="開始" class="n">${hm(x.start)}</td><td data-l="完成" class="n">${x.status==='done'?hm(x.end):'寫作業中'}</td><td data-l="花了" class="n">${x.status==='done'?mins(x.ms):''}</td><td data-l="照片">${x.proof?`<img src="${esc(src(x.proof))}" alt="完成照片">`:''}</td></tr>`).join('')
+  $('#recBody').innerHTML=rows.length?rows.map(x=>`<tr><td data-l="作業">${esc(x.name)}${x.status==='done'?`<div class="mail ${x.mail==='ok'?'ok':x.mail?'bad':''}">${x.mail==='ok'?'已寄通知':x.mail?esc(x.mail):''}</div>${x.mail&&x.mail!=='ok'?`<button class="resend" data-re="${esc(x.id)}">重寄通知</button>`:''}`:''}</td><td data-l="開始" class="n">${hm(x.start)}</td><td data-l="完成" class="n">${x.status==='done'?hm(x.end):'寫作業中'}</td><td data-l="花了" class="n">${x.status==='done'?mins(x.ms):''}${x.overN?'<div class="mail bad">超時</div>':''}${x.overMail==='ok'?'<div class="mail">已寄超時通知</div>':''}</td><td data-l="照片">${x.proof?`<img src="${esc(src(x.proof))}" alt="完成照片">`:''}</td></tr>`).join('')
     :'<tr><td colspan="5" class="msg">今天還沒開始寫作業。</td></tr>';
   const tot=day.items.filter(x=>x.status==='done').reduce((a,x)=>a+x.ms,0);
   $('#tot').textContent=tot?`今天一共寫了 ${mins(tot)}`:'';
@@ -400,20 +418,29 @@ function unlock(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudio
 function chime(){if(!actx)return;try{const t=actx.currentTime;[523,659,784,1047,784,1047].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;
   g.gain.setValueAtTime(0,t+i*.18);g.gain.linearRampToValueAtTime(.35,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.18+.5);o.connect(g).connect(actx.destination);o.start(t+i*.18);o.stop(t+i*.18+.55)})}catch(e){}}
 const WORDS=['你好專心！喝口水，伸伸懶腰再繼續。','好厲害，已經寫很久了！慢慢寫、字寫漂亮。','加油加油！快要完成了吧？','你真有毅力！休息一下眼睛再繼續。'];
+const LIMIT=()=>Math.max(5,+(cfg.limit||30))*60000;
 function tick(){
   const cur=doing();if(!cur)return;
-  const el=Date.now()-cur.start;
+  const el=Date.now()-cur.start,L=LIMIT(),over=el>=L;
   $('#clock').textContent=clk(el);
-  const left=CHEER-el%CHEER;
-  $('#arc').style.strokeDashoffset=553*(1-(el%CHEER)/CHEER);
-  $('#nextCheer').textContent=`再 ${Math.ceil(left/60000)} 分鐘幫你加油`;
-  const k=Math.floor(el/CHEER);
-  if(k>(cur.cheers||0)){cur.cheers=k;save();
-    $('#cheerP').textContent=`已經專心寫了 ${k*30} 分鐘。${WORDS[(k-1)%WORDS.length]}`;chime();setTimeout(chime,1400);let sh=false;try{if(parent!==window&&parent.gyCheer){parent.gyCheer($('#cheerP').textContent);sh=true}}catch(e){}if(!sh)$('#cheer').hidden=false}
+  $('#arc').style.strokeDashoffset=553*(1-Math.min(1,el/L));$('#arc').style.stroke=over?'var(--red)':'var(--sun)';
+  $('#nextCheer').textContent=over?`超過 ${Math.floor((el-L)/60000)} 分鐘了！`:`還剩 ${Math.ceil((L-el)/60000)} 分鐘`;
+  $('.fc').classList.toggle('late',over);
+  if(!over){const half=Math.floor(L/2);if(el>=half&&!cur.half){cur.half=1;save();alertKid('加油！',`「${cur.name}」已經寫了 ${Math.round(half/60000)} 分鐘，還剩一半時間，加油！`,{btn:'好！繼續寫'})}return}
+  const k=Math.floor((el-L)/(10*60000))+1;
+  if(k>(cur.overN||0)){const first=!cur.overN;cur.overN=k;save();
+    const say=`任務未完成！「${cur.name}」已經寫了 ${Math.round(el/60000)} 分鐘還沒寫完，你爸爸要找你來算帳囉！`;
+    alertKid('時間到了！任務未完成',say,{repeat:true,btn:'我知道了，馬上寫'});
+    if(first)notifyOver(cur,el)}
 }
 setInterval(tick,1000);
 document.addEventListener('pointerdown',unlock,{passive:true});
 $('#cheerOk').onclick=()=>{$('#cheer').hidden=true};
+
+/* 提醒：叫最外層播音效＋語音 */
+function sayLocal(x){try{if(localStorage.getItem('hw-voice')==='0')return;const u=new SpeechSynthesisUtterance(x);u.lang='zh-TW';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function alertKid(title,text,o={}){let ok=false;try{if(parent!==window&&parent.gyAlert){parent.gyAlert(title,text,o);ok=true}}catch(e){}
+  if(!ok){chime();setTimeout(chime,1400);setTimeout(()=>sayLocal(text),900);$('#cheerT').textContent=title;$('#cheerP').textContent=text;$('#cheer').hidden=false}}
 
 /* 現在時間 */
 function nowTick(){const d=new Date();$('#nowT').textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
@@ -427,9 +454,11 @@ function cdShow(){const ms=cdRun?Math.max(0,cdEnd-Date.now()):cdLeft,s=Math.ceil
   $('#cdT').textContent=pad(Math.floor(s/60))+':'+pad(s%60);$('#cdT').classList.toggle('end',cdDone);
   $('#cdGo').textContent=cdRun?'暫停':(cdLeft<cdSet&&cdLeft>0?'繼續':'開始');
   document.querySelectorAll('#cdP button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.m*60000===cdSet));
-  if(cdRun&&ms<=0){cdRun=false;cdLeft=0;cdDone=true;cdSave();chime();setTimeout(chime,1400);setTimeout(chime,2800);
-    const t='計時器的時間到了！';let sh=false;try{if(parent!==window&&parent.gyCheer){parent.gyCheer(t);sh=true}}catch(e){}
-    if(!sh){$('#cheerP').textContent=t;$('#cheer').hidden=false}}}
+  if(cdRun&&ms<=0){cdRun=false;cdLeft=0;cdDone=true;cdSave();
+    const c=doing(),left=day.items.filter(x=>x.status==='todo').length;
+    if(c)alertKid('時間到了！',`時間到了！「${c.name}」還沒寫完喔，要專心快點寫完！`,{repeat:true,btn:'我知道了'});
+    else if(left)alertKid('時間到了！',`時間到了！還有 ${left} 項作業還沒寫，快去寫作業喔！`,{repeat:true,btn:'我知道了'});
+    else alertKid('時間到了！','時間到了！今天的作業都寫完了，好棒！',{btn:'好！'})}}
 setInterval(cdShow,250);cdShow();
 $('#cdP').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;cdSet=+b.dataset.m*60000;cdLeft=cdSet;cdRun=false;cdDone=false;cdSave();cdShow()});
 $('#cdGo').onclick=()=>{unlock();cdDone=false;if(cdRun){cdLeft=Math.max(0,cdEnd-Date.now());cdRun=false}else{if(cdLeft<=0)cdLeft=cdSet;cdEnd=Date.now()+cdLeft;cdRun=true}cdSave();cdShow()};
@@ -451,7 +480,7 @@ $('#items').addEventListener('click',e=>{
 });
 $('#addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#addName').value.trim();if(!v)return;
   day.items.push({id:'h'+Date.now().toString(36),name:v,subject:$('#addSubj').value,status:'todo'});$('#addName').value='';save();render()});
-$('#undoBtn').onclick=()=>{const c=doing();if(!c)return;c.status='todo';delete c.start;delete c.cheers;save();render()};
+$('#undoBtn').onclick=()=>{const c=doing();if(!c)return;c.status='todo';delete c.start;delete c.cheers;delete c.overN;delete c.half;delete c.overMail;save();render()};
 
 /* 完成 → 拍照 → 通知 */
 let proofFor=null,sent=false,proofFresh=false;
@@ -473,6 +502,16 @@ $('#proofIn').addEventListener('change',async e=>{
 });
 $('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null);if(x&&proofFresh)showReward(x)};
 
+async function notifyOver(x,el){
+  if(!cfg.notify||!cfg.mail)return;
+  if(!mcp){x.overMail='這個畫面不能寄 Gmail';save();renderRec();return}
+  const left=day.items.filter(i=>i.status==='todo').map(i=>i.name);const u=useSum(TODAY);
+  const subj=`【作業超時】${x.name} 已經寫了 ${Math.round(el/60000)} 分鐘還沒完成`;
+  const text=`「${x.name}」從 ${hm(x.start)} 開始寫，設定 ${Math.round(LIMIT()/60000)} 分鐘，現在已經 ${Math.round(el/60000)} 分鐘還沒按完成。`+(left.length?`\n還沒開始的作業：${left.join('、')}`:'')+(u?`\n今天打開作業監視器並有在操作 ${mm(u.act)} 分鐘。`:'');
+  const html=`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px;color:#e04e2b">作業超時：${esc(x.name)}</h2><p>${hm(x.start)} 開始寫，每項作業給 ${Math.round(LIMIT()/60000)} 分鐘，現在已經 <b>${Math.round(el/60000)} 分鐘</b>還沒完成。</p>${left.length?`<p>還沒開始的作業：${left.map(esc).join('、')}</p>`:''}${u?`<p>今天打開作業監視器並有在操作 ${mm(u.act)} 分鐘，閒置 ${mm(u.idle)} 分鐘。</p>`:''}<p style="color:#999;font-size:13px">作業監視器自動寄出</p></div>`;
+  try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:html});x.overMail='ok'}
+  catch(e){x.overMail=(e&&e.code)||'fail'}
+  save();renderRec()}
 async function notify(x,blob){
   if(!cfg.notify||!cfg.mail)return;
   if(!mcp){x.mail='這個畫面不能寄 Gmail（要在 Claude 裡打開）';save();renderRec();return}
@@ -482,7 +521,7 @@ async function notify(x,blob){
   const rows=day.items.map(i=>`<tr><td>${esc(i.name)}</td><td>${hm(i.start)}</td><td>${i.status==='done'?hm(i.end):''}</td><td>${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}</td></tr>`).join('');
   const att=[];let img='';
   if(blob){try{att.push({content:await b64(await shrink(blob,1000,.72)),filename:'作業完成照片.jpg',mimeType:'image/jpeg',inline:true});img='<p><img src="cid:att0" alt="完成照片" style="max-width:100%;border-radius:8px"></p>'}catch(e){}}
-  const html=`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px">${esc(x.name)} 寫完了</h2><p>${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。</p>${img}<h3>${esc(TODAY)} 今天的作業</h3><table cellpadding="6" border="1" style="border-collapse:collapse;border-color:#f2cfae"><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th></tr>${rows}</table>${all?'<p><b>今天的作業全部完成！</b></p>':''}<p style="color:#999;font-size:13px">作業小幫手自動寄出</p></div>`;
+  const html=`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px">${esc(x.name)} 寫完了</h2><p>${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。</p>${img}<h3>${esc(TODAY)} 今天的作業</h3><table cellpadding="6" border="1" style="border-collapse:collapse;border-color:#f2cfae"><tr><th>作業</th><th>開始</th><th>完成</th><th>花了</th></tr>${rows}</table>${all?'<p><b>今天的作業全部完成！</b></p>':''}${(()=>{const u=useSum(TODAY);return u?`<p>今天打開作業監視器並有在操作 ${mm(u.act)} 分鐘（閒置 ${mm(u.idle)} 分鐘）。</p>`:''})()}<p style="color:#999;font-size:13px">作業小幫手自動寄出</p></div>`;
   const text=`${x.name} 寫完了：${hm(x.start)} 開始，${hm(x.end)} 完成，共 ${mins(x.ms)}。\n\n`+day.items.map(i=>`・${i.name}：${i.status==='done'?mins(i.ms):i.status==='doing'?'正在寫':'還沒寫'}`).join('\n');
   x.mail='寄送中…';renderRec();
   try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:html,attachments:att});x.mail='ok';toast('已經通知爸爸媽媽了！')}
@@ -560,7 +599,7 @@ function showReward(x){
   const tot=day.items.filter(i=>i.status==='done').reduce((a,i)=>a+i.ms,0),st=streak();
   $('#rwP').textContent=all?`今天一共寫了 ${mins(tot)}${st>1?`，已經連續 ${st} 天全部完成！`:'。'}`:`「${x.name}」用了 ${mins(x.ms)}，還有 ${n-d} 項，加油！`;
   $('#rwS').innerHTML='★'.repeat(d)+'<i>'+'★'.repeat(n-d)+'</i>';
-  const cols=['#e04e2b','#ffc845','#2f8a52','#2f7fc1','#8a5cc2','#ff9a3c'];
+  const cols=['#e04e2b','#ffc845','#ff9a3c','#d6457a','#f2b822','#c2410c'];
   $('#conf').innerHTML=Array.from({length:all?60:24},(_,i)=>`<span style="left:${Math.random()*100}%;background:${cols[i%cols.length]};animation-delay:${(Math.random()*.9).toFixed(2)}s;animation-duration:${(2+Math.random()*1.4).toFixed(2)}s"></span>`).join('');
   $('#reward').hidden=false;fanfare(all);renderCal();
 }
@@ -582,17 +621,37 @@ function renderQuick(){const cnt={};Object.values(HIST).forEach(h=>(h.items||[])
   $('#quick').innerHTML='<span>常用作業，點一下就加入：</span>'+list.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)addItems([b.dataset.q])});
 
+/* 使用時間 */
+const USE=()=>{try{return JSON.parse(localStorage.getItem('hw-usage')||'{}')||{}}catch(e){return {}}};
+const MODE={today:'今天作業',review:'生字複習',homework:'ㄋ本'};
+function useSum(k){const d=USE()[k];if(!d)return null;const r={act:0,idle:0,m:{},ss:d.sessions||[]};r.ss.forEach(s=>{r.act+=s.act||0;r.idle+=s.idle||0;Object.entries(s.m||{}).forEach(([a,b])=>r.m[a]=(r.m[a]||0)+b)});return r}
+const mm=ms=>Math.round(ms/60000);
+function renderUse(){const u=useSum(TODAY),timed=day.items.filter(i=>i.status!=='todo').reduce((a,i)=>a+((i.end||Date.now())-(i.start||Date.now())),0);
+  if(!u){$('#use').innerHTML='<div><small>今天打開</small><b>0 分</b></div>';return}
+  const gap=Math.max(0,u.act-timed),warn=gap>10*60000;
+  $('#use').innerHTML=`<div><small>今天打開又有在操作</small><b>${mm(u.act)} 分</b></div><div><small>有按計時器寫作業</small><b>${mm(timed)} 分</b></div><div class="${warn?'warn':''}"><small>在 App 裡但沒有計時</small><b>${mm(gap)} 分</b></div><div><small>開著但閒置</small><b>${mm(u.idle)} 分</b></div>
+  <ul><li>各分頁：${Object.entries(u.m).map(([a,b])=>`${MODE[a]||a} ${mm(b)} 分`).join('、')||'—'}</li>${u.ss.slice(-8).map(s=>`<li>${hm(s.s)}–${hm(s.e)}　操作 ${mm(s.act)} 分${s.idle>60000?`、閒置 ${mm(s.idle)} 分`:''}</li>`).join('')}</ul>`}
+setInterval(renderUse,10000);
+try{$('#vOn').checked=localStorage.getItem('hw-voice')!=='0'}catch(e){}
+$('#limit').value=cfg.limit||30;
+$('#limit').addEventListener('change',e=>{cfg.limit=Math.min(120,Math.max(5,+e.target.value||30));e.target.value=cfg.limit;try{localStorage.setItem('hw-cfg',JSON.stringify(cfg))}catch(x){}tick()});
+$('#mailTest').onclick=async()=>{const st=$('#gStat');if(!mcp){st.textContent='在 Claude 裡打開這一頁，才能用 Gmail 寄通知。';return}
+  st.textContent='寄送中…';try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:'【作業監視器】測試信',body:'作業監視器可以寄通知到這個信箱了。作業完成或超時都會寄信。'});st.textContent='測試信寄出了，請到信箱看看。之後作業完成、超時都會自動寄信。'}
+  catch(e){st.textContent=e&&e.code==='server_not_connected'?'Gmail 還沒連上：請到 claude.ai 設定 → 連接器加入 Gmail':e&&e.code==='needs_reauth'?'Gmail 要重新連線：請到 claude.ai 設定 → 連接器':'沒寄出（'+((e&&e.code)||'錯誤')+'），請再按一次並允許使用 Gmail。'}};
+$('#vOn').addEventListener('change',e=>{try{localStorage.setItem('hw-voice',e.target.checked?'1':'0')}catch(x){}});
+$('#vTest').onclick=()=>{unlock();const msg='時間到了！作業還沒寫完喔，要加油！';let ok=false;try{if(parent!==window&&parent.gySay){parent.gySay(msg);ok=true}}catch(e){}if(!ok)sayLocal(msg)};
+
 /* 每天的完成紀錄（日曆） */
 function renderCal(){const cells=[],d=new Date();d.setDate(d.getDate()-13);let month=0,allDays=0;const mo=new Date().getMonth();
   for(let i=0;i<14;i++){const k=ymd(d),h=HIST[k];
-    cells.push(`<div class="${k===TODAY?'today ':''}${h&&h.all?'all':''}"><small>${d.getMonth()+1}/${d.getDate()} ${WK[d.getDay()]}</small>${h&&h.all?CUP:''}<b>${h&&h.d?'★'.repeat(Math.min(h.d,6)):''}</b>${h&&h.ms?`<small>${Math.round(h.ms/60000)} 分</small>`:''}</div>`);
+    cells.push(`<div class="${k===TODAY?'today ':''}${h&&h.all?'all':''}"><small>${d.getMonth()+1}/${d.getDate()} ${WK[d.getDay()]}</small>${h&&h.all?CUP:''}<b>${h&&h.d?'★'.repeat(Math.min(h.d,6)):''}</b>${h&&h.ms?`<small>寫 ${Math.round(h.ms/60000)} 分</small>`:''}${(()=>{const u=useSum(k);return u&&u.act>60000?`<small>開 ${mm(u.act)} 分</small>`:''})()}</div>`);
     d.setDate(d.getDate()+1)}
   Object.entries(HIST).forEach(([k,h])=>{if(new Date(k+'T00:00').getMonth()===mo&&k.slice(0,4)==TODAY.slice(0,4)){month+=h.d||0;if(h.all)allDays++}});
   $('#cal').innerHTML=cells.join('');const st=streak();
   $('#calSum').textContent=`這個月得到 ★ ${month} 顆，全部完成 ${allDays} 天${st?`，現在連續 ${st} 天`:''}。`;
   const ks=Object.keys(HIST).filter(k=>k!==TODAY).sort().reverse().slice(0,30);
   $('#hist').innerHTML=ks.length?ks.map(k=>{const h=HIST[k];return `<li><b>${esc(k)}</b>：完成 ${h.d}/${h.n} 項${h.ms?`，共 ${mins(h.ms)}`:''}${h.all?'　全部完成':''}<div class="msg">${(h.items||[]).map(([nm,ms])=>`${esc(nm)}（${mins(ms)}）`).join('、')}</div></li>`}).join(''):'<li class="msg">還沒有前幾天的紀錄。</li>';
-  renderQuick()}
+  renderQuick();renderUse()}
 
 /* 歷史 */
 async function loadHist(){
@@ -617,5 +676,26 @@ render();
 })();
 }
 </script>
+<style>/* 大字、滿版 */
+body{font-size:21px}
+.wrap{max-width:none!important;padding:0 14px}
+.cols{max-width:none!important;padding:0 14px 30px!important}
+#listCard,#recCard{width:calc(100% - 28px)}
+@media (min-width:880px) and (orientation:landscape){#listCard,#recCard{width:auto}.cols{gap:0 16px!important}header .wrap{max-width:none!important;padding:0 14px}}
+h1{font-size:clamp(36px,5vw,54px)}.date{font-size:20px}.bar b{font-size:22px}
+.card h2{font-size:30px}.msg{font-size:17px}
+.nm{font-size:27px}.nm small{font-size:16px}.sj{font-size:17px}
+.go{font-size:26px;min-height:62px;min-width:110px}
+.btn{font-size:20px;min-height:52px}
+.add input,.paste textarea{font-size:22px}.quick button{font-size:19px;min-height:46px}
+.fc h2{font-size:clamp(30px,4vw,42px)}.fc .now{font-size:18px}
+.nowT{font-size:clamp(44px,4.3vw,64px)!important;white-space:nowrap}.nowc{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important}.nowD{font-size:20px}.nowl{font-size:17px}
+.cdT{font-size:clamp(44px,5vw,60px)!important}.cdP button{font-size:18px;min-height:48px}
+table{font-size:19px}.cal small{font-size:13px}.cal b{font-size:17px}
+.dlg h3{font-size:38px}.dlg p{font-size:22px}
+</style>
+<style>/* 固定亮色暖色系 */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light!important}
+</style>
 </body>
 </html>

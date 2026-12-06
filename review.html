@@ -17,7 +17,7 @@
 :root{color-scheme:light;
 --bg:light-dark(#ffe9d2,#ffe9d2);--paper:light-dark(#fffaf3,#fffaf3);--ink:light-dark(#3b2418,#3b2418);
 --soft:light-dark(#86624c,#86624c);--red:light-dark(#e04e2b,#e04e2b);--grid:light-dark(#e9a79c,#7a3a32);
---ok:light-dark(#2d7d46,#6fd08f);--refc:light-dark(#efcdaf,#efcdaf);--gold:#f2b822;--line:light-dark(#f2cfae,#f2cfae);--blue:light-dark(#2b5f9e,#8db8ef)}
+--ok:light-dark(#2d7d46,#6fd08f);--refc:light-dark(#efcdaf,#efcdaf);--gold:#f2b822;--line:light-dark(#f2cfae,#f2cfae);--blue:light-dark(#b4521a,#b4521a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden}
@@ -604,5 +604,20 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||!D)return;c
   S.lessons=S.lessons.filter(n=>D.lessons.some(l=>l.n===n));if(!S.lessons.length)S.lessons=[1];renderHome()})();
 }
 </script>
+<style>/* 大字、滿版 */
+body{font-size:21px}
+main{max-width:none!important;padding:14px 14px 40px}
+header h1{font-size:28px}h2{font-size:32px}
+.chip{font-size:20px;min-height:52px}
+.mode b{font-size:28px}.mode span{font-size:17px}.mode{grid-template-columns:88px 1fr}.mode .cell{width:88px;height:88px}
+.btn{font-size:21px;min-height:56px}.big{font-size:26px}.msg{font-size:22px}.note{font-size:17px}
+.stats{font-size:17px}.stats b{font-size:26px}.facts b{font-size:30px}
+.qtext{font-size:30px}.opt{font-size:34px;min-height:80px}
+.list{font-size:20px}.lcard h3{font-size:24px}.wd .c{font-size:32px}
+.srch input{font-size:26px}.grid-c button{width:72px;height:72px;font-size:40px}
+</style>
+<style>/* 固定亮色暖色系 */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light!important}
+</style>
 </body>
 </html>

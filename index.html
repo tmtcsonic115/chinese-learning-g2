@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>國語二上學習樂園</title>
+<title>作業監視器</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffb36b">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
    PICTURE: 打開的那一本（寫字格或練習本）就是畫面本身
    COLOUR and TYPE: 杏桃色暖紙、紙白、老師紅筆、向日葵黃；霞鶩文楷
    LAYOUT: 上方三個大分頁切換模式，下面整片是目前的那一本 */
-:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--mint:light-dark(#ffc99a,#5a3218);--tab:light-dark(#ffb47a,#6a3a1c);--red:light-dark(#e04e2b,#ff7a55);--ok:light-dark(#2f8a52,#63cf8b);--sun:light-dark(#ffc845,#d9a21e)}
+:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--mint:light-dark(#ffc99a,#5a3218);--tab:light-dark(#ffb47a,#6a3a1c);--red:light-dark(#e04e2b,#ff7a55);--ok:light-dark(#e07b00,#ffb347);--sun:light-dark(#ffc845,#d9a21e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -74,7 +74,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 </style>
 <div class="bar">
   <button class="backb" id="backb" aria-label="上一頁" title="上一頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>上一頁</button>
-  <div class="brand">國語二上學習樂園</div>
+  <div class="brand">作業監視器</div>
   <nav class="modes" role="tablist" aria-label="切換模式">
     <button class="mode" role="tab" data-m="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>今天作業</button>
     <button class="mode" role="tab" data-m="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v18M3 12h18" stroke-dasharray="2 2"/></svg>生字複習</button>
@@ -96,7 +96,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 
 </div>
 </div>
-<button class="start hidden" id="start"><div><b>國語二上學習樂園</b><span>點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
+<button class="start hidden" id="start"><div><b>作業監視器</b><span>點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
 <div class="ov hidden" id="cheer" role="dialog" aria-modal="true" aria-labelledby="cheerT"><div class="dlg"><h3 id="cheerT">加油！</h3><p id="cheerP"></p><button id="cheerOk">好！繼續寫</button></div></div>
 
 <script>
@@ -163,10 +163,46 @@ function chip(){let cur=null;try{const d=JSON.parse(localStorage.getItem('hw-day
   $('#hwName').textContent=cur.name;$('#hwTime').textContent=(h?h+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
 setInterval(chip,1000);chip();
 $('#hwChip').onclick=()=>setMode('today');
-window.gyCheer=t=>{$('#cheerP').textContent=t;$('#cheer').classList.remove('hidden')};
-$('#cheerOk').onclick=()=>$('#cheer').classList.add('hidden');
+/* 聲音與語音提醒（由最外層播放，切到哪個分頁都聽得到） */
+let AC=null;
+function unlockAll(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}
+  try{if(!unlockAll.sp&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance('　');u.volume=0;speechSynthesis.speak(u);unlockAll.sp=1}}catch(e){}}
+function tone(){if(!AC)return;try{const t=AC.currentTime;[784,988,1175,988,1175,1568].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;const s0=t+i*.16;
+  g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.4,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.45);o.connect(g).connect(AC.destination);o.start(s0);o.stop(s0+.5)})}catch(e){}}
+let VOX=null;function pickVox(){try{const v=speechSynthesis.getVoices().filter(x=>/^(zh|cmn)/i.test(x.lang)&&!/HK|yue|粵|Cantonese/i.test(x.lang+x.name));VOX=v.find(x=>/TW|Taiwan|臺灣|台灣|美佳|HsiaoChen|HsiaoYu/i.test(x.lang+x.name))||v[0]||null}catch(e){}}
+try{pickVox();speechSynthesis.onvoiceschanged=pickVox}catch(e){}
+const voiceOn=()=>{try{return localStorage.getItem('hw-voice')!=='0'}catch(e){return true}};
+function say(t){if(!voiceOn())return;try{const sp=speechSynthesis;sp.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VOX?VOX.lang:'zh-TW';if(VOX)u.voice=VOX;u.rate=.9;u.volume=1;sp.speak(u)}catch(e){}}
+let repT=null,repN=0;
+window.gyAlert=(title,text,o={})=>{$('#cheerT').textContent=title;$('#cheerP').textContent=text;$('#cheerOk').textContent=o.btn||'好！';$('#cheer').classList.remove('hidden');
+  tone();setTimeout(tone,1300);setTimeout(()=>say(o.say||text),900);
+  clearInterval(repT);repN=0;if(o.repeat)repT=setInterval(()=>{if($('#cheer').classList.contains('hidden')||++repN>5){clearInterval(repT);return}tone();setTimeout(()=>say(o.say||text),800)},60000)};
+window.gyCheer=t=>gyAlert('加油！',t,{btn:'好！繼續寫'});
+window.gySay=t=>{unlockAll();say(t)};
+$('#cheerOk').onclick=()=>{$('#cheer').classList.add('hidden');clearInterval(repT);try{speechSynthesis.cancel()}catch(e){}};
+
+/* 使用時間監視：只要打開就自動記錄，不用按計時器 */
+const pad2=n=>String(n).padStart(2,'0'),ymd2=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+let lastAct=Date.now(),lastTick=Date.now(),sessId=null;
+const touch=()=>{lastAct=Date.now()};
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{touch();unlockAll()},{capture:true,passive:true}));
+document.querySelectorAll('.stage iframe').forEach(f=>f.addEventListener('load',()=>{try{['pointerdown','keydown','wheel','touchstart','input'].forEach(ev=>f.contentDocument.addEventListener(ev,()=>{touch();unlockAll()},{capture:true,passive:true}))}catch(e){}}));
+function usageTick(){const now=Date.now(),dt=Math.min(now-lastTick,15000);lastTick=now;
+  if(document.visibilityState!=='visible')return;
+  let u={};try{u=JSON.parse(localStorage.getItem('hw-usage')||'{}')||{}}catch(e){}
+  const k=ymd2(new Date()),d=u[k]||(u[k]={sessions:[]});let ss=d.sessions[d.sessions.length-1];
+  if(!ss||ss.s!==sessId||now-ss.e>120000){ss={s:now-dt,e:now,act:0,idle:0,m:{}};d.sessions.push(ss);sessId=ss.s}
+  ss.e=now;if(now-lastAct<180000){ss.act+=dt;ss.m[cur]=(ss.m[cur]||0)+dt}else ss.idle+=dt;
+  Object.keys(u).sort().slice(0,-40).forEach(x=>delete u[x]);
+  try{localStorage.setItem('hw-usage',JSON.stringify(u))}catch(e){}}
+setInterval(usageTick,5000);
+document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.visibilityState==='visible')usageTick()});
 $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
 }
 </script>
+<style>.mode{font-size:21px}.brand{font-size:22px}</style>
+<style>/* 固定亮色暖色系 */
+:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light!important}
+</style>
 </body>
 </html>
