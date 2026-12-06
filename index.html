@@ -201,7 +201,7 @@ try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|
 window.gyMode=setMode;
 /* ---------- Google 雲端硬碟同步 ---------- */
 {const FILE='作業監視器紀錄',FOLDER='作業監視器',MK='gy-sync';
- const KEYS=k=>/^(hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+ const KEYS=k=>/^(hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
  const meta=()=>{try{return JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(e){return {}}},setMeta=m=>{try{localStorage.setItem(MK,JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
  let st={state:'off',msg:'還沒連線 Google 雲端硬碟',at:meta().last||0},mcp=null,dirty=false,busy=false,tok=null,gisReady=null;
  const listeners=new Set();function set(s,msg){st={state:s,msg,at:meta().last||0};listeners.forEach(f=>{try{f(st)}catch(e){}})}
@@ -241,8 +241,8 @@ window.gyMode=setMode;
  const G={name:'Google 帳號登入',
    cid:()=>{try{return (JSON.parse(localStorage.getItem('gy-gcid')||'""')||'').trim()}catch(e){return ''}},
    load(){if(gisReady)return gisReady;gisReady=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('載入 Google 登入失敗'));document.head.appendChild(s)});return gisReady},
-   async token(interactive){if(tok&&tok.exp>Date.now()+60000)return tok.t;await G.load();
-     return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:G.cid(),scope:'https://www.googleapis.com/auth/drive.file',prompt:interactive?'consent':'',
+   async token(interactive){if(tok&&tok.exp>Date.now()+60000)return tok.t;if(!interactive){armTap();throw {code:'need_tap'}}await G.load();
+     return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:G.cid(),scope:'https://www.googleapis.com/auth/drive.file',prompt:meta().gisOk?'':'consent',
        callback:r=>{if(r.error)return no(new Error(r.error));tok={t:r.access_token,exp:Date.now()+(r.expires_in||3500)*1000};setMeta({gisOk:1});ok(tok.t)},error_callback:e=>no(new Error(e&&e.type||'login'))});c.requestAccessToken()})},
    async api(path,opt={}){const t=await G.token(false);const r=await fetch('https://www.googleapis.com/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(!r.ok)throw new Error('Drive '+r.status);return r},
    async latest(){const q=encodeURIComponent(`name='${FILE}.json' and trashed=false`);const r=await (await G.api(`drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)`)).json();
@@ -262,13 +262,16 @@ window.gyMode=setMode;
  async function push(force){if(busy)return;const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
    if(!dirty&&!force)return;busy=true;dirty=false;set('busy','備份中…');
    try{const b=bundle();await be.save(b);setMeta({last:b.savedAt,hash:hash(b.data)});set('ok',`已備份到 Google 雲端硬碟（${be.name}）`)}
-   catch(e){dirty=true;const c=e&&(e.code||e.message)||'';set('err',/consent|denied|not_connected|auth|401|403/i.test(c)?'需要授權：請在 Claude 連接 Google 雲端硬碟，或重新登入 Google':'備份失敗，稍後會再試（'+c+'）')}
+   catch(e){dirty=true;const c=e&&(e.code||e.message)||'';if(c==='need_tap'){busy=false;return}set('err',/consent|denied|not_connected|auth|401|403/i.test(c)?'需要授權：請在 Claude 連接 Google 雲端硬碟，或重新登入 Google':'備份失敗，稍後會再試（'+c+'）')}
    busy=false}
+ function armTap(){if(armTap.on)return;armTap.on=1;set('off','點一下畫面就會連線 Google 雲端硬碟');
+   document.addEventListener('pointerdown',async()=>{armTap.on=0;try{await G.token(true);await pull();check();await push(true)}catch(e){set('err','Google 登入沒有完成，請到家長專區按「登入 Google」')}},{once:true,capture:true})}
  function hash(d){let s=JSON.stringify(d),h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
  function check(){try{const h=hash(bundle().data);if(h!==meta().hash)dirty=true}catch(e){}}
+ if(G.cid()&&!(window.claude&&claude.use))G.load().catch(()=>{});
  async function start(){try{const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
      await pull();check();await push(dirty);if(st.state==='busy')set('ok',`已連線 Google 雲端硬碟（${be.name}）`)}
-   catch(e){set('err','連線失敗：'+(e&&(e.code||e.message)||''))}}
+   catch(e){if(e&&e.code==='need_tap')return;set('err','連線失敗：'+(e&&(e.code||e.message)||''))}}
  let soonT=null;
  window.gySync={soon(){clearTimeout(soonT);soonT=setTimeout(()=>{check();if(dirty)push()},45000)},status:()=>st,on(f){listeners.add(f);f(st)},off(f){listeners.delete(f)},
    now:async()=>{check();await push(true)},restore:async()=>{setMeta({last:0});await pull();set('ok','已讀回雲端紀錄')},
