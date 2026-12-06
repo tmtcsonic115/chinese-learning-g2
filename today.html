@@ -121,6 +121,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
       <button class="btn main" id="pasteGo" type="button">自動整理成作業</button>
     </div>
     <div class="quick" id="quick"></div>
+    <div class="ocr" id="ocr" hidden></div>
     <div class="bookimg" id="bookImg" hidden></div>
     <form class="add" id="addForm">
       <select id="addSubj" aria-label="科目"><option>國語</option><option>數學</option><option>生活</option><option>英語</option><option>其他</option></select>
@@ -223,7 +224,18 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
 .add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .add input{flex:1 1 180px;min-height:48px;font-size:20px;padding:4px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper)}
 .add select{min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--paper);padding:0 8px}
- .paste{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:stretch}
+ .ocr{margin-top:12px;border:3px solid var(--sun);border-radius:16px;padding:12px 14px;background:light-dark(#fff8e6,#3a2a12)}
+.ocrh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.ocrh b{font-size:22px}
+.ocrl{display:grid;gap:8px;margin:10px 0}
+.oi{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.oi input[type=checkbox]{width:28px;height:28px;flex:none}
+.oi select{min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--paper);font-size:18px}
+.oi input[type=text]{flex:1 1 220px;min-height:52px;font-size:24px;padding:4px 12px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
+.oi .orig{flex-basis:100%;padding-left:36px;font-size:16px;color:var(--soft)}
+.oi.unsure input[type=text]{border-color:var(--red)}.oi em{font-style:normal;color:var(--red);font-size:15px}
+.ocrb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.raw{white-space:pre-wrap;font:inherit;font-size:18px;background:var(--paper);border-radius:10px;padding:8px 12px;margin:6px 0}
+.paste{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:stretch}
 .paste textarea{flex:1 1 260px;min-height:76px;font-size:18px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);resize:vertical;line-height:1.4}
 .paste .btn{align-self:flex-end}
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
@@ -552,9 +564,9 @@ async function gemini(prompt,blob){const g=GEM();
   const m=t.match(/[\[{][\s\S]*[\]}]/);if(!m)throw {code:'gemini',message:'Gemini 沒有給答案'};return JSON.parse(m[0])}
 let lastEng='';
 const aiOK=img=>wantG()||(!!sample&&(!img||imgOK));
-async function askAI(prompt,blob){let gErr=null;
+async function askAI(prompt,blob,tier){let gErr=null;
   if(wantG()){try{const v=await gemini(prompt,blob);lastEng='Gemini';return v}catch(e){gErr=e}}
-  if(sample&&(!blob||imgOK)){const v=await sample.json(prompt,blob?{images:[blob],modelTier:'default'}:{});lastEng='Claude';return v}
+  if(sample&&(!blob||imgOK)){const v=await sample.json(prompt,blob?{images:[blob],modelTier:tier||'default'}:{});lastEng='Claude';return v}
   throw gErr||{message:'沒有可以用的 AI'}}
 $('#gKey').value=GEM().key||'';$('#gModel').value=GEM().model||GDEF;
 document.querySelectorAll('[name=eng]').forEach(r=>{r.checked=r.value===GEM().use;r.onchange=()=>setGEM({use:r.value})});
@@ -567,22 +579,46 @@ $('#gTest').onclick=async()=>{setGEM({key:$('#gKey').value.trim(),model:$('#gMod
   catch(e){$('#gMsg').textContent=e.message||'測試失敗'}};
 
 /* 聯絡簿 → AI 讀作業 */
+let ocrBlob=null;
+function rotate(blob){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(blob);img.onload=()=>{const c=document.createElement('canvas');c.width=img.height;c.height=img.width;const g=c.getContext('2d');g.translate(c.width,0);g.rotate(Math.PI/2);g.drawImage(img,0,0);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('轉不動')),'image/jpeg',.92)};img.onerror=rej;img.src=u})}
+const BOOK_PROMPT=careful=>`你是幫台灣家長整理「國小二年級聯絡簿」的助手。照片是學生用鉛筆手寫的聯絡簿，可能是直式（由上到下、由右到左）或橫式，照片也可能有點歪。
+今天是 ${TODAY}（星期${WK[new Date().getDay()]}）。如果照片上有好幾天，只取最接近今天的那一天；找不到日期就取最後寫的那一天。
+步驟：
+二年級小孩常把不會寫的字直接寫成注音符號（ㄅㄆㄇㄈ…，可能有聲調 ˊˇˋ˙，也可能夾在國字中間，例如「ㄑㄩㄢ詞」「念ㄎㄜˋ文」「ㄉㄧㄥˋ正」）。
+1. 先把那一天的內容一行一行照抄成文字（raw），注音就照抄注音，看不清楚的字用「□」，不要自己編。
+2. 再從中挑出「回家作業」，一項一項列出（items）。name 要把注音換成正確的國字（依照上下文判斷，例如 ㄑㄩㄢ詞→圈詞、ㄓㄠˋ樣造句→照樣造句、念ㄎㄜˋ文→念課文、ㄊㄧㄥ寫→聽寫、ㄉㄧㄥˋ正→訂正、ㄑㄧㄢ名→簽名、ㄒㄧˊ作→習作、ㄩˋ習→預習、ㄈㄨˋ習→複習、ㄎㄠˇ卷→考卷、ㄕㄥ字→生字）；orig 放聯絡簿上原本的寫法（含注音）。注音換國字有兩種以上可能、或聲調看不清楚時，sure 設 false。
+常見寫法與縮寫：國習＝國語習作、數習＝數學習作、國甲／國乙＝國語甲本／乙本、ㄅ本、ㄋ本、圈詞、生字、造句、照樣造句、唸課文（念課文）、讀課文、背課文、聽寫準備、預習、複習、訂正、考卷訂正、P.20＝第20頁、L10＝第十課、①②③ 或 1. 2. 3. 是項目編號。現在上到康軒國語第十課〈新年快樂〉、第十一課〈遠方來的黑皮〉、第十二課〈我愛冬天〉。
+「帶○○」「家長簽名」「繳費」「明天考○○」「穿運動服」這類是提醒，放到 notes，不是作業。
+作業名稱照聯絡簿上的寫法，可把縮寫寫清楚一點（例如「國習 P.20」）。科目從「國語、數學、生活、英語、其他」選。看不太確定的那項，sure 設 false。${careful?'這是第二次讀，請放大仔細看每一個字，特別注意數字、頁數和縮寫。':''}
+只回 JSON：{"date":"照片上那天的日期，沒有就空字串","raw":["逐行原文"],"items":[{"name":"換成國字的作業","orig":"聯絡簿上原本的寫法","subject":"國語","sure":true}],"notes":["提醒"]}`;
+function ocrPanel(j){const box=$('#ocr');const items=Array.isArray(j.items)?j.items:[];
+  box.hidden=false;
+  box.innerHTML=`<div class="ocrh"><b>${esc(lastEng)} 讀到的作業${j.date?`（${esc(j.date)}）`:''}</b><span class="msg">請對照照片，不對的直接改字，不要的取消勾選。</span></div>
+  <div class="ocrl">${items.map((it,i)=>`<label class="oi${it.sure===false?' unsure':''}"><input type="checkbox" checked data-oc="${i}"><select data-os="${i}">${Object.keys(SUBJ).map(s=>`<option${s===it.subject?' selected':''}>${s}</option>`).join('')}</select><input type="text" data-on="${i}" value="${esc(String(it.name||'').slice(0,60))}">${it.sure===false?'<em>不確定</em>':''}${it.orig&&String(it.orig).trim()!==String(it.name||'').trim()?`<small class="orig">聯絡簿上寫：${esc(String(it.orig).slice(0,60))}</small>`:''}</label>`).join('')||'<p class="msg">沒有找到作業，可以按「再仔細讀一次」或「照片轉 90°」。</p>'}</div>
+  ${(j.notes||[]).length?`<div class="msg">提醒：${j.notes.map(esc).join('、')}</div>`:''}
+  ${(j.raw||[]).length?`<details><summary>看 AI 抄下來的原文</summary><pre class="raw">${j.raw.map(esc).join('\n')}</pre></details>`:''}
+  <div class="ocrb"><button class="btn main" id="ocrAdd" type="button">加入勾選的作業</button><button class="btn" id="ocrAgain" type="button">再仔細讀一次</button><button class="btn" id="ocrRot" type="button">照片轉 90° 再讀</button><button class="btn" id="ocrX" type="button">關閉</button></div>`;
+  box._notes=(j.notes||[]).map(x=>String(x).slice(0,80)).slice(0,6);
+  box.scrollIntoView({behavior:'smooth',block:'nearest'})}
+async function readBook(careful){const m=$('#bookMsg');if(!ocrBlob)return;
+  if(!aiOK(true)){m.textContent='這裡沒辦法自動讀照片：請到最下面「AI 設定」貼上 Gemini 金鑰，或在下面自己加作業。';return}
+  m.textContent=careful?'更仔細的再讀一次，請稍等…':'正在讀聯絡簿，請稍等…';$('#ocr').hidden=true;
+  try{const j=await askAI(BOOK_PROMPT(careful),ocrBlob,careful?'complex':'default');ocrPanel(j||{});m.textContent='讀好了，請在下面確認。'}
+  catch(err){m.textContent=err&&err.code==='rate_limited'?'讀太多次了，等一下再試，或自己加作業。':((err&&err.message)?err.message+'。':'')+'照片讀不出來，可以重拍或自己加作業。'}}
 async function onBook(e){
   const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#bookMsg');
-  let big;try{big=await shrink(f,1600,.82)}catch(err){m.textContent=err.message;return}
-  m.textContent='照片收到了，正在讀今天的作業…';
-  keep(big).then(p=>{day.book=p;save();render()});
-  if(!aiOK(true)){m.textContent='這裡沒辦法自動讀照片：請到最下面「AI 設定」貼上 Gemini 金鑰，或在下面自己加作業。';return}
-  try{
-    const j=await askAI(`這是一張台灣國小二年級學生聯絡簿的照片。請找出今天的「回家作業／家庭作業」項目（常寫成 1. 2. 3. 或「國習」「數習」「圈詞」「造句」「唸課文」等），一項一項列出。不要把「要帶的東西、考試通知、家長簽名、老師的話」當作業，這些放到 notes。科目從「國語、數學、生活、英語、其他」選一個。字看不清楚的地方用「？」。只回 JSON：{"items":[{"name":"照聯絡簿寫的作業內容，簡短","subject":"國語"}],"notes":["其他提醒"]}`,big);
-    const items=Array.isArray(j&&j.items)?j.items:[];let added=0;
-    items.forEach((it,i)=>{const name=String(it&&it.name||'').trim().slice(0,60);if(!name||day.items.some(x=>x.name===name))return;
-      day.items.push({id:'h'+Date.now().toString(36)+i,name,subject:SUBJ[it.subject]?it.subject:'其他',status:'todo'});added++});
-    day.notes=(Array.isArray(j&&j.notes)?j.notes:[]).map(t=>String(t).slice(0,80)).slice(0,6);
-    save();render();
-    m.textContent=added?`${lastEng} 讀到 ${added} 項作業，點「開始寫」選要先做的那一項。不對的可以刪掉，漏掉的自己加。`:'沒有讀到作業，請在下面自己加。';
-  }catch(err){m.textContent=err&&err.code==='rate_limited'?'讀太多次了，等一下再試，或自己加作業。':((err&&err.message)?err.message+'。':'')+'照片讀不出來，請在下面自己加作業。'}
+  try{ocrBlob=await shrink(f,2400,.9)}catch(err){m.textContent=err.message;return}
+  shrink(f,1600,.82).then(keep).then(p=>{day.book=p;save();render()}).catch(()=>{});
+  readBook(false);
 }
+$('#ocr').addEventListener('click',async e=>{const id=e.target.id;
+  if(id==='ocrX'){$('#ocr').hidden=true}
+  else if(id==='ocrAgain'){readBook(true)}
+  else if(id==='ocrRot'){try{ocrBlob=await rotate(ocrBlob)}catch(x){}readBook(true)}
+  else if(id==='ocrAdd'){let added=0;$('#ocr').querySelectorAll('[data-oc]').forEach(c=>{if(!c.checked)return;const i=c.dataset.oc,name=($('#ocr').querySelector(`[data-on="${i}"]`).value||'').trim().slice(0,60),subj=$('#ocr').querySelector(`[data-os="${i}"]`).value;
+      if(!name||day.items.some(x=>x.name===name))return;day.items.push({id:'h'+Date.now().toString(36)+i,name,subject:SUBJ[subj]?subj:'其他',status:'todo'});added++});
+    (($('#ocr')._notes)||[]).forEach(n=>{if(!day.notes.includes(n))day.notes.push(n)});
+    save();render();$('#ocr').hidden=true;$('#bookMsg').textContent=added?`加入 ${added} 項作業，點「開始寫」選要先做的那一項。`:'沒有加入新的作業。'}});
 $('#bookCam').addEventListener('change',onBook);$('#bookPick').addEventListener('change',onBook);
 
 /* 獎勵畫面 */

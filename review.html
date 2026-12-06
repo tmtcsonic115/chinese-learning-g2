@@ -38,6 +38,7 @@ h2{font-size:28px;margin:8px 0 12px;line-height:1.15}
 .note{color:var(--soft);font-size:15px}
 /* home */
 .lessons{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.pick{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0 10px}.pick label{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}.pick select{font:inherit;font-size:22px;min-height:56px;padding:6px 14px;border-radius:14px;border:2px solid var(--line);background:var(--paper);color:inherit;min-width:0}
 .chip{min-height:48px;padding:6px 14px;border-radius:24px;border:2px solid var(--line);background:var(--paper);font-size:17px;display:inline-flex;align-items:center;gap:6px}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
@@ -135,6 +136,8 @@ h2{font-size:28px;margin:8px 0 12px;line-height:1.15}
   <!-- HOME -->
   <section id="home">
     <h2>今天要複習哪幾課？</h2>
+    <div class="pick" id="hpick"></div>
+    <p class="note" style="margin:4px 0 2px">也可以點下面多選幾課一起複習：</p>
     <div class="lessons" id="lessons"></div>
     <div class="modes">
       <button class="mode" data-go="learn"><span class="cell" data-demo="寫"></span><div><b>筆順學習</b><span>看標準筆順動畫，再一筆一筆跟著寫</span></div></button>
@@ -147,7 +150,7 @@ h2{font-size:28px;margin:8px 0 12px;line-height:1.15}
     </div>
     <div class="stats" id="stats"></div>
     <p class="credit">蔣育霖　製作分享</p>
-    <p class="note">字形與筆順依教育部《常用國字標準字體》筆順資料；生字表依康軒版國小國語二上課本各課「我會寫字」整理。</p>
+    <p class="note">字形與筆順依教育部《常用國字標準字體》筆順資料；生字表依康軒版國小國語課本各課「我會寫字」整理。</p>
   </section>
 
   <!-- WRITE (learn / practice / mistakes) -->
@@ -217,7 +220,7 @@ h2{font-size:28px;margin:8px 0 12px;line-height:1.15}
   <!-- LOOKUP -->
   <section id="look" class="hidden">
     <form class="srch" id="lform"><input id="lin" maxlength="8" placeholder="輸入生字，例如：美" autocomplete="off" aria-label="輸入要查的字"><button class="btn main">查詢</button></form>
-    <div class="lessons" id="llessons"></div>
+    <div class="pick" id="lpick"></div>
     <div class="grid-c" id="lgrid"></div>
     <div id="lres"></div>
     <p class="note">造詞與成語為人工挑選的常用詞；注音以 CC-CEDICT 詞典自動轉換並校正台灣讀音，少數讀音可能與課本不同。點詞語可以聽讀音。</p>
@@ -274,7 +277,7 @@ const NS='http://www.w3.org/2000/svg';
 let D=null; // {lessons, chars}
 /* ---------- storage ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('gy2a.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('gy2a.'+k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({lessons:[1],strict:'std',rate:0.85,count:10,rep:2},store.get('settings',{}));
+const S=Object.assign({grade:'k115-2a',lessons:[1],strict:'std',rate:0.85,count:10,rep:2},store.get('settings',{}));
 let prog=store.get('prog',{}); // ch -> {ok,bad,streak}
 let missSet=store.get('miss',{}); // ch -> streak of correct since miss
 const saveAll=()=>{store.set('settings',S);store.set('prog',prog);store.set('miss',missSet)};
@@ -381,7 +384,7 @@ const prompt=ch=>{const w=words(ch)[0];return w===ch?ch:`${w}的${ch}`};
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1800)}
 /* ---------- navigation ---------- */
 const views=['home','write','dict','dres','quiz','look','miss','settings'];
-function show(v,title){views.forEach(x=>$('#'+x).classList.toggle('hidden',x!==v));$('#back').classList.toggle('hidden',v==='home');$('#ttl').textContent=title||'康軒國語二上・生字複習';animToken++;try{speechSynthesis.cancel()}catch(e){}$('#app').scrollTop=0}
+function show(v,title){views.forEach(x=>$('#'+x).classList.toggle('hidden',x!==v));$('#back').classList.toggle('hidden',v==='home');$('#ttl').textContent=title||`${gname()}・生字複習`;animToken++;try{speechSynthesis.cancel()}catch(e){}$('#app').scrollTop=0}
 $('#back').onclick=()=>{renderHome();show('home')};
 const isPortrait=()=>window.innerHeight>window.innerWidth;
 let rotAuto=false;function setRot(on,auto=false){rotAuto=!!on&&auto;document.body.classList.toggle('rot',!!on);$('#rot').classList.toggle('on',!!on)}
@@ -397,11 +400,39 @@ $('#fs').onclick=async()=>{const d=document,el=d.documentElement;
 const onOri=()=>{if(rotAuto&&!isPortrait())setRot(false);$('#fs').classList.toggle('on',!!fsEl())};
 window.addEventListener('resize',()=>{clearTimeout(onOri.t);onOri.t=setTimeout(onOri,200)});
 document.addEventListener('fullscreenchange',()=>{if(!fsEl())setRot(false);onOri()});document.addEventListener('webkitfullscreenchange',()=>{if(!fsEl())setRot(false);onOri()});
+const VERS=['康軒','南一','翰林'];
+const YRS=[113,114,115,116,117];
+const GLV=['1a','1b','2a','2b','3a','3b','4a','4b','5a','5b','6a','6b'];
+const GNM=g=>`${'一二三四五六'[+g[0]-1]}年級${g[1]==='a'?'上':'下'}學期`,GSH=g=>`${'一二三四五六'[+g[0]-1]}${g[1]==='a'?'上':'下'}`;
+const CAT=[{id:'k115-2a',ver:'康軒',yr:115,g:'2a',file:'data.json'},{id:'k116-3a',ver:'康軒',yr:116,g:'3a',file:'data-3a.json'}];
+const GCACHE={};let GOK={'k115-2a':true};
+const curC=()=>CAT.find(c=>c.id===S.grade)||CAT[0];
+const gname=()=>{const c=curC();return c.ver+'國語'+GSH(c.g)};
+const ltitle=l=>`第${cn[l.n]}課${l.title?'　'+l.title:''}`;
+const okC=c=>GOK[c.id]!==false;
+async function loadGrade(id){if(GCACHE[id])return GCACHE[id];const g=CAT.find(x=>x.id===id);
+  const d=(id==='k115-2a'&&window.GY_DATA)||await (await fetch(g.file,{cache:'no-cache'})).json();if(!d.lessons||!d.lessons.length)throw 0;GCACHE[id]=d;GOK[id]=true;return d}
+async function setGrade(id){if(id===S.grade)return true;const c=CAT.find(x=>x.id===id);try{D=await loadGrade(id)}catch(e){GOK[id]=false;toast(`${c?c.yr+'學年度 '+c.ver+GSH(c.g):''}的資料還在整理中`);return false}
+  S.grade=id;S.lessons=[D.lessons[0].n];lookL=null;saveAll();return true}
+/* 改了學年度／版本／年級其中一個：找最接近、有資料的組合 */
+function findC(k,v){const cur=curC();const cand=CAT.filter(c=>String(c[k])===String(v)&&okC(c));if(!cand.length)return null;
+  const score=c=>(c.ver===cur.ver)+(c.yr===cur.yr)+(c.g===cur.g);return cand.sort((a,b)=>score(b)-score(a))[0]}
+function pickHTML(sel,all){const cur=curC();const has=(k,v)=>CAT.some(c=>String(c[k])===String(v)&&okC(c));
+  const opt=(k,v,txt)=>`<option value="${v}" ${String(cur[k])===String(v)?'selected':''} ${has(k,v)?'':'disabled'}>${txt}${has(k,v)?'':'（尚無資料）'}</option>`;
+  return `<label>學年度<select data-p="yr">${YRS.map(y=>opt('yr',y,y+' 學年度')).join('')}</select></label>
+  <label>版本<select data-p="ver">${VERS.map(v=>opt('ver',v,v+'版')).join('')}</select></label>
+  <label>年級<select data-p="g">${GLV.map(g=>opt('g',g,GNM(g))).join('')}</select></label>
+  <label>第幾課<select data-p="l">${all?`<option value="all" ${sel==='all'?'selected':''}>全部課</option>`:''}${sel==='multi'?'<option value="multi" selected>已多選幾課</option>':''}${D.lessons.map(l=>`<option value="${l.n}" ${+sel===l.n?'selected':''}>${ltitle(l)}</option>`).join('')}</select></label>`}
+function bindPick(box,onL,after){['yr','ver','g'].forEach(k=>box.querySelector(`[data-p=${k}]`).onchange=async e=>{const c=findC(k,e.target.value);
+    if(!c){toast('這個組合還沒有資料');after();return}if(c.id!==S.grade){if(await setGrade(c.id)){const o=CAT.find(x=>x.id===c.id);toast(`已切換到 ${o.yr} 學年度・${o.ver}版・${GSH(o.g)}`)}}after()});
+  box.querySelector('[data-p=l]').onchange=e=>{onL(e.target.value);after()}}
 const selChars=()=>{const L=D.lessons.filter(l=>S.lessons.includes(l.n));return L.flatMap(l=>[...l.chars])};
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const cn=['零','一','二','三','四','五','六','七','八','九','十','十一','十二'];
 /* ---------- home ---------- */
 function renderHome(){
+  {const sel=S.lessons.length===D.lessons.length&&D.lessons.length>1?'all':S.lessons.length===1?S.lessons[0]:'multi';$('#hpick').innerHTML=pickHTML(sel,true);
+  bindPick($('#hpick'),v=>{S.lessons=v==='all'?D.lessons.map(l=>l.n):[+v];saveAll()},renderHome);$('#ttl').textContent=`${gname()}・生字複習`}
   $('#lessons').innerHTML=D.lessons.map(l=>`<button class="chip" data-l="${l.n}" aria-pressed="${S.lessons.includes(l.n)}">第${cn[l.n]}課</button>`).join('')+`<button class="chip" id="allL">全選</button>`;
   $$('#lessons [data-l]').forEach(b=>b.onclick=()=>{const n=+b.dataset.l;S.lessons=S.lessons.includes(n)?S.lessons.filter(x=>x!==n):[...S.lessons,n].sort((a,b)=>a-b);saveAll();renderHome()});
   $('#allL').onclick=()=>{S.lessons=S.lessons.length===D.lessons.length?[1]:D.lessons.map(l=>l.n);saveAll();renderHome()};
@@ -423,7 +454,7 @@ function renderStrip(){$('#strip').innerHTML=W.list.map((c,i)=>`<button data-i="
 const STEPS={learn:['看筆順','跟著描'],practice:['看筆順','描紅','不看範字','自己寫']};
 function loadChar(i){W.idx=i;W.ch=W.list[i];W.step=0;W.free=0;renderStrip();const c=std(W.ch);
   fillCell($('#minibox'),W.ch);
-  $('#winfo').innerHTML=`<b style="font-size:30px">${W.ch}</b>　${words(W.ch).join('、')}`;
+  {const b=D.book&&D.book[W.ch];$('#winfo').innerHTML=`<b style="font-size:30px">${W.ch}</b>　${words(W.ch).join('、')}${b&&b.h?`<div class="bkhint">寫字提醒：${b.h}</div>`:''}`}
   $('#facts').innerHTML=`<div><small>部首</small><b>${radHTML(c.r)}</b></div><div><small>部首外</small><b>${c.e<0?'—':c.e}</b></div><div><small>總筆畫</small><b>${c.n}</b></div>`;
   runStep()}
 function setSteps(){$('#steps').innerHTML=STEPS[W.kind].map((s,i)=>`<span class="step ${i===W.step?'on':''} ${i<W.step?'done':''}">${i+1}. ${s}</span>`).join('')}
@@ -557,27 +588,32 @@ const qNextDefault=$('#qnext').onclick;
 let lookL=null;
 function wordHTML(w,z,ch,cls=''){const zs=z?z.split(' '):[];return `<button class="wd ${cls}" data-say="${w}">${[...w].map((c,i)=>`<span class="c ${c===ch?'hl':''}">${c}</span>${zs[i]?zyHTML(zs[i]):''}`).join('')}</button>`}
 function lookup(q){show('look','造詞成語查詢');if(lookL===null)lookL=S.lessons[0]||1;
-  $('#llessons').innerHTML=D.lessons.map(l=>`<button class="chip" data-l="${l.n}" aria-pressed="${l.n===lookL}">第${cn[l.n]}課</button>`).join('');
-  $$('#llessons button').forEach(b=>b.onclick=()=>{lookL=+b.dataset.l;lookup()});
+  if(!D.lessons.some(l=>l.n===lookL))lookL=D.lessons[0].n;
+  $('#lpick').innerHTML=pickHTML(lookL,false);bindPick($('#lpick'),v=>{lookL=+v},()=>lookup());
   const L=D.lessons.find(l=>l.n===lookL);$('#lgrid').innerHTML=[...L.chars].map(c=>`<button data-c="${c}">${c}</button>`).join('');
   $$('#lgrid button').forEach(b=>b.onclick=()=>lookup(b.dataset.c));
   if(q===undefined){$('#lres').innerHTML='';return}
   $('#lin').value=q;const chars=[...q].filter(c=>/[一-鿿]/.test(c));
   if(!chars.length){$('#lres').innerHTML='<p class="msg">請輸入國字。</p>';return}
   $('#lres').innerHTML=chars.map(ch=>{const c=D.chars[ch],lx=D.lex&&D.lex[ch];
-    if(!c)return `<div class="lcard"><p class="msg" style="grid-column:1/-1">「${ch}」不在二上的生字表裡，目前只收錄課本生字。</p></div>`;
+    if(!c)return `<div class="lcard"><p class="msg" style="grid-column:1/-1">「${ch}」不在${gname()}的生字表裡，目前只收錄課本生字。</p></div>`;
     const ls=D.lessons.find(l=>l.chars.includes(ch));const own=new Set(words(ch));
     return `<div class="lcard"><div><div class="cell" data-anim="${ch}">${gridSVG()+charSVG(ch)}</div>
       <p class="zyq" style="font-size:40px">${zyHTML(ZY[ch])}</p>
       <div class="facts"><div><small>部首</small><b>${radHTML(c.r)}</b></div><div><small>部首外</small><b>${c.e<0?'—':c.e}</b></div><div><small>總筆畫</small><b>${c.n}</b></div></div>
       <p class="note" style="text-align:center">第${cn[ls.n]}課生字・點字看筆順</p><p style="text-align:center;margin:8px 0 0"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="https://www.google.com/search?q=${encodeURIComponent(ch+' 造詞')}" target="_blank" rel="noopener">Google 查「${ch}」</a></p></div>
-      <div><h3>「${ch}」開頭的詞</h3><div class="wl">${lx&&lx.s.length?lx.s.map(([w,z])=>wordHTML(w,z,ch,own.has(w)?'own':'')).join(''):'<p class="note">很少有「'+ch+'」開頭的詞。</p>'}</div>
+      <div>${bookHTML(ch,ls)}<h3>「${ch}」開頭的詞</h3><div class="wl">${lx&&lx.s.length?lx.s.map(([w,z])=>wordHTML(w,z,ch,own.has(w)?'own':'')).join(''):'<p class="note">很少有「'+ch+'」開頭的詞。</p>'}</div>
       <h3>「${ch}」結尾的詞</h3><div class="wl">${lx&&lx.e.length?lx.e.map(([w,z])=>wordHTML(w,z,ch,own.has(w)?'own':'')).join(''):'<p class="note">很少有「'+ch+'」結尾的詞。</p>'}</div>
       <h3>成語</h3><div class="wl">${lx&&lx.i.length?lx.i.map(([w,z])=>wordHTML(w,z,ch,'idm')).join(''):'<p class="note">這個字沒有常見的四字成語。</p>'}</div></div></div>`}).join('');
   $$('#lres [data-say]').forEach(b=>b.onclick=()=>say(b.dataset.say));
   $$('#lres [data-anim]').forEach(el=>el.onclick=()=>{const ch=el.dataset.anim;el.innerHTML=gridSVG()+charSVG(ch,{fill:'var(--refc)'});animate(el.querySelector('svg:last-child'),ch);say(prompt(ch))});
   $('#app').scrollTop=0}
 $('#lform').onsubmit=e=>{e.preventDefault();const v=$('#lin').value.trim();if(v)lookup(v);$('#lin').blur()};
+function bookHTML(ch,L){const b=D.book&&D.book[ch];let h='';
+  if(b)h+=`<p class="bk"><b>字義</b>${b.m}</p><p class="bk"><b>課本造詞</b>${b.w.map(w=>`<button class="bw" data-say="${w}">${w}</button>`).join('')}</p>${b.h?`<p class="bk"><b>寫字提醒</b>${b.h}</p>`:""}`;
+  const g=L&&L.sim&&L.sim.find(x=>x.some(([c])=>c===ch));if(g)h+=`<p class="bk"><b>形近字</b>${g.map(([c,w])=>`<span class="${c===ch?'me':''}">${c}：${w}</span>`).join('　')}</p>`;
+  const p=L&&L.poly&&L.poly.find(([c])=>c===ch);if(p)h+=`<p class="bk"><b>多音字</b>${p[1].map(([z,w])=>`<span>${ch}（${z}）：${w}</span>`).join('　')}</p>`;
+  return h?`<div class="bkbox"><h3>課本這樣教</h3>${h}</div>`:''}
 /* ---------- mistakes ---------- */
 function renderMiss(){show('miss','錯字本');const m=Object.keys(missSet);
   $('#missgrid').innerHTML=m.length?m.map(c=>`<button data-c="${c}" style="color:var(--red)">${c}</button>`).join(''):'<p class="note">目前沒有錯字，太厲害了！</p>';
@@ -600,8 +636,9 @@ function renderSettings(){show('settings','家長設定');
 window.__gy={std,compare,judgeFree,S,startDict,get Dc(){return Dc}};
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!D)return;const m=e.data||{};if(m.go==='lesson'&&D.lessons.some(l=>l.n===m.n)){S.lessons=[m.n];saveAll();renderHome();show('home')}});
 /* ---------- boot ---------- */
-(async()=>{try{D=window.GY_DATA||await (await fetch('data.json')).json()}catch(e){document.querySelector('main').innerHTML='<p>資料載入失敗，請重新整理。</p>';return}
-  S.lessons=S.lessons.filter(n=>D.lessons.some(l=>l.n===n));if(!S.lessons.length)S.lessons=[1];renderHome()})();
+(async()=>{if(S.grade==='2a')S.grade='k115-2a';if(S.grade==='3a')S.grade='k116-3a';if(!CAT.some(c=>c.id===S.grade))S.grade='k115-2a';try{D=await loadGrade(S.grade)}catch(e){try{S.grade='k115-2a';D=await loadGrade('k115-2a')}catch(e2){D=null}}if(!D){document.querySelector('main').innerHTML='<p>資料載入失敗，請重新整理。</p>';return}
+  S.lessons=S.lessons.filter(n=>D.lessons.some(l=>l.n===n));if(!S.lessons.length)S.lessons=[D.lessons[0].n];renderHome();
+  fetch('data-3a.json',{method:'HEAD',cache:'no-cache'}).then(r=>{GOK['k116-3a']=r.ok?GOK['k116-3a']:false}).catch(()=>{GOK['k116-3a']=false}).finally(()=>{if(!$('#home').classList.contains('hidden'))renderHome()})})();
 }
 </script>
 <style>/* 大字、滿版 */
@@ -618,6 +655,11 @@ header h1{font-size:28px}h2{font-size:32px}
 </style>
 <style>/* 固定亮色暖色系 */
 :root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light!important}
+.bkbox{border:3px solid var(--line);border-radius:16px;padding:10px 14px;margin:0 0 14px;background:#fffaf3}
+.bkbox h3{margin:0 0 6px}.bk{margin:6px 0;font-size:20px;line-height:1.6}.bk b{display:inline-block;min-width:5em;color:var(--red);font-size:17px}
+.bk span{white-space:nowrap}.bk .me{font-weight:700;background:#ffe9a8;border-radius:6px;padding:0 4px}
+.bw{font:inherit;font-size:22px;border:2px solid var(--line);border-radius:10px;background:#fff;padding:0 10px;margin:2px 6px 2px 0;cursor:pointer;min-height:40px}
+.bkhint{font-size:18px;color:var(--soft);margin-top:4px}
 </style>
 </body>
 </html>
