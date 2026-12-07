@@ -166,7 +166,7 @@ function drawRW(){$('#rwT').innerHTML='<tr><td style="width:5em">圖示</td><td>
   $$('#rwT [data-del]').forEach(b=>b.onclick=()=>{RW.splice(+b.dataset.del,1);drawRW()})}
 $('#rwAdd').onclick=()=>{RW.push({icon:'🎁',name:'新的獎勵',cost:50});drawRW()};
 $('#parSave').onclick=()=>{const g=P(),o=g.load();$$('#ruleT input').forEach(x=>{const v=+x.value;if(!isNaN(v))o.rules[x.dataset.k]=v});
-  o.rewards=RW.filter(r=>r.name&&r.cost>0);g.keep(o);g.refresh();renderPts();$('#parMsg').textContent='已儲存'};
+  o.rewards=RW.filter(r=>r.name&&r.cost>0);o.localAt=Date.now();g.keep(o);g.refresh();renderPts();$('#parMsg').textContent='已儲存（之後如果改了雲端試算表，會以比較新的那一次為準）'};
 $('#adjGo').onclick=()=>{const p=+$('#adjP').value,w=$('#adjW').value.trim();if(!p){$('#adjP').focus();return}
   P().add(p,'爸爸媽媽：'+(w||(p>0?'表現很好':'扣分')),null,'parent');$('#adjP').value='';$('#adjW').value='';renderPts()};
 $('#pinSet').onclick=()=>{const v=$('#pinNew').value.trim();if(!/^\d{4,8}$/.test(v)){$('#parMsg').textContent='密碼要 4 到 8 位數字';return}try{localStorage.setItem('hw-pts-pin',v)}catch(e){}$('#pinNew').value='';$('#parMsg').textContent='密碼已更改'};
