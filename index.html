@@ -200,6 +200,17 @@ if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
 $('#start').onclick=()=>{fsPaused=false;goFull();$('#start').classList.add('hidden')};
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 window.gyMode=setMode;
+/* ---------- 從雲端試算表自動更新的設定（remote.json） ---------- */
+setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWith('claude.ai'))return;
+  const r=await fetch('remote.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const R=await r.json();if(!R||!R.updated)return;
+  const P=window.gyPts;if(!P)return;const o=P.load();let ch=0;
+  if(o.remoteAt!==R.updated){if(R.rules&&Object.keys(R.rules).length){Object.assign(o.rules,R.rules);ch=1}
+    if(R.rewards&&R.rewards.length){o.rewards=R.rewards.map(x=>({icon:x.icon||'🎁',name:x.name,cost:+x.cost}));ch=1}
+    o.remoteAt=R.updated;P.keep(o)}
+  (R.adjust||[]).forEach(a=>{if(+a.p)P.add(+a.p,'爸爸媽媽：'+(a.why||(a.p>0?'加分':'扣分')),'adj-'+a.id,'parent')});
+  try{localStorage.setItem('eng.remote',JSON.stringify(R.eng||[]));localStorage.setItem('math.remote',JSON.stringify(R.math||[]))}catch(e){}
+  if(ch)P.refresh();
+ }catch(e){}},1500);
 /* ---------- 手機即時推播（ntfy） ---------- */
 {const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0};
  const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}c.ev=Object.assign({},EV,c.ev||{});if(c.on===undefined)c.on=true;c.server=(c.server||'https://ntfy.sh').replace(/\/+$/,'');return c};
@@ -212,7 +223,7 @@ window.gyMode=setMode;
  window.gyPushCfg={get:cfg,set(c){try{localStorage.setItem(PK,JSON.stringify(c))}catch(e){}},hm};}
 /* ---------- Google 雲端硬碟同步 ---------- */
 {const FILE='作業監視器紀錄',FOLDER='作業監視器',MK='gy-sync';
- const KEYS=k=>/^(hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+ const KEYS=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
  const meta=()=>{try{return JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(e){return {}}},setMeta=m=>{try{localStorage.setItem(MK,JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
  let st={state:'off',msg:'還沒連線 Google 雲端硬碟',at:meta().last||0},mcp=null,dirty=false,busy=false,tok=null,gisReady=null;
  const listeners=new Set();function set(s,msg){st={state:s,msg,at:meta().last||0};listeners.forEach(f=>{try{f(st)}catch(e){}})}

@@ -406,6 +406,8 @@ const YRS=[113,114,115,116,117];
 const GLV=['1a','1b','2a','2b','3a','3b','4a','4b','5a','5b','6a','6b'];
 const GNM=g=>`${'一二三四五六'[+g[0]-1]}年級${g[1]==='a'?'上':'下'}學期`,GSH=g=>`${'一二三四五六'[+g[0]-1]}${g[1]==='a'?'上':'下'}`;
 const CAT=[{id:'k115-2a',ver:'康軒',yr:115,g:'2a',file:'data.json'},{id:'k115-3a',ver:'康軒',yr:115,g:'3a',file:'data-3a.json'}];
+/* 自動更新時新增的學期會寫在 grades.json */
+const gradesReady=fetch('grades.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(L=>{(L||[]).forEach(c=>{if(c&&c.id&&c.file&&!CAT.some(x=>x.id===c.id))CAT.push({id:c.id,ver:c.ver||'康軒',yr:+c.yr,g:c.g,file:c.file})});if(!YRS.includes(115))0;CAT.forEach(c=>{if(!YRS.includes(c.yr))YRS.push(c.yr)});YRS.sort()}).catch(()=>{});
 const GCACHE={};let GOK={'k115-2a':true};
 const curC=()=>CAT.find(c=>c.id===S.grade)||CAT[0];
 const gname=()=>{const c=curC();return c.ver+'國語'+GSH(c.g)};
@@ -639,9 +641,9 @@ function renderSettings(){show('settings','家長設定');
 window.__gy={std,compare,judgeFree,S,startDict,get Dc(){return Dc}};
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!D)return;const m=e.data||{};if(m.go==='lesson'&&D.lessons.some(l=>l.n===m.n)){S.lessons=[m.n];saveAll();renderHome();show('home')}});
 /* ---------- boot ---------- */
-(async()=>{if(S.grade==='2a')S.grade='k115-2a';if(S.grade==='3a'||S.grade==='k116-3a')S.grade='k115-3a';if(!CAT.some(c=>c.id===S.grade))S.grade='k115-2a';try{D=await loadGrade(S.grade)}catch(e){try{S.grade='k115-2a';D=await loadGrade('k115-2a')}catch(e2){D=null}}if(!D){document.querySelector('main').innerHTML='<p>資料載入失敗，請重新整理。</p>';return}
+(async()=>{await gradesReady;if(S.grade==='2a')S.grade='k115-2a';if(S.grade==='3a'||S.grade==='k116-3a')S.grade='k115-3a';if(!CAT.some(c=>c.id===S.grade))S.grade='k115-2a';try{D=await loadGrade(S.grade)}catch(e){try{S.grade='k115-2a';D=await loadGrade('k115-2a')}catch(e2){D=null}}if(!D){document.querySelector('main').innerHTML='<p>資料載入失敗，請重新整理。</p>';return}
   S.lessons=S.lessons.filter(n=>D.lessons.some(l=>l.n===n));if(!S.lessons.length)S.lessons=[D.lessons[0].n];renderHome();
-  fetch('data-3a.json',{method:'HEAD',cache:'no-cache'}).then(r=>{GOK['k115-3a']=r.ok?GOK['k115-3a']:false}).catch(()=>{GOK['k115-3a']=false}).finally(()=>{if(!$('#home').classList.contains('hidden'))renderHome()})})();
+  Promise.all(CAT.filter(c=>c.id!=='k115-2a').map(c=>fetch(c.file,{method:'HEAD',cache:'no-cache'}).then(r=>{if(!r.ok)GOK[c.id]=false}).catch(()=>{GOK[c.id]=false}))).finally(()=>{if(!$('#home').classList.contains('hidden'))renderHome()})})();
 }
 </script>
 <style>/* 大字、滿版 */

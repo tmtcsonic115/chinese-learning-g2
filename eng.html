@@ -112,8 +112,9 @@ const T={
 const ABC=[['apple','🍎'],['ball','⚽'],['cat','🐱'],['dog','🐶'],['egg','🥚'],['fish','🐟'],['goat','🐐'],['hat','👒'],['ink','🖋️'],['juice','🧃'],['kite','🪁'],['lion','🦁'],['monkey','🐵'],['nose','👃'],['octopus','🐙'],['pig','🐷'],['queen','👸'],['rabbit','🐰'],['sun','☀️'],['tiger','🐯'],['umbrella','☂️'],['van','🚐'],['watch','⌚'],['box','📦'],['yo-yo','🪀'],['zebra','🦓']];
 const S=Object.assign({topic:'animals'},store.get('set',{}));
 function mine(){return store.get('mine',[])}
-function topics(){const t=Object.entries(T).map(([k,v])=>[k,v[0]]);if(mine().length)t.unshift(['mine','我的單字']);return t}
-function words(){if(S.topic==='mine'&&mine().length)return mine();return (T[S.topic]||T.animals)[1]}
+function remote(){let r=[];try{r=JSON.parse(localStorage.getItem('eng.remote')||'[]')||[]}catch(e){}const g={};r.forEach(w=>{if(!w||!w[0])return;const t=w[3]||'學校單字';(g[t]=g[t]||[]).push([w[0],w[1]||'',w[2]||''])});return g}
+function topics(){const t=Object.entries(T).map(([k,v])=>[k,v[0]]);if(mine().length)t.unshift(['mine','我的單字']);Object.keys(remote()).reverse().forEach(k=>t.unshift(['r:'+k,'⭐ '+k]));return t}
+function words(){if(S.topic.startsWith('r:')){const g=remote()[S.topic.slice(2)];if(g&&g.length)return g}if(S.topic==='mine'&&mine().length)return mine();return (T[S.topic]||T.animals)[1]}
 let voice=null;function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/en-US/i.test(x.lang)&&/Google|Samantha|Female/i.test(x.name))||v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 function sayEn(t,slow){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(voice)u.voice=voice;u.rate=slow?.55:.85;speechSynthesis.speak(u)}catch(e){}}

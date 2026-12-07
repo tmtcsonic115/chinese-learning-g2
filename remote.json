@@ -1,0 +1,52 @@
+{
+ "rewards": [
+  {
+   "icon": "📺",
+   "name": "看卡通 30 分鐘",
+   "cost": 50
+  },
+  {
+   "icon": "🎮",
+   "name": "玩平板 20 分鐘",
+   "cost": 40
+  },
+  {
+   "icon": "🍝",
+   "name": "晚餐吃什麼我決定",
+   "cost": 80
+  },
+  {
+   "icon": "🛝",
+   "name": "週末去公園玩",
+   "cost": 120
+  },
+  {
+   "icon": "🎁",
+   "name": "小禮物一個",
+   "cost": 200
+  }
+ ],
+ "rules": {
+  "done": 10,
+  "ontime": 5,
+  "photo": 2,
+  "all": 10,
+  "streak": 2,
+  "water": 1,
+  "waterCap": 8,
+  "prac": 3,
+  "perfect": 3,
+  "pracCap": 30,
+  "over": -5,
+  "wc": -3,
+  "piano": 10,
+  "sport": 10,
+  "actMin": 30.0,
+  "actCap": 1
+ },
+ "adjust": [],
+ "eng": [],
+ "math": [],
+ "hash": "a1b070247427d529fa72aeefed3a9f74e41cef1e",
+ "updated": 1796642741211
+}

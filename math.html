@@ -57,6 +57,7 @@ table.tt th{font-size:22px;color:var(--red)}
 
   <section id="home">
     <div class="cards">
+      <button class="card hidden" data-go="teacher" id="tCard"><span class="ic">📋</span><div><b>老師的題目</b><span id="tSub">爸爸媽媽放進來的題目</span></div></button>
       <button class="card" data-go="mul"><span class="ic">×</span><div><b>九九乘法</b><span>選要練的乘法表，一題一題算</span></div></button>
       <button class="card" data-go="add"><span class="ic">＋</span><div><b>加法直式</b><span>二位數、三位數加法，可選要不要進位</span></div></button>
       <button class="card" data-go="sub"><span class="ic">－</span><div><b>減法直式</b><span>二位數、三位數減法，可選要不要退位</span></div></button>
@@ -112,11 +113,13 @@ function genAS(op){const D=S.digits,lo=D===2?10:100,hi=D===2?99:999;
     const ans=op==='+'?a+b:a-b;if(op==='-'&&ans<0)continue;
     return {vert:[a,b],op,ans,show:`${a} ${op==='+'?'+':'−'} ${b} = ${ans}`}}
   return {vert:[25,13],op,ans:op==='+'?38:12,show:''}}
+function TQ(){let r=[];try{r=JSON.parse(localStorage.getItem('math.remote')||'[]')||[]}catch(e){}return r.filter(x=>x&&x.q&&x.a!==''&&!isNaN(+x.a))}
+function genTeacher(){const L=TQ().filter(x=>!S.unit||S.unit==='all'||String(x.u||'其他')===String(S.unit));const x=L[rnd(0,L.length-1)]||{q:'1 + 1 = ?',a:2};return {text:String(x.q).replace(/[=＝]\s*[?？]?\s*$/,'')+' =',ans:+x.a,show:`${x.q.replace(/[?？]/,'')} ${x.a}`.replace(/= *=/,'=')}}
 function genClock(){const h=rnd(1,12),m=S.clock==='hour'?0:S.clock==='half'?[0,30][rnd(0,1)]:S.clock==='five'?rnd(0,11)*5:rnd(0,59);return {clock:[h,m],ans:h*100+m,show:`${h} 點 ${m?m+' 分':'整'}`}}
 let Q=null,inp='';
-function startPlay(kind){const n=S.count;const gen=kind==='mul'?genMul:kind==='add'?()=>genAS('+'):kind==='sub'?()=>genAS('-'):genClock;
+function startPlay(kind){const n=S.count;const gen=kind==='teacher'?genTeacher:kind==='mul'?genMul:kind==='add'?()=>genAS('+'):kind==='sub'?()=>genAS('-'):genClock;
   const qs=[];const seen=new Set();for(let i=0;qs.length<n&&i<500;i++){const q=gen();const k=q.show;if(seen.has(k)&&i<300)continue;seen.add(k);qs.push(q)}
-  Q={kind,qs,i:0,ok:0,wrong:[],t0:Date.now(),tries:0};show('play',{mul:'九九乘法',add:'加法直式',sub:'減法直式',clock:'認識時鐘'}[kind]);renderQ()}
+  Q={kind,qs,i:0,ok:0,wrong:[],t0:Date.now(),tries:0};show('play',{teacher:'老師的題目',mul:'九九乘法',add:'加法直式',sub:'減法直式',clock:'認識時鐘'}[kind]);renderQ()}
 function clockSVG(h,m){const ang=(m/60)*360,hang=((h%12)+m/60)*30;let t='';for(let i=1;i<=12;i++){const a=(i*30-90)*Math.PI/180;t+=`<text x="${150+112*Math.cos(a)}" y="${150+112*Math.sin(a)+10}" text-anchor="middle" font-size="28" font-weight="700" fill="#3b2418">${i}</text>`}
   let ticks='';for(let i=0;i<60;i++){const a=(i*6-90)*Math.PI/180,r1=i%5?136:130;ticks+=`<line x1="${150+r1*Math.cos(a)}" y1="${150+r1*Math.sin(a)}" x2="${150+142*Math.cos(a)}" y2="${150+142*Math.sin(a)}" stroke="#86624c" stroke-width="${i%5?1.5:4}"/>`}
   return `<svg class="clock" viewBox="0 0 300 300"><circle cx="150" cy="150" r="146" fill="#fff" stroke="#e04e2b" stroke-width="6"/>${ticks}${t}
@@ -149,8 +152,9 @@ function finish(){const sec=Math.round((Date.now()-Q.t0)/1000),n=Q.qs.length,sc=
 document.addEventListener('keydown',e=>{if(!Q||$('#play').classList.contains('hidden'))return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')});
 /* ---------- setup ---------- */
 let kind='mul';
-function setup(k){kind=k;const T={mul:'九九乘法',add:'加法直式',sub:'減法直式',clock:'認識時鐘'};show('setup',T[k]);const B=$('#setBody');
-  if(k==='mul'){B.innerHTML='<p style="margin:0">要練哪幾個乘法表？（可多選）</p><div class="chips" id="tabs"></div>';chips($('#tabs'),[2,3,4,5,6,7,8,9].map(n=>[n,n+' 的乘法']),'tables',true)}
+function setup(k){kind=k;const T={teacher:'老師的題目',mul:'九九乘法',add:'加法直式',sub:'減法直式',clock:'認識時鐘'};show('setup',T[k]);const B=$('#setBody');
+  if(k==='teacher'){const us=[...new Set(TQ().map(x=>x.u||'其他'))];if(!S.unit)S.unit='all';B.innerHTML='<p style="margin:0">哪個單元？</p><div class="chips" id="un"></div>';chips($('#un'),[['all','全部'],...us.map(u=>[u,u])],'unit')}
+  else if(k==='mul'){B.innerHTML='<p style="margin:0">要練哪幾個乘法表？（可多選）</p><div class="chips" id="tabs"></div>';chips($('#tabs'),[2,3,4,5,6,7,8,9].map(n=>[n,n+' 的乘法']),'tables',true)}
   else if(k==='clock'){B.innerHTML='<p style="margin:0">時鐘難度</p><div class="chips" id="ck"></div>';chips($('#ck'),[['hour','整點'],['half','整點和半點'],['five','5 分鐘一格'],['any','任何時間']],'clock')}
   else{B.innerHTML=`<p style="margin:0">幾位數</p><div class="chips" id="dg"></div><p style="margin:0">${k==='add'?'進位':'退位'}</p><div class="chips" id="cy"></div>`;
     chips($('#dg'),[[2,'二位數'],[3,'三位數']],'digits');chips($('#cy'),[['no',k==='add'?'不進位':'不退位'],['yes',k==='add'?'要進位':'要退位'],['mix','都有']],'carry')}
@@ -161,6 +165,7 @@ function table(){show('table','九九乘法表');let h='<tr><th></th>'+[1,2,3,4,
   $('#tt').innerHTML=h;$$('#tt button').forEach(x=>x.onclick=()=>{const a=+x.dataset.a,b=+x.dataset.b;say(`${CN[a]}${CN[b]}${a*b<10?'得':''}${spell(a*b)}`)})}
 function rec(){show('rec','練習紀錄');const H=store.get('hist',[]);
   $('#recBody').innerHTML=H.length?`<table class="hist"><tr><th>時間</th><th>項目</th><th>成績</th><th>用時</th><th>錯題</th></tr>${H.map(h=>`<tr><td>${h.d}</td><td>${h.k}</td><td>${h.ok}/${h.n}</td><td>${Math.floor(h.sec/60)}:${String(h.sec%60).padStart(2,'0')}</td><td>${(h.w||[]).join('、')}</td></tr>`).join('')}</table>`:'<p>還沒有紀錄，先去練習吧！</p>'}
+{const n=TQ().length;if(n){$('#tCard').classList.remove('hidden');$('#tSub').textContent=`爸爸媽媽放進來的 ${n} 題`}}
 $$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='table')table();else if(g==='rec')rec();else setup(g)});
 </script>
 <style>/* 大字 */

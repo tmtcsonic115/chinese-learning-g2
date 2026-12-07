@@ -304,7 +304,9 @@ function renderQ(){
 }
 
 const main=document.getElementById('body');
-const TABS=[...DATA,{id:'poly',name:'破音字',sub:'挑戰'}];
+const TABS=[...DATA,{id:'poly',name:'破音字',sub:'挑戰'}]
+/* 自動更新時新增的ㄋ本練習會寫在 hw-extra.json */
+fetch('hw-extra.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():[]).then(L=>{let n=0;(L||[]).forEach(d=>{if(d&&d.id&&d.secs&&!DATA.some(x=>x.id===d.id)){DATA.push(d);TABS.splice(TABS.length-1,0,d);n++}});if(n){try{const t=localStorage.getItem('hw-tab');if(t&&DATA.some(x=>x.id===t))cur=t}catch(e){}render()}}).catch(()=>{});;
 function render(){
   document.getElementById('ttl').innerHTML=R('國語作業練習本');
   const LN=id=>{const m=/^l(\d+)/.exec(id);return m?+m[1]:'poly'};const curL=LN(cur);
