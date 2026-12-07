@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>家長後台</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light;--bg:#fbf3ea;--paper:#fff;--ink:#2f1d12;--soft:#86624c;--line:#efdcc8;--accent:#e04e2b;--gold:#c2410c;--ok:#2f7d32;--bad:#c62f2f;--warn:#b45309;--chip:#fff4e6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:rgba(251,243,234,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px calc(10px) ;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0;margin-right:auto}
+.st{font-size:13px;color:var(--soft)}.st.ok{color:var(--ok)}.st.err{color:var(--bad)}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 1px 0 rgba(0,0,0,.02)}
+.card.wide{grid-column:1/-1}
+h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}h2 small{font-weight:400;color:var(--soft);font-size:13px;margin-left:auto}
+h3{font-size:15px;margin:14px 0 6px}
+.btn{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px;white-space:nowrap}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.good{background:#e8f5e9;border-color:#b9dfbc;color:var(--ok);font-weight:600}
+.btn.badb{background:#fdecec;border-color:#f3c3c3;color:var(--bad);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fff;width:100%}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.row>input{flex:1 1 10em}
+.note{color:var(--soft);font-size:13px}
+.big{font-size:44px;font-weight:700;line-height:1.1;color:var(--gold);font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stats div{background:var(--chip);border-radius:12px;padding:8px 10px}.stats small{display:block;color:var(--soft);font-size:12px}.stats b{font-size:20px;font-variant-numeric:tabular-nums}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.list li:last-child{border-bottom:0}
+.list time{color:var(--soft);font-size:13px;flex:none;width:3.6em;font-variant-numeric:tabular-nums}
+.list .amt{margin-left:auto;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ok)}
+.list .neg .amt,.list li.neg .amt{color:var(--bad)}.list li.rd .amt{color:var(--gold)}
+.list li.pend{opacity:.65}.pendtag{font-size:12px;background:#fff1c2;color:#8a5a00;border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.tag{font-size:12px;border-radius:999px;padding:2px 9px;white-space:nowrap;flex:none}
+.t-done{background:#e8f5e9;color:var(--ok)}.t-doing{background:#fff1c2;color:#8a5a00}.t-todo{background:#f1ebe5;color:var(--soft)}.t-over{background:#fdecec;color:var(--bad)}
+.sj{font-size:12px;color:#fff;border-radius:6px;padding:1px 7px;flex:none}
+.now{background:linear-gradient(180deg,#fff7e0,#fff);border:1px solid #f3d27a;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.now b{font-size:18px}.now .clk{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
+.now.over{background:#fdecec;border-color:#f3c3c3}.now.over .clk{color:var(--bad)}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mini div{background:var(--chip);border-radius:12px;padding:8px;text-align:center}.mini span{font-size:22px;display:block}.mini b{font-size:18px}.mini small{display:block;font-size:12px;color:var(--soft)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days div{background:var(--chip);border-radius:10px;text-align:center;padding:6px 2px;font-size:12px;color:var(--soft)}
+.days b{display:block;font-size:15px;color:var(--ink)}.days .all{background:#e8f5e9}.days .none{background:#f6f1ec}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.quick .btn{min-height:46px;font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:4px 3px;border-bottom:1px dashed var(--line)}td input{min-height:36px}
+details summary{cursor:pointer;font-weight:600;font-size:15px;padding:4px 0}
+.login{max-width:520px;margin:40px auto;padding:0 16px}
+.login .card{padding:20px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:20;max-width:calc(100% - 32px)}
+.empty{color:var(--soft);font-size:14px;padding:6px 0}
+.scroll{max-height:360px;overflow:auto}
+code{background:var(--chip);padding:1px 5px;border-radius:6px;font-size:13px;word-break:break-all}
+</style>
+</head>
+<body>
+
+<!-- 登入畫面 -->
+<div class="login hidden" id="loginView">
+  <div class="card">
+    <h2>👨‍👩‍👧 作業監視器・家長後台</h2>
+    <p>用和平板<b>同一個 Google 帳號</b>登入，就能看到小孩今天的作業、點數，並從這裡加扣分、改獎勵、傳訊息到平板。</p>
+    <label class="note" for="cid">Google OAuth Client ID（和平板「加分項目 → 家長專區」裡填的一樣）</label>
+    <div class="row"><input id="cid" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></div>
+    <div class="row"><button class="btn main" id="loginBtn">登入 Google</button><span class="note" id="loginMsg"></span></div>
+    <p class="note">這個網址要先加進 Google Cloud 那個 Client ID 的「已授權的 JavaScript 來源」：<code id="originTxt"></code></p>
+  </div>
+</div>
+
+<!-- 後台 -->
+<div id="appView" class="hidden">
+<header>
+  <h1>👨‍👩‍👧 家長後台</h1>
+  <span class="st" id="st">…</span>
+  <button class="btn" id="refresh">重新整理</button>
+  <button class="btn" id="relogin">登出</button>
+</header>
+<main>
+  <section class="card">
+    <h2>📝 今天作業 <small id="hwSum"></small></h2>
+    <div id="nowBox"></div>
+    <ul class="list" id="hwList"></ul>
+  </section>
+
+  <section class="card">
+    <h2>⭐ 點數 <small id="ptsAt"></small></h2>
+    <div class="big" id="ptTot">—</div>
+    <div class="stats"><div><small>今天</small><b id="ptToday">0</b></div><div><small>這 7 天</small><b id="ptWeek">0</b></div><div><small>已兌換</small><b id="ptUsed">0</b></div></div>
+    <h3>加分／扣分</h3>
+    <div class="row"><input id="adjWhy" placeholder="原因（例如：主動幫忙洗碗）" maxlength="40"></div>
+    <div class="quick">
+      <button class="btn good" data-p="5">+5</button><button class="btn good" data-p="10">+10</button>
+      <button class="btn badb" data-p="-5">−5</button><button class="btn badb" data-p="-10">−10</button>
+    </div>
+    <div class="row"><input id="adjP" type="number" inputmode="numeric" placeholder="其他點數（扣分打負數）" style="flex:1 1 8em"><button class="btn main" id="adjGo">送出</button></div>
+    <p class="note">送出後，平板下次連線（約 1 分鐘內）就會加上去，並跳出提示給小孩看。</p>
+  </section>
+
+  <section class="card">
+    <h2>🌿 今天生活紀錄</h2>
+    <div class="mini">
+      <div><span>💧</span><b id="mWater">0</b><small>喝水</small></div>
+      <div><span>🚽</span><b id="mWc">0</b><small>上廁所</small></div>
+      <div><span>🎹</span><b id="mPiano">—</b><small>鋼琴</small></div>
+      <div><span>🏃</span><b id="mSport">—</b><small>運動</small></div>
+    </div>
+    <h3>平板使用 <small class="note" id="useSum"></small></h3>
+    <ul class="list" id="useList"></ul>
+    <h3>上廁所、活動明細</h3>
+    <ul class="list" id="lifeList"></ul>
+  </section>
+
+  <section class="card">
+    <h2>💬 傳訊息到平板</h2>
+    <div class="row"><textarea id="msgTxt" maxlength="120" placeholder="例如：寫完數學就可以休息 10 分鐘喔！"></textarea></div>
+    <div class="row"><button class="btn main" id="msgGo">送出訊息</button><span class="note">平板會跳出視窗並唸出來（6 小時內有效）。</span></div>
+    <h3>送出紀錄</h3>
+    <ul class="list scroll" id="cmdList"></ul>
+  </section>
+
+  <section class="card">
+    <h2>📒 點數紀錄</h2>
+    <ul class="list scroll" id="logList"></ul>
+  </section>
+
+  <section class="card">
+    <h2>📅 最近 14 天作業</h2>
+    <div class="days" id="days"></div>
+    <ul class="list" id="histList" style="margin-top:8px"></ul>
+  </section>
+
+  <section class="card wide">
+    <h2>⚙️ 規則與獎勵</h2>
+    <p class="note">在這裡改完按「儲存」，平板下次連線就會換成新的設定（以最新一次修改為準，包括家長設定試算表）。</p>
+    <details><summary>得分規則</summary><table id="ruleT"></table><div class="row"><button class="btn main" id="ruleSave">儲存規則</button></div></details>
+    <details><summary>獎勵兌換清單</summary><table id="rwT"></table><div class="row"><button class="btn" id="rwAdd">＋ 新增獎勵</button><button class="btn main" id="rwSave">儲存獎勵</button></div></details>
+  </section>
+</main>
+</div>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const mins=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+' 分':Math.floor(m/60)+' 時 '+(m%60)+' 分'};
+const clk=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600);return (h?h+':':'')+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const ago=t=>{const s=Math.round((Date.now()-t)/1000);if(s<60)return '剛剛';if(s<3600)return Math.floor(s/60)+' 分鐘前';if(s<86400)return Math.floor(s/3600)+' 小時前';return Math.floor(s/86400)+' 天前'};
+const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
+const RNAME=[['done','完成一項作業'],['ontime','在時間內完成'],['photo','拍完成照片'],['all','今天作業全部完成'],['streak','連續全部完成（每天 × 天數）'],['water','喝水一次'],['waterCap','喝水每天最多算幾次'],['prac','練習一回合（答對六成以上）'],['perfect','練習全對再加'],['pracCap','練習每天最多得幾點'],['over','作業超時（扣分打負數）'],['wc','上廁所超過 15 分鐘'],['piano','練鋼琴（計時完成）'],['sport','運動（計時完成）'],['actMin','鋼琴、運動要做幾分鐘'],['actCap','鋼琴、運動每天各算幾次']];
+const DEF={piano:10,sport:10,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
+const FILE='作業監視器紀錄.json',CMD='作業監視器家長指令.json';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let tt;function toast(t){const el=$('#toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>el.classList.add('hidden'),3500)}
+
+/* ---------- Google 登入（和平板同一個 Client ID，權限只到這個 App 建立的檔案） ---------- */
+let tok=null,gis=null;
+const cid=()=>(ls.get('gy-gcid','')||'').trim();
+function loadGis(){if(gis)return gis;gis=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>{gis=null;no(new Error('載入 Google 登入失敗'))};document.head.appendChild(s)});return gis}
+async function login(){await loadGis();return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:cid(),scope:'https://www.googleapis.com/auth/drive.file',prompt:ls.get('gy-adm-ok',0)?'':'consent',
+  callback:r=>{if(r.error)return no(new Error(r.error));tok={t:r.access_token,exp:Date.now()+(r.expires_in||3500)*1000};ls.set('gy-adm-ok',1);ok()},error_callback:e=>no(new Error(e&&e.type||'login'))});c.requestAccessToken()})}
+const live=()=>tok&&tok.exp>Date.now()+30000;
+async function api(path,opt={}){if(!live())throw {code:'need_login'};const r=await fetch('https://www.googleapis.com/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+tok.t}});
+  if(r.status===401){tok=null;throw {code:'need_login'}}if(!r.ok)throw new Error('Drive '+r.status);return r}
+async function find(name){const q=encodeURIComponent(`name='${name}' and trashed=false`);const r=await (await api(`drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)`)).json();return (r.files||[])[0]||null}
+async function readJSON(id){return (await api(`drive/v3/files/${id}?alt=media`)).json()}
+async function writeJSON(id,name,obj){const body=JSON.stringify(obj);
+  if(id){await api(`upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return id}
+  const bd='gy'+Date.now(),mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
+  const r=await (await api('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})).json();return r.id}
+
+/* ---------- 資料 ---------- */
+let K={},savedAt=0,CMDS={app:'作業監視器',kind:'cmds',v:1,cmds:[]},cmdId=null,loading=false;
+const pj=(s,d)=>{try{return s==null?d:(JSON.parse(s)??d)}catch(e){return d}};
+function setSt(t,c=''){const el=$('#st');el.textContent=t;el.className='st '+c}
+async function refresh(quiet){if(loading)return;if(!live()){setSt('登入已過期，請按「重新整理」重新登入','err');return}loading=true;if(!quiet)setSt('讀取中…');
+  try{const [f,c]=await Promise.all([find(FILE),find(CMD)]);
+    if(f){const j=await readJSON(f.id);if(j&&j.data){K={};for(const [k,v] of Object.entries(j.data))K[k]=pj(v,v);savedAt=j.savedAt||Date.parse(f.modifiedTime)||0}}
+    if(c){cmdId=c.id;const j=await readJSON(c.id);if(j&&Array.isArray(j.cmds))CMDS=j}else cmdId=null;
+    if(!f){setSt('雲端硬碟裡還沒有平板的紀錄：請先在平板按上排的「登入」同步一次','err')}
+    else setSt(`平板最後同步：${ago(savedAt)}（${hm(savedAt)}）`,Date.now()-savedAt<15*60000?'ok':'');
+    render()}
+  catch(e){if(e&&e.code==='need_login')setSt('登入已過期，請按「重新整理」重新登入','err');else setSt('讀取失敗：'+(e&&e.message||e),'err')}
+  loading=false}
+async function send(cmd){if(!live()){try{await login()}catch(e){toast('Google 登入沒有完成');return false}}
+  cmd.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);cmd.at=Date.now();
+  try{const c=await find(CMD);if(c){cmdId=c.id;const j=await readJSON(c.id);if(j&&Array.isArray(j.cmds))CMDS=j}
+    CMDS.cmds.push(cmd);CMDS.cmds=CMDS.cmds.slice(-300);CMDS.savedAt=Date.now();cmdId=await writeJSON(cmdId,CMD,CMDS);render();return true}
+  catch(e){CMDS.cmds=CMDS.cmds.filter(x=>x.id!==cmd.id);toast('送出失敗：'+(e&&e.message||e.code||e));return false}}
+const acked=id=>{const a=K['gy-adm'];return !!(a&&Array.isArray(a.ids)&&a.ids.includes(id))};
+
+/* ---------- 畫面 ---------- */
+function render(){const today=ymd(new Date());
+  /* 作業 */
+  const day=K['hw-day']&&K['hw-day'].date===today?K['hw-day']:{items:[]};const it=day.items||[];
+  const lim=Math.max(5,+((K['hw-cfg']||{}).limit||30))*60000;
+  const dn=it.filter(x=>x.status==='done').length,tot=it.filter(x=>x.status==='done').reduce((a,x)=>a+(x.ms||0),0);
+  $('#hwSum').textContent=it.length?`完成 ${dn}/${it.length}・共 ${mins(tot)}`:'';
+  const cur=it.find(x=>x.status==='doing');
+  $('#nowBox').innerHTML=cur?`<div class="now ${Date.now()-cur.start>lim?'over':''}" data-start="${cur.start}" data-lim="${lim}"><div class="note">正在寫（${hm(cur.start)} 開始，限時 ${Math.round(lim/60000)} 分）</div><b>${esc(cur.name)}</b><div class="clk" id="nowClk">${clk(Date.now()-cur.start)}</div><div class="note">以平板最後同步的狀態計算</div></div>`
+    :(it.length&&dn===it.length?'<div class="now"><b>🎉 今天的作業全部寫完了</b></div>':'');
+  $('#hwList').innerHTML=it.length?it.map(x=>{const over=x.status==='done'&&x.ms>lim||x.overN;
+    const tag=x.status==='done'?`<span class="tag ${over?'t-over':'t-done'}">${over?'超時 ':''}${mins(x.ms||0)}</span>`:x.status==='doing'?'<span class="tag t-doing">寫作業中</span>':'<span class="tag t-todo">還沒寫</span>';
+    return `<li><span class="sj" style="background:${SUBJ[x.subject]||SUBJ.其他}">${esc(x.subject||'其他')}</span><span>${esc(x.name)}${x.status!=='todo'?`<br><span class="note">${hm(x.start)}${x.status==='done'?'–'+hm(x.end):' 開始'}${x.proof?'・有照片':''}</span>`:''}</span><span style="margin-left:auto">${tag}</span></li>`}).join('')
+    :'<li class="empty">今天平板上還沒有作業。</li>';
+  /* 點數 */
+  const P=K['hw-pts']||{},log=P.log||[];const sum=log.reduce((a,r)=>a+(+r.p||0),0);
+  const net=k=>log.filter(r=>r.d===k&&r.kind!=='redeem').reduce((a,r)=>a+r.p,0);
+  let wk=0;for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);wk+=net(ymd(d))}
+  const pend=CMDS.cmds.filter(c=>c.t==='adj'&&!acked(c.id)&&!log.some(r=>r.key==='adm-'+c.id));
+  const pendSum=pend.reduce((a,c)=>a+(+c.p||0),0);
+  $('#ptTot').textContent=sum+(pendSum?` → ${sum+pendSum}`:'');$('#ptToday').textContent=net(today);$('#ptWeek').textContent=wk;
+  $('#ptUsed').textContent=-log.filter(r=>r.kind==='redeem').reduce((a,r)=>a+r.p,0);
+  $('#ptsAt').textContent=pend.length?`${pend.length} 筆等平板套用`:'';
+  const rows=[...pend.map(c=>({pend:1,at:c.at,d:ymd(new Date(c.at)),p:+c.p,why:'爸爸媽媽：'+(c.why||'')})),...log.slice(-80).reverse()];
+  $('#logList').innerHTML=rows.length?rows.map(r=>`<li class="${r.pend?'pend':''} ${r.kind==='redeem'?'rd':r.p<0?'neg':''}"><time>${r.d===today?hm(r.at):String(r.d||'').slice(5).replace('-','/')}</time><span>${esc(r.why)}${r.pend?'<span class="pendtag">等平板套用</span>':''}</span><span class="amt">${r.p>0?'+':''}${r.p}</span></li>`).join(''):'<li class="empty">還沒有點數紀錄。</li>';
+  /* 生活 */
+  const br=(K['hw-break']||{})[today]||[];const wcs=br.filter(r=>r.t==='wc');
+  $('#mWater').textContent=br.filter(r=>r.t==='water').length;$('#mWc').textContent=wcs.length;
+  const act=(K['hw-act']||{})[today]||[];
+  const an=k=>{const a=act.filter(r=>r.k===k);return a.length?a.filter(r=>r.ok).length?a.filter(r=>r.ok).reduce((s,r)=>s+r.min,0)+'分':'未完成':'—'};
+  $('#mPiano').textContent=an('piano');$('#mSport').textContent=an('sport');
+  const life=[...wcs.map(r=>({s:r.s,t:`🚽 上廁所 ${r.e?mins(r.e-r.s):''}`,bad:r.e&&r.e-r.s>15*60000})),...act.map(r=>({s:r.s,t:`${r.k==='piano'?'🎹 練鋼琴':'🏃 運動'} ${r.min} 分${r.ok?'':'（沒做完）'}`,bad:!r.ok}))].sort((a,b)=>b.s-a.s);
+  $('#lifeList').innerHTML=life.length?life.map(r=>`<li class="${r.bad?'neg':''}"><time>${hm(r.s)}</time><span>${esc(r.t)}</span>${r.bad?'<span class="tag t-over" style="margin-left:auto">注意</span>':''}</li>`).join(''):'<li class="empty">今天還沒有紀錄。</li>';
+  const us=((K['hw-usage']||{})[today]||{}).sessions||[];const useAct=us.reduce((a,s)=>a+(s.act||0),0);
+  $('#useSum').textContent=us.length?`・實際操作 ${mins(useAct)}`:'';
+  $('#useList').innerHTML=us.length?us.slice().reverse().map(s=>`<li><time>${hm(s.s)}</time><span>到 ${hm(s.e)}</span><span class="amt" style="color:var(--ink);font-weight:400">${mins(s.e-s.s)}${s.idle>60000?`<span class="note">（閒置 ${mins(s.idle)}）</span>`:''}</span></li>`).join(''):'<li class="empty">今天還沒有打開。</li>';
+  /* 14 天 */
+  const H=K['hw-hist']||{};let dh='',hl='';
+  for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=ymd(d),h=H[k];
+    dh+=`<div class="${h?(h.all?'all':''):'none'}">${d.getMonth()+1}/${d.getDate()}<b>${h?h.d+'/'+h.n:'—'}</b></div>`;
+    if(h&&i>0)hl=`<li><time>${k.slice(5).replace('-','/')}</time><span>完成 ${h.d}/${h.n}${h.ms?'・'+mins(h.ms):''}<br><span class="note">${(h.items||[]).map(([n,ms])=>esc(n)+' '+mins(ms)).join('、')}</span></span>${h.all?'<span class="tag t-done" style="margin-left:auto">全部完成</span>':''}</li>`+hl}
+  $('#days').innerHTML=dh;
+  $('#histList').innerHTML=hl?hl.split('</li>').filter(Boolean).slice(0,7).map(x=>x+'</li>').join(''):'<li class="empty">還沒有前幾天的紀錄。</li>';
+  /* 送出紀錄 */
+  const CN={adj:'加扣分',msg:'訊息',rules:'改規則',rewards:'改獎勵'};
+  $('#cmdList').innerHTML=CMDS.cmds.length?CMDS.cmds.slice(-30).reverse().map(c=>`<li><time>${new Date(c.at).toDateString()===new Date().toDateString()?hm(c.at):(new Date(c.at).getMonth()+1)+'/'+new Date(c.at).getDate()}</time><span>${CN[c.t]||c.t}${c.t==='adj'?` ${c.p>0?'+':''}${c.p}　${esc(c.why||'')}`:c.t==='msg'?'：'+esc(c.text):''}</span><span class="tag ${acked(c.id)?'t-done':'t-doing'}" style="margin-left:auto">${acked(c.id)?'平板已收到':'等平板連線'}</span></li>`).join(''):'<li class="empty">還沒有送出過。</li>';
+  if(!editing)drawRules()}
+setInterval(()=>{const b=$('#nowBox .now[data-start]');if(!b)return;const s=+b.dataset.start,l=+b.dataset.lim;$('#nowClk').textContent=clk(Date.now()-s);b.classList.toggle('over',Date.now()-s>l)},1000);
+
+/* ---------- 規則、獎勵 ---------- */
+let RW=[],editing=false;
+function drawRules(){const P=K['hw-pts']||{},R=Object.assign({},DEF,P.rules||{});
+  $('#ruleT').innerHTML=RNAME.map(([k,n])=>`<tr><td>${n}</td><td style="width:6.5em"><input type="number" data-k="${k}" value="${esc(R[k])}"></td></tr>`).join('');
+  RW=(P.rewards||[]).map(r=>({...r}));drawRW()}
+function drawRW(){$('#rwT').innerHTML='<tr><td style="width:4.2em" class="note">圖示</td><td class="note">獎勵</td><td style="width:5.5em" class="note">點數</td><td style="width:3.4em"></td></tr>'+RW.map((r,i)=>`<tr><td><input data-i="${i}" data-f="icon" value="${esc(r.icon||'')}"></td><td><input data-i="${i}" data-f="name" value="${esc(r.name)}"></td><td><input type="number" data-i="${i}" data-f="cost" value="${esc(r.cost)}"></td><td><button class="btn" data-del="${i}" style="padding:0 8px">刪</button></td></tr>`).join('');
+  $$('#rwT input').forEach(x=>x.oninput=()=>{editing=true;const r=RW[+x.dataset.i];r[x.dataset.f]=x.dataset.f==='cost'?+x.value:x.value});
+  $$('#rwT [data-del]').forEach(b=>b.onclick=()=>{editing=true;RW.splice(+b.dataset.del,1);drawRW()})}
+$('#ruleT').addEventListener('input',()=>editing=true);
+$('#rwAdd').onclick=()=>{editing=true;RW.push({icon:'🎁',name:'新的獎勵',cost:50});drawRW()};
+$('#ruleSave').onclick=async()=>{const rules={};$$('#ruleT input').forEach(x=>{const v=+x.value;if(x.value!==''&&!isNaN(v))rules[x.dataset.k]=v});
+  if(await send({t:'rules',rules})){editing=false;toast('規則已送出，平板連線後就會更新')}};
+$('#rwSave').onclick=async()=>{const rewards=RW.filter(r=>r.name&&+r.cost>0).map(r=>({icon:r.icon||'🎁',name:String(r.name).trim(),cost:Math.round(+r.cost)}));
+  if(!rewards.length){toast('至少要有一個獎勵');return}if(await send({t:'rewards',rewards})){editing=false;toast('獎勵已送出，平板連線後就會更新')}};
+
+/* ---------- 加扣分、訊息 ---------- */
+async function adj(p){p=Math.round(+p||0);if(!p)return;const why=$('#adjWhy').value.trim()||(p>0?'表現很好':'扣分');
+  if(!confirm(`${p>0?'加':'扣'} ${Math.abs(p)} 點：${why}？`))return;
+  if(await send({t:'adj',p,why})){$('#adjWhy').value='';$('#adjP').value='';toast(`已送出 ${p>0?'+':''}${p} 點`)}}
+$$('.quick [data-p]').forEach(b=>b.onclick=()=>adj(b.dataset.p));
+$('#adjGo').onclick=()=>adj($('#adjP').value);
+$('#msgGo').onclick=async()=>{const text=$('#msgTxt').value.trim();if(!text)return;if(await send({t:'msg',text})){$('#msgTxt').value='';toast('訊息已送出')}};
+
+/* ---------- 開始 ---------- */
+function showApp(){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden')}
+function showLogin(m){$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');$('#cid').value=cid();$('#loginMsg').textContent=m||''}
+$('#originTxt').textContent=location.origin;
+$('#loginBtn').onclick=async()=>{const v=$('#cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('#loginMsg').textContent='Client ID 格式不對';return}
+  ls.set('gy-gcid',v);$('#loginMsg').textContent='登入中…';try{await login();showApp();refresh()}catch(e){$('#loginMsg').textContent='登入沒有完成：'+(e.message||e)}};
+$('#refresh').onclick=async()=>{if(!live()){try{await login()}catch(e){setSt('Google 登入沒有完成','err');return}}refresh()};
+$('#relogin').onclick=()=>{tok=null;ls.set('gy-adm-ok',0);showLogin('已登出')};
+setInterval(()=>{if(live()&&document.visibilityState==='visible')refresh(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&live())refresh(true)});
+if(cid()&&ls.get('gy-adm-ok',0)){showApp();setSt('按「重新整理」登入 Google 並讀取資料');loadGis().catch(()=>{})}else showLogin();
+window.__adm={render,set:(k,c)=>{K=k;CMDS=c||CMDS;savedAt=Date.now();render()}};
+</script>
+</body>
+</html>

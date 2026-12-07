@@ -225,7 +225,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
  window.gyPushCfg={get:cfg,set(c){try{localStorage.setItem(PK,JSON.stringify(c))}catch(e){}},hm};}
 /* ---------- Google 雲端硬碟同步 ---------- */
 {const FILE='作業監視器紀錄',FOLDER='作業監視器',MK='gy-sync',DEFAULT_CID='';
- const KEYS=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+ const KEYS=k=>/^(gy-push|gy-adm$|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
  const meta=()=>{try{return JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(e){return {}}},setMeta=m=>{try{localStorage.setItem(MK,JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
  let st={state:'off',msg:'還沒連線 Google 雲端硬碟',at:meta().last||0},mcp=null,dirty=false,busy=false,tok=null,gisReady=null;
  const listeners=new Set();function set(s,msg){st={state:s,msg,at:meta().last||0};listeners.forEach(f=>{try{f(st)}catch(e){}})}
@@ -294,9 +294,37 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
  function check(){try{const h=hash(bundle().data);if(h!==meta().hash)dirty=true}catch(e){}}
  if(G.cid()&&!(window.claude&&claude.use))G.load().catch(()=>{});
  async function start(){try{const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
-     await pull();check();await push(dirty);if(st.state==='busy')set('ok',`已連線 Google 雲端硬碟（${be.name}）`)}
+     await pull();check();await push(dirty);pollCmds();if(st.state==='busy')set('ok',`已連線 Google 雲端硬碟（${be.name}）`)}
    catch(e){if(e&&e.code==='need_tap')return;set('err','連線失敗：'+(e&&(e.code||e.message)||''))}}
  let soonT=null;
+ /* ---- 家長後台（admin.html）送來的指令：加扣分、訊息、規則、獎勵 ---- */
+ const CMD='作業監視器家長指令',AK='gy-adm';let cmdSeen=null,cmdLast=0;
+ C.cmds=async()=>{const r=await call('search_files',{query:`title contains '${CMD}' and trashed = false`,excludeContentSnippets:true,pageSize:5,orderBy:'modifiedTime desc'});
+   const f=r&&r.files&&r.files[0];if(!f)return null;if(f.modifiedTime&&f.modifiedTime===cmdSeen)return 'same';let j=null;
+   try{j=parseJSON(await call('read_file_content',{fileId:f.id}))}catch(e){}if(!j)try{j=parseJSON(await call('download_file_content',{fileId:f.id}))}catch(e){}
+   return j?{j,mt:f.modifiedTime}:null};
+ G.cmds=async()=>{const q=encodeURIComponent(`name='${CMD}.json' and trashed=false`);const r=await (await G.api(`drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)`)).json();
+   const f=r.files&&r.files[0];if(!f)return null;if(f.modifiedTime===cmdSeen)return 'same';const j=await (await G.api(`drive/v3/files/${f.id}?alt=media`)).json();
+   return j&&j.app==='作業監視器'?{j,mt:f.modifiedTime}:null};
+ function applyCmds(j){const L=(j&&Array.isArray(j.cmds))?j.cmds:[];const P=window.gyPts;if(!L.length||!P)return 0;
+   let s={};try{s=JSON.parse(localStorage.getItem(AK)||'{}')||{}}catch(e){}const done=new Set(s.ids||[]);let n=0,pts=0;
+   for(const c of L){if(!c||!c.id||done.has(c.id))continue;
+     try{if(c.t==='adj'&&+c.p){P.add(+c.p,'爸爸媽媽：'+(c.why||(c.p>0?'加分':'扣分')),'adm-'+c.id,'parent');pts=1}
+       else if(c.t==='msg'&&c.text&&Date.now()-(c.at||0)<6*3600e3)gyAlert('爸爸媽媽說',String(c.text),{btn:'知道了'});
+       else if((c.t==='rules'&&c.rules)||(c.t==='rewards'&&Array.isArray(c.rewards))){const o=P.load();
+         if(c.t==='rules')for(const [k,v] of Object.entries(c.rules)){if(k in o.rules&&!isNaN(+v))o.rules[k]=+v}
+         else{const rw=c.rewards.filter(r=>r&&r.name&&+r.cost>0).map(r=>({icon:r.icon||'🎁',name:String(r.name),cost:+r.cost}));if(rw.length)o.rewards=rw}
+         o.localAt=Math.max(o.localAt||0,c.at||Date.now());P.keep(o);pts=1}}catch(e){}
+     done.add(c.id);n++}
+   if(n){s.ids=[...done].slice(-400);s.at=Date.now();try{localStorage.setItem(AK,JSON.stringify(s))}catch(e){}
+     if(pts){try{P.refresh()}catch(e){}['today','points','shop'].forEach(m=>{try{const w=$('#f-'+m).contentWindow;w.renderPts&&w.renderPts()}catch(e){}})}
+     dirty=true;clearTimeout(soonT);soonT=setTimeout(()=>{check();push()},3000)}
+   return n}
+ async function pollCmds(){try{const be=await pick();if(!be||!be.cmds)return;if(be===G&&!(tok&&tok.exp>Date.now()+60000))return;
+   if(be===C&&Date.now()-cmdLast<180000)return;cmdLast=Date.now();
+   const r=await be.cmds();if(!r||r==='same')return;applyCmds(r.j);cmdSeen=r.mt}catch(e){}}
+ setInterval(pollCmds,60000);setTimeout(pollCmds,8000);
+ window.gyAdmin={apply:applyCmds,poll:pollCmds};
  window.gySync={soon(){clearTimeout(soonT);soonT=setTimeout(()=>{check();if(dirty)push()},45000)},status:()=>st,on(f){listeners.add(f);f(st)},off(f){listeners.delete(f)},
    now:async()=>{check();await push(true)},restore:async()=>{setMeta({last:0});await pull();set('ok','已讀回雲端紀錄')},
    async login(cid){if(cid!=null){try{localStorage.setItem('gy-gcid',JSON.stringify(cid.trim()))}catch(e){}}
