@@ -26,6 +26,11 @@ button:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outl
 .btn[disabled]{opacity:.5;cursor:wait}
 .msg{font-size:15px;color:var(--soft);margin:6px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#addForm.big{display:flex;gap:10px;flex-wrap:wrap}#addForm.big select{font-size:24px;min-height:64px;border-radius:14px;padding:0 10px}
+#addForm.big input{flex:1;min-width:12em;font-size:26px;min-height:64px;border-radius:14px;padding:0 14px}#addForm.big .btn{font-size:24px;min-height:64px;padding:0 22px}
+.quick button{font-size:21px!important;min-height:52px!important}
+.pastebox{margin-top:10px}.pastebox summary{cursor:pointer;font-size:19px;color:var(--soft,#86624c);min-height:44px;display:flex;align-items:center}
+.pev{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin:6px 0 10px}.pev label{font-size:18px}
 </style>
 </head>
 <body>
@@ -110,24 +115,24 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
 <div class="colA">
 
   <section class="card" id="listCard">
-    <h2>拍聯絡簿</h2>
-    <div class="snap">
-      <label class="btn main"><input type="file" id="bookCam" accept="image/*" capture="environment">拍聯絡簿</label>
-      <label class="btn"><input type="file" id="bookPick" accept="image/*">從相簿選</label>
-      <span class="msg" id="bookMsg">拍好以後，會自動讀出今天要寫的作業。</span>
-    </div>
-    <div class="paste">
-      <textarea id="pasteT" rows="3" aria-label="打字或貼上聯絡簿內容" placeholder="也可以打字或貼上聯絡簿內容，一行一項，例如：&#10;1. 國習 P.20&#10;2. 數習 P.45　3. 唸課文三遍"></textarea>
-      <button class="btn main" id="pasteGo" type="button">自動整理成作業</button>
-    </div>
+    <h2>今天的作業</h2>
+    <p class="msg" style="margin:0 0 8px">看聯絡簿，一項一項加進來。寫完一項再按「完成」。</p>
+    <form class="add big" id="addForm">
+      <select id="addSubj" aria-label="科目"><option>國語</option><option>數學</option><option>生活</option><option>英語</option><option>其他</option></select>
+      <input id="addName" type="text" placeholder="輸入作業，例如：國習 P.20" autocomplete="off" aria-label="作業內容">
+      <button class="btn main" type="submit">＋ 加進去</button>
+    </form>
+    <p class="msg qh" style="margin:10px 0 4px">常寫的作業，點一下就加進去：</p>
     <div class="quick" id="quick"></div>
+    <details class="pastebox"><summary>一次加很多項</summary>
+      <div class="paste">
+        <textarea id="pasteT" rows="3" aria-label="一次輸入很多項作業" placeholder="一行一項，例如：&#10;國習 P.20&#10;數習 P.45&#10;唸課文三遍"></textarea>
+        <button class="btn main" id="pasteGo" type="button">全部加進去</button>
+      </div>
+    </details>
+    <div hidden><input type="file" id="bookCam"><input type="file" id="bookPick"><span id="bookMsg"></span></div>
     <div class="ocr" id="ocr" hidden></div>
     <div class="bookimg" id="bookImg" hidden></div>
-    <form class="add" id="addForm">
-      <select id="addSubj" aria-label="科目"><option>國語</option><option>數學</option><option>生活</option><option>英語</option><option>其他</option></select>
-      <input id="addName" type="text" placeholder="自己加一項，例如：國習第十課" autocomplete="off" aria-label="作業內容">
-      <button class="btn" type="submit">加進去</button>
-    </form>
     <ul id="items"></ul>
   </section>
 </div>
@@ -182,7 +187,18 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
         <p class="msg">平板要開聲音。每次打開後，小孩點一下畫面（「點一下開始」）語音才會啟動。沒按「我知道了」的話，每 1 分鐘再提醒一次，最多 5 次。</p>
       </div>
     </details>
-    <details><summary>完成通知設定</summary>
+    <details open id="pushSet"><summary>手機即時通知（推播）</summary>
+      <div class="set">
+        <p class="msg" style="margin-top:0">用免費的 <b>ntfy</b> App，事情一發生，爸爸媽媽的手機馬上跳通知。</p>
+        <ol class="msg" style="margin:0 0 8px;padding-left:1.3em"><li>手機到 Google Play 或 App Store 安裝「ntfy」。</li><li>打開 ntfy，按「＋」訂閱，主題名稱填下面這串（伺服器用預設的 ntfy.sh）。</li><li>回來這裡按「送測試通知」，手機有跳出來就完成了。</li></ol>
+        <label><input type="checkbox" id="pOn">開啟手機推播</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="pTopic" aria-label="ntfy 主題名稱" style="flex:1;min-width:14em;font-family:monospace"><button class="btn" id="pCopy" type="button">複製</button><button class="btn" id="pNew" type="button">換一個</button></div>
+        <p class="msg">主題名稱就像密碼，知道的人都收得到通知，不要給別人。</p>
+        <div class="pev" id="pEv"></div>
+        <div><button class="btn main" id="pTest" type="button">送測試通知</button> <span class="msg" id="pMsg"></span></div>
+      </div>
+    </details>
+    <details><summary>完成通知設定（Gmail）</summary>
       <div class="set">
         <label><input type="checkbox" id="nOn" checked>每寫完一項，就用 Gmail 寄通知（附完成照片）</label>
         <input type="email" id="nMail" aria-label="通知寄到這個信箱" placeholder="通知信箱">
@@ -358,6 +374,8 @@ const mins=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+' 分鐘'
 const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
 const CHEER=30*60*1000, WK='日一二三四五六';
 const TODAY=ymd(new Date());
+/* 跨日自動換到新的一天（平板整晚沒關時） */
+setInterval(()=>{if(ymd(new Date())!==TODAY&&!(typeof day!=='undefined'&&day.items.some(i=>i.status==='doing')))location.reload()},60000);
 $('#date').textContent=TODAY.replace(/-/g,' / ')+'（星期'+WK[new Date().getDay()]+'）';
 
 let day={date:TODAY,items:[],notes:[],book:null,upd:0};
@@ -487,7 +505,7 @@ $('#items').addEventListener('click',e=>{
   const act=b.dataset.act;
   if(act==='start'){
     const c=doing();if(c){toast(`先把「${c.name}」寫完喔！`);return}
-    unlock();x.status='doing';x.start=Date.now();x.cheers=0;save();render();
+    unlock();x.status='doing';x.start=Date.now();x.cheers=0;save();render();PUSH('start',`📝 開始寫：${x.name}`,`${hm(x.start)} 開始，限時 ${Math.round(LIMIT()/60000)} 分鐘`,{tags:['pencil2']});
     $('#focus').scrollIntoView({behavior:'smooth',block:'nearest'});toast(`${hm(x.start)} 開始寫「${x.name}」，加油！`);
   }else if(act==='del'){
     if(armed!==id){armed=id;b.textContent='再按一次刪掉';b.classList.add('arm');setTimeout(()=>{if(armed===id){armed=null;render()}},3000);return}
@@ -521,6 +539,7 @@ $('#proofIn').addEventListener('change',async e=>{
 $('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null);if(x&&proofFresh)showReward(x)};
 
 async function notifyOver(x,el){
+  PUSH('over',`⏰ 作業超時：${x.name}`,`${hm(x.start)} 開始，已經 ${Math.round(el/60000)} 分鐘還沒完成`,{tags:['warning'],pri:4});
   if(!cfg.notify||!cfg.mail)return;
   if(!mcp){x.overMail='這個畫面不能寄 Gmail';save();renderRec();return}
   const left=day.items.filter(i=>i.status==='todo').map(i=>i.name);const u=useSum(TODAY);
@@ -531,6 +550,10 @@ async function notifyOver(x,el){
   catch(e){x.overMail=(e&&e.code)||'fail'}
   save();renderRec()}
 async function notify(x,blob){
+  {const all=day.items.length&&day.items.every(i=>i.status==='done'),tot=day.items.filter(i=>i.status==='done').reduce((a,i)=>a+i.ms,0);
+   let img=null;if(blob)try{img=await shrink(blob,1000,.72)}catch(e){}
+   const short=x.ms<3*60000?'（⚠ 計時不到 3 分鐘）':'';
+   PUSH('done',`✅ 寫完了：${x.name}`,`${hm(x.start)}–${hm(x.end)}，花了 ${mins(x.ms)}${short}`+(all?`\n🎉 今天作業全部完成，共 ${mins(tot)}`:`\n還沒寫：${day.items.filter(i=>i.status!=='done').map(i=>i.name).join('、')||'無'}`),{tags:[short?'warning':'white_check_mark'],img,pri:all?4:3})}
   if(!cfg.notify||!cfg.mail)return;
   if(!mcp){x.mail='這個畫面不能寄 Gmail（要在 Claude 裡打開）';save();renderRec();return}
   const all=day.items.length&&day.items.every(i=>i.status==='done');
@@ -635,9 +658,10 @@ function streak(){let n=0;const d=new Date();for(;;){const k=ymd(d);if(HIST[k]&&
 function fanfare(big){unlock();if(!actx)return;try{const t=actx.currentTime,seq=big?[523,659,784,1047,0,784,1047,1319]:[659,784,1047];
   seq.forEach((f,i)=>{if(!f)return;const o=actx.createOscillator(),g=actx.createGain();o.type='triangle';o.frequency.value=f;const s0=t+i*.14;
     g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.3,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.45);o.connect(g).connect(actx.destination);o.start(s0);o.stop(s0+.5)})}catch(e){}}
+function PUSH(...a){try{return parent.gyPush(...a)}catch(e){}}
 function PT(fn,...a){try{return parent.gyPts[fn](...a)}catch(e){}}
 function PTR(){try{return parent.gyPts.rules()}catch(e){return {streak:0}}}
-window.notifyRedeem=async function(name,cost,left){if(!cfg.notify||!cfg.mail||!mcp)return false;
+window.notifyRedeem=async function(name,cost,left){PUSH('redeem',`🎁 兌換獎勵：${name}`,`用了 ${cost} 點，剩下 ${left} 點`,{tags:['gift'],pri:4});if(!cfg.notify||!cfg.mail||!mcp)return false;
   const subj=`【點數兌換】${name}（${cost} 點）`,text=`${hm(Date.now())} 用 ${cost} 點兌換了「${name}」，剩下 ${left} 點。`;
   try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px;color:#c2410c">⭐ 點數兌換：${esc(name)}</h2><p>${esc(text)}</p></div>`});return true}catch(e){return false}};
 function showReward(x){
@@ -664,9 +688,9 @@ $('#pasteGo').onclick=()=>{const v=$('#pasteT').value;if(!v.trim()){toast('先�
   const parts=v.replace(/\r/g,'').split(/\n|；|;|(?=[①-⑳])|(?=(?:^|[\s，,])[0-9０-９]{1,2}\s*[.、．)）]\s*\D)/).map(x=>x.replace(/^[\s，,]*(?:[0-9０-９]{1,2}|[①-⑳]|[一二三四五六七八九十])\s*[.、．)）]?\s*/,'').replace(/[。，,]+$/,'').trim()).filter(Boolean);
   const [a,n]=addItems(parts);$('#pasteT').value='';toast(a||n?`加入 ${a} 項作業${n?`、${n} 個提醒`:''}`:'沒有找到新的作業')};
 function renderQuick(){const cnt={};Object.values(HIST).forEach(h=>(h.items||[]).forEach(([nm])=>{cnt[nm]=(cnt[nm]||0)+1}));
-  const base=['國習','數習','唸課文','生字練習','圈詞','造句','聽寫準備','訂正'];
+  const base=['國習','數習','ㄇ本','訂簽','寫乙','唸課文','生字練習','訂正'];
   const list=[...Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8),...base].filter((v,i,a)=>a.indexOf(v)===i&&!day.items.some(x=>x.name===v)).slice(0,12);
-  $('#quick').innerHTML='<span>常用作業，點一下就加入：</span>'+list.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}
+  $('#quick').innerHTML=list.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)addItems([b.dataset.q])});
 
 /* 使用時間 */
@@ -688,7 +712,22 @@ window.renderBreak=function(){const b=brkLine(TODAY);
   $('#brkList').innerHTML=b.list.length?b.list.slice().reverse().map((r,i)=>`<li>${r.t==='water'?'💧 喝水':'🚽 上廁所'}　${hm(r.s)}${r.t==='wc'?`–${hm(r.e)}（${msec(r.e-r.s)}）`:''} <button class="resend" data-bk="${b.list.length-1-i}" title="刪除這筆">刪除</button></li>`).join(''):'<li class="msg">今天還沒有登記。</li>';
   document.querySelectorAll('#brkList [data-bk]').forEach(x=>x.onclick=()=>{if(!confirm('刪除這筆登記？'))return;const o=BRK();(o[TODAY]||[]).splice(+x.dataset.bk,1);try{localStorage.setItem('hw-break',JSON.stringify(o))}catch(e){}renderBreak();try{parent.gyBreakCount&&parent.gyBreakCount()}catch(e){}})};
 renderBreak();setInterval(renderBreak,30000);
-window.notifyWc=async function(s,m){if(!cfg.notify||!cfg.mail||!mcp)return;const cur=day.items.find(i=>i.status==='doing');
+{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水']];
+ const rnd=()=>'gy-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
+ try{const c=P().get();if(!c.topic){c.topic=rnd();P().set(c)}
+  const draw=()=>{const c=P().get();$('#pOn').checked=c.on;$('#pTopic').value=c.topic||'';$('#pEv').innerHTML=EVN.map(([k,n])=>`<label><input type="checkbox" data-ev="${k}" ${c.ev[k]?'checked':''}>${n}</label>`).join('');
+    document.querySelectorAll('#pEv [data-ev]').forEach(x=>x.onchange=()=>{const c=P().get();c.ev[x.dataset.ev]=x.checked;P().set(c)})};draw();
+  const pinOK=()=>{let pin='';try{pin=localStorage.getItem('hw-pts-pin')||''}catch(e){}if(!pin)return true;const v=prompt('改通知設定要輸入家長密碼');if(v===pin)return true;if(v!==null)alert('密碼不對');return false};
+  let unlocked=false;const guard=e=>{if(unlocked)return;if(pinOK()){unlocked=true;return}e.preventDefault();e.stopImmediatePropagation();draw()};
+  ['click','keydown'].forEach(ev=>$('#pushSet .set').addEventListener(ev,e=>{if(e.target.closest('input,#pNew')&&e.target.id!=='pTest')guard(e)},true));
+  $('#pOn').onchange=()=>{const c=P().get();c.on=$('#pOn').checked;P().set(c)};
+  $('#pTopic').onchange=()=>{const c=P().get();c.topic=$('#pTopic').value.trim().replace(/[^\w-]/g,'');P().set(c);draw()};
+  $('#pNew').onclick=()=>{if(!confirm('換一個主題名稱後，手機也要重新訂閱新的名稱。確定？'))return;const c=P().get();c.topic=rnd();P().set(c);draw()};
+  $('#pCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#pTopic').value);toast('已複製')}catch(e){$('#pTopic').select()}};
+  $('#pTest').onclick=async()=>{$('#pMsg').textContent='傳送中…';const ok=await parent.gyPush('test','🔔 作業監視器測試通知',`${hm(Date.now())} 手機推播設定成功！`,{tags:['tada']});
+    $('#pMsg').textContent=ok?'已送出，看看手機有沒有跳通知':'送不出去：請確認有開啟推播、平板有網路（在 Claude 裡打開可能會被擋，請用 GitHub 網址）'};
+ }catch(e){}}
+window.notifyWc=async function(s,m){PUSH('wc',`🚽 上廁所超過 ${m} 分鐘`,`${hm(s)} 去上廁所，還沒回來`,{tags:['warning'],pri:4});if(!cfg.notify||!cfg.mail||!mcp)return;const cur=day.items.find(i=>i.status==='doing');
   const subj=`【上廁所超過 ${m} 分鐘】${hm(s)} 去上廁所還沒回來`;const text=`${hm(s)} 按了「上廁所」，到現在 ${m} 分鐘還沒按「我回來了」。`+(cur?`\n正在寫的作業：${cur.name}`:'');
   try{await mcp.callTool('Gmail','send_message',{to:[cfg.mail],subject:subj,body:text,htmlBody:`<div style="font-family:sans-serif;font-size:16px;color:#3b2418"><h2 style="margin:0 0 6px;color:#e04e2b">上廁所超過 ${m} 分鐘</h2><p>${esc(text).replace(/\n/g,'<br>')}</p></div>`})}catch(e){}};
 try{$('#vOn').checked=localStorage.getItem('hw-voice')!=='0'}catch(e){}

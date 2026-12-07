@@ -55,6 +55,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 .brk button span{flex:none}.brk button i{font-style:normal}
 @media (max-width:1500px){.brk button i{display:none}.brk button{padding:0 8px}.bar .gs input{width:min(12vw,150px)}}
 @media (max-width:1360px){.bar .brand{display:none}}
+@media (max-width:1500px){.bar:has(#hwChip:not(.hidden)) .gs{display:none}}
 @media (max-width:1400px){.bar .mode{padding:6px 12px 8px;gap:5px;font-size:19px}.bar .mode svg{width:20px;height:20px}.bar{gap:7px}}
 @media (max-width:1300px){.bar .gs a{display:none}.bar .gs input{width:min(11vw,140px)}.bar .mode{padding:6px 10px 8px}.bar .mode svg{display:none}}
 .wcov{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:light-dark(#fff3e4,#2a190e);text-align:center;padding:20px}
@@ -199,6 +200,16 @@ if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
 $('#start').onclick=()=>{fsPaused=false;goFull();$('#start').classList.add('hidden')};
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 window.gyMode=setMode;
+/* ---------- 手機即時推播（ntfy） ---------- */
+{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0};
+ const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}c.ev=Object.assign({},EV,c.ev||{});if(c.on===undefined)c.on=true;c.server=(c.server||'https://ntfy.sh').replace(/\/+$/,'');return c};
+ const hm=t=>{const d=new Date(t||Date.now());return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+ window.gyPush=async function(ev,title,msg,o={}){const c=cfg();if(!c.on||!c.topic||(ev!=='test'&&!c.ev[ev]))return false;
+   const tags=(o.tags||[]).join(','),pri=o.pri||3;
+   try{let r;if(o.img){const q=new URLSearchParams({title,message:msg,tags,priority:pri,filename:'photo.jpg'});r=await fetch(`${c.server}/${encodeURIComponent(c.topic)}?${q}`,{method:'PUT',body:o.img})}
+     else r=await fetch(c.server,{method:'POST',body:JSON.stringify({topic:c.topic,title,message:msg,tags:o.tags||[],priority:pri})});
+     return r.ok}catch(e){return false}};
+ window.gyPushCfg={get:cfg,set(c){try{localStorage.setItem(PK,JSON.stringify(c))}catch(e){}},hm};}
 /* ---------- Google 雲端硬碟同步 ---------- */
 {const FILE='作業監視器紀錄',FOLDER='作業監視器',MK='gy-sync';
  const KEYS=k=>/^(hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
@@ -319,6 +330,7 @@ window.gyMode=setMode;
  function openAct(){$('#actI').textContent=ACT[A.k][0];$('#actT').textContent=ACT[A.k][1]+'中';$('#actov').classList.remove('hidden');aTick();clearInterval(aT);aT=setInterval(aTick,1000)}
  function finishAct(ok){if(!A)return;clearInterval(aT);const k=A.k,o=aload(),day=dk(),min=Math.round(doneMs()/60000);(o[day]=o[day]||[]).push({k,s:A.s,e:Date.now(),min,ok});akeep(o);
    $('#actov').classList.add('hidden');A=null;saveRun();
+   try{gyPush('act',ok?`${ACT[k][0]} ${ACT[k][1]}完成`:`${ACT[k][0]} ${ACT[k][1]}沒做完`,ok?`${ACT[k][1]} ${min} 分鐘完成`:`只做了 ${min} 分鐘就結束`,{tags:[ok?'white_check_mark':'warning']})}catch(e){}
    if(ok){const R=load().rules,n=todayCount(k);try{tone()}catch(e){}
      if(n<=R.actCap){API.add(R[k],`${ACT[k][1]} ${R.actMin} 分鐘`,`act-${k}-${day}-${n}`);say(`${ACT[k][1]}${R.actMin}分鐘完成了，好棒！`)}
      else{toast(`${ACT[k][1]}完成！今天的${ACT[k][1]}點數已經拿過了`);say(`${ACT[k][1]}完成了，好棒！`)}}
@@ -338,7 +350,7 @@ window.gyMode=setMode;
  function bump(el){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
  $('#bWater').onclick=()=>{unlockAll&&unlockAll();const t=today().filter(r=>r.t==='water'),last=t[t.length-1];
    if(last&&Date.now()-last.s<30000){toast('剛剛登記過了，30 秒內不用再按');return}
-   put({t:'water',s:Date.now()});bump($('#bWater'));const n=t.length+1;try{const R=gyPts.rules();if(n<=R.waterCap)gyPts.rule('water','喝水',`water-${dk()}-${n}`)}catch(e){}tone&&tone(880,.12);toast(`💧 喝水登記好了，今天第 ${n} 次`);say(n>=6?`今天第${n}次喝水，很棒喔！`:'喝水登記好了，多喝水身體好！')};
+   put({t:'water',s:Date.now()});bump($('#bWater'));const n=t.length+1;try{gyPush('water','💧 喝水',`今天第 ${n} 次`,{pri:1})}catch(e){}try{const R=gyPts.rules();if(n<=R.waterCap)gyPts.rule('water','喝水',`water-${dk()}-${n}`)}catch(e){}tone&&tone(880,.12);toast(`💧 喝水登記好了，今天第 ${n} 次`);say(n>=6?`今天第${n}次喝水，很棒喔！`:'喝水登記好了，多喝水身體好！')};
  let wc=null,wcTimer=null;const fmt=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
  function openWc(r){wc=r;$('#wcov').classList.remove('hidden');tickWc();clearInterval(wcTimer);wcTimer=setInterval(tickWc,1000)}
  function tickWc(){if(!wc)return;const el=Date.now()-wc.s,m=Math.floor(el/60000);$('#wcTime').textContent=fmt(el);
@@ -389,7 +401,7 @@ function usageTick(){const now=Date.now(),dt=Math.min(now-lastTick,15000);lastTi
   if(document.visibilityState!=='visible')return;
   let u={};try{u=JSON.parse(localStorage.getItem('hw-usage')||'{}')||{}}catch(e){}
   const k=ymd2(new Date()),d=u[k]||(u[k]={sessions:[]});let ss=d.sessions[d.sessions.length-1];
-  if(!ss||ss.s!==sessId||now-ss.e>120000){ss={s:now-dt,e:now,act:0,idle:0,m:{}};d.sessions.push(ss);sessId=ss.s}
+  if(!ss||ss.s!==sessId||now-ss.e>120000){const fresh=!ss||now-ss.e>120000;ss={s:now-dt,e:now,act:0,idle:0,m:{}};d.sessions.push(ss);sessId=ss.s;if(fresh)try{gyPush('open','📱 平板打開了作業監視器',`${gyPushCfg.hm()} 開始使用`,{tags:['iphone'],pri:2})}catch(e){}}
   ss.e=now;if(now-lastAct<180000){ss.act+=dt;ss.m[cur]=(ss.m[cur]||0)+dt}else ss.idle+=dt;
   Object.keys(u).sort().slice(0,-40).forEach(x=>delete u[x]);
   try{localStorage.setItem('hw-usage',JSON.stringify(u))}catch(e){}}
