@@ -68,11 +68,18 @@ code{background:var(--chip);padding:1px 5px;border-radius:6px;font-size:13px;wor
 <div class="login hidden" id="loginView">
   <div class="card">
     <h2>👨‍👩‍👧 作業監視器・家長後台</h2>
+    <div id="nasLogin" class="hidden">
+    <p>這是家裡 NAS 上的家長後台。輸入<b>家長密碼</b>就能即時看到小孩的作業和點數。</p>
+    <div class="row"><input id="npw" type="password" placeholder="家長密碼" autocomplete="current-password"></div>
+    <div class="row"><button class="btn main" id="nLoginBtn">登入</button><span class="note" id="nMsg"></span></div>
+    </div>
+    <div id="gLogin">
     <p>用和平板<b>同一個 Google 帳號</b>登入，就能看到小孩今天的作業、點數，並從這裡加扣分、改獎勵、傳訊息到平板。</p>
     <label class="note" for="cid">Google OAuth Client ID（和平板「加分項目 → 家長專區」裡填的一樣）</label>
     <div class="row"><input id="cid" placeholder="xxxx.apps.googleusercontent.com" autocomplete="off"></div>
     <div class="row"><button class="btn main" id="loginBtn">登入 Google</button><span class="note" id="loginMsg"></span></div>
     <p class="note">這個網址要先加進 Google Cloud 那個 Client ID 的「已授權的 JavaScript 來源」：<code id="originTxt"></code></p>
+    </div>
   </div>
 </div>
 
@@ -102,7 +109,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:6px;font-size:13px;wor
       <button class="btn badb" data-p="-5">−5</button><button class="btn badb" data-p="-10">−10</button>
     </div>
     <div class="row"><input id="adjP" type="number" inputmode="numeric" placeholder="其他點數（扣分打負數）" style="flex:1 1 8em"><button class="btn main" id="adjGo">送出</button></div>
-    <p class="note">送出後，平板下次連線（約 1 分鐘內）就會加上去，並跳出提示給小孩看。</p>
+    <p class="note">送出後平板很快就會加上去（連 NAS 幾秒內，用雲端硬碟約 1 分鐘），並跳出提示給小孩看。</p>
   </section>
 
   <section class="card">
@@ -184,7 +191,7 @@ async function writeJSON(id,name,obj){const body=JSON.stringify(obj);
 let K={},savedAt=0,CMDS={app:'作業監視器',kind:'cmds',v:1,cmds:[]},cmdId=null,loading=false;
 const pj=(s,d)=>{try{return s==null?d:(JSON.parse(s)??d)}catch(e){return d}};
 function setSt(t,c=''){const el=$('#st');el.textContent=t;el.className='st '+c}
-async function refresh(quiet){if(loading)return;if(!live()){setSt('登入已過期，請按「重新整理」重新登入','err');return}loading=true;if(!quiet)setSt('讀取中…');
+async function refresh(quiet){if(MODE==='nas')return nasRefresh();if(loading)return;if(!live()){setSt('登入已過期，請按「重新整理」重新登入','err');return}loading=true;if(!quiet)setSt('讀取中…');
   try{const [f,c]=await Promise.all([find(FILE),find(CMD)]);
     if(f){const j=await readJSON(f.id);if(j&&j.data){K={};for(const [k,v] of Object.entries(j.data))K[k]=pj(v,v);savedAt=j.savedAt||Date.parse(f.modifiedTime)||0}}
     if(c){cmdId=c.id;const j=await readJSON(c.id);if(j&&Array.isArray(j.cmds))CMDS=j}else cmdId=null;
@@ -193,7 +200,25 @@ async function refresh(quiet){if(loading)return;if(!live()){setSt('登入已過�
     render()}
   catch(e){if(e&&e.code==='need_login')setSt('登入已過期，請按「重新整理」重新登入','err');else setSt('讀取失敗：'+(e&&e.message||e),'err')}
   loading=false}
-async function send(cmd){if(!live()){try{await login()}catch(e){toast('Google 登入沒有完成');return false}}
+/* ---------- NAS 模式（從 NAS 打開時自動使用，幾秒內即時更新） ---------- */
+let MODE='google',nrev=-1,nloop=false,seen=0;const NT='gy-nas-adm';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function napi(path,opt={},to=15000){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),to),t=ls.get(NT,'');
+  try{const r=await fetch('api/'+path,{...opt,signal:ac.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t?{Authorization:'Bearer '+t}:{})}});
+    const j=await r.json().catch(()=>({}));if(r.status===401){ls.set(NT,'');throw {code:'need_login'}}if(!r.ok)throw new Error(j.error||('NAS '+r.status));return j}finally{clearTimeout(tm)}}
+function nasSt(){if(MODE!=='nas')return;if(!savedAt&&!seen){setSt('平板還沒連線過 NAS：請在平板「家長專區 → NAS 即時同步」連線','err');return}
+  const on=seen&&Date.now()-seen<90000;setSt(on?`🟢 平板在線・資料 ${hm(savedAt)} 更新`:`⚪ 平板離線・最後連線 ${seen?ago(seen):'—'}`,on?'ok':'')}
+setInterval(nasSt,5000);
+function take(r){if(r.seen)seen=r.seen;if(r.rev!=null)nrev=r.rev;if(r.bundle&&r.bundle.data){K={};for(const [k,v] of Object.entries(r.bundle.data))K[k]=pj(v,v);savedAt=r.bundle.savedAt||r.at||0;return true}return false}
+async function nasCmds(){const r=await napi('cmds?since=0');CMDS={cmds:r.cmds||[]}}
+async function nasLoop(){if(nloop)return;nloop=true;
+  while(MODE==='nas'&&ls.get(NT,'')){try{const r=await napi('state?since='+nrev+'&wait=25',{},40000);if(take(r)){await nasCmds();render()}nasSt()}
+    catch(e){if(e&&e.code==='need_login'){showLogin('登入已過期，請重新輸入家長密碼');break}setSt('NAS 連不上，重試中…','err');await sleep(5000)}}
+  nloop=false}
+async function nasRefresh(){try{const r=await napi('state');take(r);await nasCmds();render();nasSt()}catch(e){if(e&&e.code==='need_login')showLogin('請重新登入');else setSt('讀取失敗：'+(e.message||e),'err')}nasLoop()}
+async function send(cmd){if(MODE==='nas'){try{const c=await napi('cmds',{method:'POST',body:JSON.stringify(cmd)});CMDS.cmds.push(c);render();return true}
+    catch(e){if(e&&e.code==='need_login')showLogin('登入已過期，請重新輸入家長密碼');else toast('送出失敗：'+(e.message||e));return false}}
+  if(!live()){try{await login()}catch(e){toast('Google 登入沒有完成');return false}}
   cmd.id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);cmd.at=Date.now();
   try{const c=await find(CMD);if(c){cmdId=c.id;const j=await readJSON(c.id);if(j&&Array.isArray(j.cmds))CMDS=j}
     CMDS.cmds.push(cmd);CMDS.cmds=CMDS.cmds.slice(-300);CMDS.savedAt=Date.now();cmdId=await writeJSON(cmdId,CMD,CMDS);render();return true}
@@ -274,15 +299,22 @@ $('#msgGo').onclick=async()=>{const text=$('#msgTxt').value.trim();if(!text)retu
 
 /* ---------- 開始 ---------- */
 function showApp(){$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden')}
-function showLogin(m){$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');$('#cid').value=cid();$('#loginMsg').textContent=m||''}
+function showLogin(m){$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');$('#cid').value=cid();$('#loginMsg').textContent=m||'';$('#nMsg').textContent=m||'';
+  $('#nasLogin').classList.toggle('hidden',MODE!=='nas');$('#gLogin').classList.toggle('hidden',MODE==='nas')}
+$('#nLoginBtn').onclick=async()=>{const pw=$('#npw').value;if(!pw)return;$('#nMsg').textContent='登入中…';
+  try{const r=await napi('login',{method:'POST',body:JSON.stringify({password:pw})});if(r.role!=='parent'){$('#nMsg').textContent='這是平板的裝置密碼，請輸入家長密碼';return}
+    ls.set(NT,r.token);$('#npw').value='';showApp();nasRefresh()}catch(e){$('#nMsg').textContent=e.message||'登入失敗'}};
+$('#npw').addEventListener('keydown',e=>{if(e.key==='Enter')$('#nLoginBtn').click()});
 $('#originTxt').textContent=location.origin;
 $('#loginBtn').onclick=async()=>{const v=$('#cid').value.trim();if(!/\.apps\.googleusercontent\.com$/.test(v)){$('#loginMsg').textContent='Client ID 格式不對';return}
   ls.set('gy-gcid',v);$('#loginMsg').textContent='登入中…';try{await login();showApp();refresh()}catch(e){$('#loginMsg').textContent='登入沒有完成：'+(e.message||e)}};
 $('#refresh').onclick=async()=>{if(!live()){try{await login()}catch(e){setSt('Google 登入沒有完成','err');return}}refresh()};
-$('#relogin').onclick=()=>{tok=null;ls.set('gy-adm-ok',0);showLogin('已登出')};
-setInterval(()=>{if(live()&&document.visibilityState==='visible')refresh(true)},60000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&live())refresh(true)});
-if(cid()&&ls.get('gy-adm-ok',0)){showApp();setSt('按「重新整理」登入 Google 並讀取資料');loadGis().catch(()=>{})}else showLogin();
+$('#relogin').onclick=()=>{tok=null;ls.set('gy-adm-ok',0);ls.set(NT,'');showLogin('已登出')};
+setInterval(()=>{if(MODE==='google'&&live()&&document.visibilityState==='visible')refresh(true)},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(MODE==='nas'?ls.get(NT,''):live()))refresh(true)});
+(async()=>{try{const r=await fetch('api/ping',{cache:'no-store'});const j=await r.json();if(j&&j.app==='作業監視器')MODE='nas'}catch(e){}
+  if(MODE==='nas'){$('#refresh').textContent='重新整理';if(ls.get(NT,'')){showApp();nasRefresh()}else showLogin()}
+  else if(cid()&&ls.get('gy-adm-ok',0)){showApp();setSt('按「重新整理」登入 Google 並讀取資料');loadGis().catch(()=>{})}else showLogin()})();
 window.__adm={render,set:(k,c)=>{K=k;CMDS=c||CMDS;savedAt=Date.now();render()}};
 </script>
 </body>

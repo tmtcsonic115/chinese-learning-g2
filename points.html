@@ -94,6 +94,11 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
       <h3>獎勵清單</h3>
       <table id="rwT"></table>
       <div class="row"><button class="btn" id="rwAdd">＋ 新增獎勵</button><button class="btn main" id="parSave">儲存規則和獎勵</button><span class="note" id="parMsg"></span></div>
+      <h3>NAS 即時同步</h3>
+      <p id="nasState" class="note"></p>
+      <p class="note">連上家裡的 NAS 後，作業、點數會即時傳到 NAS，爸爸媽媽在外面打開 NAS 上的家長後台就能馬上看到。從 NAS 網址打開這個 App 時，網址欄可以留空白。</p>
+      <div class="row"><input id="nasUrl" placeholder="NAS 網址（例如 http://123.193.213.67:8790）" style="flex:1;min-width:14em"><input id="nasPw" type="password" placeholder="裝置密碼" style="width:9em"></div>
+      <div class="row"><button class="btn main" id="nasGo">連線 NAS</button><button class="btn" id="nasOff">中斷</button></div>
       <h3>Google 雲端硬碟備份</h3>
       <p id="syncState" class="note"></p>
       <div id="syncClaude" class="hidden"><p class="note">在 Claude 裡打開時，會用你在 Claude 連接的 Google 雲端硬碟，自動把點數、兌換、喝水、上廁所、練琴、運動、錯字本和練習紀錄存到「作業監視器」資料夾。第一次會跳出授權視窗，按允許就好。</p>
@@ -141,6 +146,12 @@ try{const S=parent.gySync;S.on(syncUI);addEventListener('unload',()=>S.off(syncU
   $('#syncNow').onclick=$('#syncNow2').onclick=()=>busy(()=>S.now());
   $('#syncPull').onclick=$('#syncPull2').onclick=()=>{if(confirm('把雲端的紀錄讀回來，和這台平板的紀錄合併？'))busy(()=>S.restore())};
   $('#gLogin').onclick=()=>busy(()=>S.login($('#gcid').value));$('#gOut').onclick=()=>S.logout()}catch(e){$('#syncLine').textContent=''}
+try{const N=parent.gyNas;const nUI=st=>{const el=$('#nasState');el.textContent=(st.state==='ok'?'✅ ':st.state==='err'?'⚠ ':'')+st.msg;el.style.color=st.state==='ok'?'#2f7d32':st.state==='err'?'var(--bad)':''};
+  N.on(nUI);addEventListener('unload',()=>N.off(nUI));$('#nasUrl').value=N.cfg().url;
+  N.detect().then(ok=>{if(ok&&!$('#nasUrl').value)$('#nasUrl').placeholder='現在就是從 NAS 打開的，可以留空白'});
+  $('#nasGo').onclick=async()=>{const pw=$('#nasPw').value.trim();if(!pw){$('#nasPw').focus();return}$('#nasState').textContent='連線中…';
+    try{await N.connect($('#nasUrl').value,pw);$('#nasPw').value=''}catch(e){$('#nasState').textContent='⚠ 連線失敗：'+(e&&(e.message||e.code)||e)}};
+  $('#nasOff').onclick=()=>N.disconnect()}catch(e){}
 $$('[data-act]').forEach(b=>b.onclick=()=>{try{parent.gyAct.start(b.dataset.act)}catch(e){}});
 function dlg(html){$('#dlg').innerHTML=html;$('#ov').classList.remove('hidden')}
 const close=()=>$('#ov').classList.add('hidden');

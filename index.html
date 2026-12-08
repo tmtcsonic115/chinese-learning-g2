@@ -325,6 +325,37 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
    const r=await be.cmds();if(!r||r==='same')return;applyCmds(r.j);cmdSeen=r.mt}catch(e){}}
  setInterval(pollCmds,60000);setTimeout(pollCmds,8000);
  window.gyAdmin={apply:applyCmds,poll:pollCmds};
+ /* ---- NAS 即時同步（nas/server.py）：有變動 2 秒內上傳，家長指令用長輪詢幾秒內收到 ---- */
+ {const NK='gy-nas';
+  const nc=()=>{try{return JSON.parse(localStorage.getItem(NK)||'{}')||{}}catch(e){return {}}},nput=m=>{try{localStorage.setItem(NK,JSON.stringify(Object.assign(nc(),m)))}catch(e){}};
+  const base=()=>{const u=(nc().url||'').trim().replace(/\/+$/,'');return u?u+'/':''};
+  let nst={state:'off',msg:'還沒連線 NAS'},nh=null,nbusy=false,seq=0,lastBeat=0,lastFull=0,polling=false;const nl=new Set();
+  const nset=(s,m)=>{nst={state:s,msg:m,at:nc().last||0};nl.forEach(f=>{try{f(nst)}catch(e){}})};
+  async function napi(path,opt={},to=15000){const t0=nc().token,ac=new AbortController(),tm=setTimeout(()=>ac.abort(),to);
+    try{const r=await fetch(base()+'api/'+path,{...opt,signal:ac.signal,cache:'no-store',headers:{'Content-Type':'application/json',...(t0?{Authorization:'Bearer '+t0}:{})}});
+      const j=await r.json().catch(()=>({}));if(r.status===401){nput({token:''});throw {code:'auth'}}if(!r.ok)throw new Error(j.error||('NAS '+r.status));return j}finally{clearTimeout(tm)}}
+  const on=()=>!!nc().token;
+  const lh=()=>{const d=bundle().data;delete d['hw-usage'];return hash(d)};
+  async function npush(force){if(!on()||nbusy)return;const h=lh(),t=Date.now();const full=force||h!==nh||t-lastFull>300000;if(!full&&t-lastBeat<45000)return;
+    nbusy=true;try{if(full){const b=bundle();await napi('state',{method:'POST',body:JSON.stringify(b)},30000);nh=h;lastFull=t;nput({last:b.savedAt})}else await napi('beat',{method:'POST',body:'{}'});
+      lastBeat=t;nset('ok','已連線 NAS，即時同步中')}
+    catch(e){nset('err',e&&e.code==='auth'?'NAS 裝置密碼失效，請到家長專區重新連線':'NAS 暫時連不上，會自動重試')}nbusy=false}
+  async function loop(){if(polling)return;polling=true;
+    while(on()){try{const r=await napi('cmds?since='+seq+'&wait=25',{},40000);if(r&&Array.isArray(r.cmds)){if(r.cmds.length)applyCmds({cmds:r.cmds});seq=Math.max(seq,r.seq||0)}}
+      catch(e){if(e&&e.code==='auth'){nset('err','NAS 裝置密碼失效，請到家長專區重新連線');break}await new Promise(r=>setTimeout(r,8000))}}
+    polling=false}
+  async function nstart(){if(!on())return;try{const r=await napi('state');const b=r&&r.bundle;
+      if(b&&b.savedAt>(nc().last||0)){const n=applyRemote(b);nput({last:b.savedAt});if(n)toast('已從 NAS 讀回紀錄')}
+      await npush(true)}catch(e){nset('err','NAS 連不上：'+(e&&(e.message||e.code)||''))}loop()}
+  setInterval(()=>npush(),2000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')npush(true)});
+  setTimeout(nstart,2000);
+  window.gyNas={status:()=>nst,on(f){nl.add(f);f(nst)},off(f){nl.delete(f)},cfg:()=>({url:nc().url||'',on:on()}),
+    async connect(url,pw){nput({url:(url||'').trim(),token:''});const p=await napi('ping');if(!p||p.app!=='作業監視器')throw new Error('這個網址不是作業監視器 NAS');
+      const r=await napi('login',{method:'POST',body:JSON.stringify({password:pw})});if(r.role!=='device'){throw new Error('請輸入「裝置密碼」，不是家長密碼')}
+      nput({token:r.token});nh=null;await nstart()},
+    disconnect(){nput({token:''});nset('off','已中斷 NAS 連線')},
+    async detect(){try{const r=await fetch('api/ping',{cache:'no-store'});const j=await r.json();return j&&j.app==='作業監視器'}catch(e){return false}}}}
  window.gySync={soon(){clearTimeout(soonT);soonT=setTimeout(()=>{check();if(dirty)push()},45000)},status:()=>st,on(f){listeners.add(f);f(st)},off(f){listeners.delete(f)},
    now:async()=>{check();await push(true)},restore:async()=>{setMeta({last:0});await pull();set('ok','已讀回雲端紀錄')},
    async login(cid){if(cid!=null){try{localStorage.setItem('gy-gcid',JSON.stringify(cid.trim()))}catch(e){}}

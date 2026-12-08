@@ -1,0 +1,21 @@
+# 作業監視器 NAS 即時同步（Synology Container Manager → 專案）
+# 只要改下面兩個密碼就好；第一次啟動會自動從 GitHub 下載程式和網頁，之後每小時自動更新。
+services:
+  homework:
+    image: python:3.12-alpine
+    container_name: homework-monitor
+    restart: unless-stopped
+    ports:
+      - "8790:8790"            # 左邊的 8790 如果跟股市監視衝突，改成別的號碼
+    environment:
+      PARENT_PASSWORD: "改成家長密碼"     # 家長後台登入用
+      DEVICE_PASSWORD: "改成裝置密碼"     # 平板連線用（不能跟家長密碼一樣）
+      UPDATE_HOURS: "1"
+      TZ: Asia/Taipei
+    volumes:
+      - ./app:/app             # 網頁檔案（自動從 GitHub 下載）
+      - ./data:/data           # 小孩的紀錄、家長指令
+    command:
+      - python
+      - -c
+      - "import urllib.request,os;p='/app/nas/server.py';os.path.exists(p) or (os.makedirs('/app/nas',exist_ok=True),urllib.request.urlretrieve('https://raw.githubusercontent.com/tmtcsonic115/chinese-learning-g2/main/nas/server.py',p));exec(compile(open(p,encoding='utf-8').read(),p,'exec'))"
