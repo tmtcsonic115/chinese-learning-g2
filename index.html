@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=11"></script>
+<script type="module" src="fb-sync.js?v=12"></script>
 <style>
 /* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
    IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
@@ -342,6 +342,14 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     }
     return b===undefined?a:b;
   }
+  function deepEq(a,b){
+    if(a===b)return true;
+    if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;
+    if(Array.isArray(a)!==Array.isArray(b))return false;
+    if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>deepEq(v,b[i]));
+    const ka=Object.keys(a), kb=Object.keys(b);
+    return ka.length===kb.length&&ka.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&deepEq(a[k],b[k]));
+  }
   function applyMeta(remote){
     if(!remote||!remote.data)return {changed:0,localAhead:false};
     let changed=0, localAhead=false;
@@ -355,7 +363,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
           const A=JSON.parse(cur), B=JSON.parse(v);
           const merged=mergeVal(A,B);
           out=JSON.stringify(merged);
-          if(out!==v)localAhead=true;
+          if(!deepEq(merged,B))localAhead=true;
         }catch(e){out=v}
       }
       if(out!==cur){
@@ -597,6 +605,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     };
   });
 
+  let lastLiveSig='', lastLiveAt=0;
   function pushLiveStatus(overrideMode){
     const fb=window.gyFB;
     if(!fb||!fb.getUser())return;
@@ -613,7 +622,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     let pts=0;try{pts=window.gyPts?window.gyPts.total():0}catch(e){}
     let actRun=null;try{actRun=window.gyAct?window.gyAct.running():null}catch(e){}
     let wcOpen=false;try{wcOpen=!$('#wcov').classList.contains('hidden')}catch(e){}
-    fb.updateLiveStatus({
+    const payload={
       mode: overrideMode || cur || 'today',
       doingId: doingItem?doingItem.id:null,
       doingName: doingItem?doingItem.name:null,
@@ -627,7 +636,11 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       wcOpen,
       actRunning: actRun,
       date: fb.todayYmd()
-    }).catch(e=>{window.dispatchEvent(new CustomEvent('gyfb-error',{detail:e}))});
+    };
+    const sig=JSON.stringify(payload), now=Date.now();
+    if(sig===lastLiveSig&&now-lastLiveAt<45000)return;
+    lastLiveSig=sig; lastLiveAt=now;
+    fb.updateLiveStatus(payload).catch(e=>{window.dispatchEvent(new CustomEvent('gyfb-error',{detail:e}))});
   }
   window.gyPushLive=pushLiveStatus;
 
@@ -650,15 +663,16 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     }
     setSt('ok','已連線即時同步（'+(user.email||'')+'）');
     // 1. 雙向即時合併點數/喝水上廁所/歷史紀錄（絕不拿空紀錄覆蓋平板舊點數）
-    let firstMeta=true;
+    let firstMeta=true, pushedInitial=false;
     unsubMeta=fb.watchMetaCloud(m=>{
       if(m&&m.data){
         const res=applyMeta(m);
-        if(res.localAhead){
+        if(firstMeta&&!pushedInitial&&res.localAhead){
+          pushedInitial=true;
           fb.saveMetaCloud(packMeta()).catch(()=>{});
         }
-      }else if(firstMeta){
-        // 雲端還沒有 meta 文件，立刻把本機舊點數/紀錄推上雲端
+      }else if(firstMeta&&!pushedInitial){
+        pushedInitial=true;
         const pk=packMeta();
         if(Object.keys(pk.data).length)fb.saveMetaCloud(pk).catch(()=>{});
       }
@@ -807,7 +821,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   };
 
   // 每 20 秒回報一次在線心跳，頁面隱藏前立刻推一次
-  setInterval(()=>pushLiveStatus(),20000);
+  setInterval(()=>pushLiveStatus(),45000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){scheduleMetaPush();pushLiveStatus()}});
   window.addEventListener('storage',()=>{scheduleMetaPush();pushLiveStatus()});
   window.addEventListener('gyfb-error',ev=>{
@@ -816,6 +830,8 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       const em=(window.gyFB&&window.gyFB.getUser()&&window.gyFB.getUser().email)||'';
       setSt('err','資料庫權限被拒（'+em+'），請確認 Firebase 規則裡的信箱');
       toast('⚠️ 同步被拒：請檢查 Firebase 規則信箱是否為 '+em);
+    }else if(/resource-exhausted|quota/i.test(code)){
+      setSt('err','今日 Firebase 免費額度已達上限，明天下午 4 點後自動恢復');
     }else{
       setSt('err','同步錯誤：'+code);
     }

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=11"></script>
+<script type="module" src="fb-sync.js?v=12"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -901,6 +901,8 @@ window.addEventListener('gyfb-error',ev=>{
   b.classList.remove('hidden');
   if(/permission-denied/i.test(code)){
     b.innerHTML=`<b>⚠️ 資料庫權限被拒（permission-denied）</b><br>你目前登入的信箱是 <code>${esc(em)}</code>，請到 Firebase → Firestore → 規則，確認裡面有包含 <code>'${esc(em)}'</code> 並已按下「發布」。`;
+  }else if(/resource-exhausted|quota/i.test(code)){
+    b.innerHTML=`<b>⚠️ 今日 Firebase 免費額度已達上限（每天 2 萬次寫入）：</b>將於明天下午 4 點後自動恢復，請先更新至最新版修正程式避免再次耗盡。`;
   }else{
     b.innerHTML=`<b>⚠️ Firebase 連線錯誤：</b>${esc(code)}`;
   }
