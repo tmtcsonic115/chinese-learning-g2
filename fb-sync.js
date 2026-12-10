@@ -28,12 +28,12 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 export const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyCGzjHjhgMmmvMwBV7ByA3f-dGSjCHcn4I",
-  authDomain: "chinese-learning-g2.firebaseapp.com",
-  projectId: "chinese-learning-g2",
-  storageBucket: "chinese-learning-g2.firebasestorage.app",
-  messagingSenderId: "471593107280",
-  appId: "1:471593107280:web:de0c13be5b084f4af5b655"
+  apiKey: "AIzaSyB84m8GGRlBHVO4O88DX9X953DZY61LwFs",
+  authDomain: "hinese-learning-g2-new.firebaseapp.com",
+  projectId: "hinese-learning-g2-new",
+  storageBucket: "hinese-learning-g2-new.firebasestorage.app",
+  messagingSenderId: "637074808222",
+  appId: "1:637074808222:web:919abe95414aaf66ea8a8f"
 };
 
 const app = initializeApp(FIREBASE_CONFIG);
