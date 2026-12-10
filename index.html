@@ -163,7 +163,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
     <div style="font-size:56px;line-height:1;margin-bottom:6px">🎙️</div>
     <h3 id="pVoiceT">爸爸媽媽傳來語音！</h3>
     <p id="pVoiceP">點下面按鈕可以再聽一次</p>
-    <audio id="pVoiceAudio" class="hidden"></audio>
+    <audio id="pVoiceAudio" controls playsinline style="width:100%;margin:8px 0 14px"></audio>
     <div class="pv-btns">
       <button class="pv-play" id="pVoiceReplay" type="button">🔊 再聽一次</button>
       <button class="pv-ok" id="pVoiceOk" type="button">我知道了</button>
@@ -364,25 +364,48 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     pushLiveStatus();
   };
 
+  let lastBlobUrl=null;
+  function dataUrlToBlobUrl(dataUrl, fallbackMime){
+    try{
+      const parts=String(dataUrl||'').split(',');
+      if(parts.length<2)return dataUrl;
+      const m=parts[0].match(/data:([^;,]+)/i);
+      const mime=(m&&m[1])||fallbackMime||'audio/webm';
+      const bin=atob(parts[1]);
+      const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      const blob=new Blob([bytes],{type:mime});
+      if(lastBlobUrl)try{URL.revokeObjectURL(lastBlobUrl)}catch(e){}
+      lastBlobUrl=URL.createObjectURL(blob);
+      return lastBlobUrl;
+    }catch(e){return dataUrl}
+  }
   function playVoiceOverlay(cmd){
-    lastVoiceSrc=cmd.audio||null;
+    lastVoiceSrc=dataUrlToBlobUrl(cmd.audio||'', cmd.mime);
     lastTtsText=null;
     $('#pVoiceT').textContent='爸爸媽媽傳來語音！';
     $('#pVoiceP').textContent=`語音長度約 ${cmd.duration||''} 秒`;
-    $('#pVoiceOv').classList.remove('hidden');
     const au=$('#pVoiceAudio');
+    au.classList.remove('hidden');
     au.src=lastVoiceSrc;
+    au.load();
+    $('#pVoiceOv').classList.remove('hidden');
     try{tone()}catch(e){}
     setTimeout(()=>{
-      au.play().catch(()=>{
-        $('#pVoiceP').textContent='請點一下「🔊 再聽一次」聽爸爸媽媽說話！';
-      });
-    },700);
+      const pr=au.play();
+      if(pr&&pr.catch){
+        pr.catch(()=>{
+          $('#pVoiceP').textContent='請點一下「🔊 再聽一次」聽爸爸媽媽說話！';
+          try{say('爸爸媽媽傳來語音訊息，點一下按鈕收聽喔')}catch(e){}
+        });
+      }
+    },600);
   }
 
   function playTtsOverlay(cmd){
     lastVoiceSrc=null;
     lastTtsText=cmd.text||'';
+    $('#pVoiceAudio').classList.add('hidden');
     $('#pVoiceT').textContent='爸爸媽媽對你說：';
     $('#pVoiceP').textContent=lastTtsText;
     $('#pVoiceOv').classList.remove('hidden');
@@ -683,6 +706,7 @@ $('#hwChip').onclick=()=>setMode('today');
 /* 聲音與語音提醒（由最外層播放，切到哪個分頁都聽得到） */
 let AC=null;
 function unlockAll(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}
+  try{if(!unlockAll.au){const au=$('#pVoiceAudio');if(au&&!au.src){au.src='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';au.volume=0;const p=au.play();if(p&&p.then)p.then(()=>{au.pause();au.volume=1;au.removeAttribute('src')}).catch(()=>{au.volume=1;au.removeAttribute('src')});unlockAll.au=1}}}catch(e){}
   try{if(!unlockAll.sp&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance('　');u.volume=0;speechSynthesis.speak(u);unlockAll.sp=1}}catch(e){}}
 function tone(){if(!AC)return;try{const t=AC.currentTime;[784,988,1175,988,1175,1568].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;const s0=t+i*.16;
   g.gain.setValueAtTime(0,s0);g.gain.linearRampToValueAtTime(.4,s0+.02);g.gain.exponentialRampToValueAtTime(.001,s0+.45);o.connect(g).connect(AC.destination);o.start(s0);o.stop(s0+.5)})}catch(e){}}
