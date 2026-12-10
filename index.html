@@ -282,22 +282,57 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEYS(k))data[k]=localStorage.getItem(k)}
     return {data};
   }
+  const idOf=x=>x&&typeof x==='object'?(x.key||(x.at!=null?x.at+'|'+x.p+'|'+x.why:null)||(x.s!=null?x.t+'|'+x.k+'|'+x.s:null)||JSON.stringify(x)):JSON.stringify(x);
+  function mergeVal(a,b){
+    if(Array.isArray(a)&&Array.isArray(b)){
+      const m=new Map();
+      a.forEach(x=>m.set(idOf(x),x));
+      b.forEach(x=>{const k=idOf(x);if(!m.has(k))m.set(k,x)});
+      const arr=[...m.values()];
+      if(arr.every(x=>x&&typeof x==='object'&&(x.at!=null||x.s!=null)))arr.sort((x,y)=>(x.at??x.s)-(y.at??y.s));
+      return arr;
+    }
+    if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){
+      const o={...a};
+      for(const k in b)o[k]=k in a?mergeVal(a[k],b[k]):b[k];
+      return o;
+    }
+    return b===undefined?a:b;
+  }
   function applyMeta(remote){
-    if(!remote||!remote.data)return;
-    let changed=0;
+    if(!remote||!remote.data)return {changed:0,localAhead:false};
+    let changed=0, localAhead=false;
     for(const [k,v] of Object.entries(remote.data)){
-      if(v!=null&&localStorage.getItem(k)!==v){
-        try{localStorage.setItem(k,v);changed++}catch(e){}
+      if(v==null)continue;
+      const cur=localStorage.getItem(k);
+      if(cur===v)continue;
+      let out=v;
+      if(cur!=null){
+        try{
+          const A=JSON.parse(cur), B=JSON.parse(v);
+          const merged=mergeVal(A,B);
+          out=JSON.stringify(merged);
+          if(out!==v)localAhead=true;
+        }catch(e){out=v}
       }
+      if(out!==cur){
+        try{localStorage.setItem(k,out);changed++}catch(e){}
+      }
+    }
+    // 檢查是否有本機有但雲端還沒有的 key（例如平板原本就累積的 hw-pts）
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(KEYS(k)&&!(k in remote.data))localAhead=true;
     }
     if(changed){
       try{gyPts&&gyPts.refresh()}catch(e){}
       try{gyBreakCount&&gyBreakCount()}catch(e){}
       ['today','points','shop'].forEach(m=>{try{const w=$('#f-'+m).contentWindow;w.renderPts&&w.renderPts();w.renderBreak&&w.renderBreak()}catch(e){}});
     }
+    return {changed,localAhead};
   }
 
-  let unsubDay=null, unsubCmd=null, metaTimer=null, handledCmds=new Set();
+  let unsubDay=null, unsubCmd=null, unsubMeta=null, metaTimer=null, handledCmds=new Set();
   let lastVoiceSrc=null, lastTtsText=null, pendingTask=null;
 
   function toEmbedUrl(raw){
@@ -409,7 +444,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       wcOpen,
       actRunning: actRun,
       date: fb.todayYmd()
-    }).catch(()=>{});
+    }).catch(e=>{window.dispatchEvent(new CustomEvent('gyfb-error',{detail:e}))});
   }
   window.gyPushLive=pushLiveStatus;
 
@@ -424,14 +459,29 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   function startRealtime(user){
     if(unsubDay){try{unsubDay()}catch(e){} unsubDay=null}
     if(unsubCmd){try{unsubCmd()}catch(e){} unsubCmd=null}
+    if(unsubMeta){try{unsubMeta()}catch(e){} unsubMeta=null}
     const fb=window.gyFB;
     if(!user||!fb){
       setSt('off','請按「登入」連線 Google 即時同步');
       return;
     }
     setSt('ok','已連線即時同步（'+(user.email||'')+'）');
-    // 1. 載入雲端點數/紀錄摘要
-    fb.loadMetaCloud().then(m=>{if(m)applyMeta(m)}).catch(()=>{});
+    // 1. 雙向即時合併點數/喝水上廁所/歷史紀錄（絕不拿空紀錄覆蓋平板舊點數）
+    let firstMeta=true;
+    unsubMeta=fb.watchMetaCloud(m=>{
+      if(m&&m.data){
+        const res=applyMeta(m);
+        if(res.localAhead){
+          fb.saveMetaCloud(packMeta()).catch(()=>{});
+        }
+      }else if(firstMeta){
+        // 雲端還沒有 meta 文件，立刻把本機舊點數/紀錄推上雲端
+        const pk=packMeta();
+        if(Object.keys(pk.data).length)fb.saveMetaCloud(pk).catch(()=>{});
+      }
+      firstMeta=false;
+      pushLiveStatus();
+    });
     // 2. 雙向即時訂閱今日聯絡簿
     unsubDay=fb.watchDayCloud(fb.todayYmd(), remoteDay=>{
       if(!remoteDay)return;
@@ -532,6 +582,16 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   setInterval(()=>pushLiveStatus(),20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){scheduleMetaPush();pushLiveStatus()}});
   window.addEventListener('storage',()=>{scheduleMetaPush();pushLiveStatus()});
+  window.addEventListener('gyfb-error',ev=>{
+    const e=ev.detail||{}, code=e.code||e.message||'錯誤';
+    if(/permission-denied/i.test(code)){
+      const em=(window.gyFB&&window.gyFB.getUser()&&window.gyFB.getUser().email)||'';
+      setSt('err','資料庫權限被拒（'+em+'），請確認 Firebase 規則裡的信箱');
+      toast('⚠️ 同步被拒：請檢查 Firebase 規則信箱是否為 '+em);
+    }else{
+      setSt('err','同步錯誤：'+code);
+    }
+  });
   // 防止誤觸關閉分頁導致計時中斷或草稿遺失
   window.addEventListener('beforeunload',e=>{
     try{

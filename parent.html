@@ -78,7 +78,12 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .nm small{display:block;font-size:13px;color:var(--soft);font-weight:400}
 .nm a{font-size:13px;color:#2563eb;word-break:break-all}
 .pf-thumb{width:56px;height:56px;object-fit:cover;border-radius:10px;border:2px solid var(--line);cursor:pointer;flex:none}
-.del-btn{border:1.5px solid var(--line);background:none;border-radius:10px;width:36px;height:36px;color:var(--soft);font-size:18px}
+.del-btn{border:1.5px solid var(--line);background:none;border-radius:10px;width:36px;height:36px;color:var(--soft);font-size:18px;flex:none}
+.go-btn{min-height:40px;padding:4px 14px;border-radius:12px;border:0;background:var(--sun);color:#3b2418;font-size:15px;font-weight:700;white-space:nowrap;flex:none}
+.done-btn{min-height:40px;padding:4px 14px;border-radius:12px;border:0;background:var(--ok);color:#fff;font-size:15px;font-weight:700;white-space:nowrap;flex:none}
+.undo-btn{min-height:40px;padding:4px 10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--soft);font-size:14px;white-space:nowrap;flex:none}
+.row-clk{font-size:18px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.add-plus{min-width:52px;font-size:24px;line-height:1;padding:0 16px}
 /* 指令紀錄 */
 .cmd-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
 .cmd-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid var(--line)}
@@ -115,6 +120,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
   </section>
 
   <div id="dash" class="hidden">
+    <div id="errBanner" class="card hidden" style="border:2px solid #c62f2f;background:#fef2f2;color:#991b1b"></div>
     <!-- 1. 即時監看 -->
     <section class="card">
       <h2>
@@ -195,10 +201,28 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
         <select id="pSubj" style="flex:0 0 92px">
           <option>國語</option><option>數學</option><option>英語</option><option>生活</option><option>其他</option>
         </select>
-        <input id="pName" type="text" placeholder="家長直接幫女兒新增一項作業…" maxlength="60">
-        <button class="btn main" type="submit">＋ 新增</button>
+        <input id="pName" type="text" placeholder="手動輸入一項聯絡簿作業，按 ＋ 加入…" maxlength="60">
+        <button class="btn main add-plus" type="submit" title="新增一項作業">＋</button>
       </form>
       <ul class="items" id="itemsList"></ul>
+    </section>
+
+    
+    <!-- 4.5 點數管理與舊紀錄匯入 -->
+    <section class="card">
+      <h2>⭐ 點數管理與匯入舊備份</h2>
+      <form class="form-row" id="ptsAdjForm" style="margin-bottom:12px">
+        <input id="ptsDelta" type="number" placeholder="點數，例如 10 或 -10" style="flex:0 0 150px" required>
+        <input id="ptsWhy" type="text" placeholder="原因，例如：彈鋼琴、主動整理書包" maxlength="40" required>
+        <button class="btn main" type="submit">送出加減點</button>
+      </form>
+      <div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+        <label class="btn soft" style="cursor:pointer">
+          📥 匯入舊備份檔（作業監視器紀錄.json）
+          <input id="importJsonIn" type="file" accept=".json,application/json,text/plain" class="hidden">
+        </label>
+        <span class="msg" id="importMsg" style="margin:0">可把之前 Google 雲端硬碟裡的「作業監視器紀錄.json」一鍵匯入 Firebase。</span>
+      </div>
     </section>
 
     <!-- 5. 最近送出的語音與任務紀錄 -->
@@ -231,6 +255,8 @@ function toast(t){
 
 let unsubs=[];
 let liveStatus=null;
+let metaPoints=null;
+let latestMeta=null;
 let todayData=null;
 let TODAY='';
 const photoCache=new Map();
@@ -269,9 +295,14 @@ function renderStatus(){
 
   const doneCnt=items.filter(x=>x.status==='done').length;
   $('#kProg').textContent=`${doneCnt} / ${items.length}`;
-  $('#kPts').textContent=`⭐ ${s.points??0}`;
+  $('#kPts').textContent=`⭐ ${metaPoints!=null?metaPoints:(s.points??0)}`;
   $('#kWater').textContent=`💧 ${s.water??0}`;
   $('#kWc').textContent=`🚽 ${s.wc??0}`;
+  document.querySelectorAll('.row-clk[data-start]').forEach(el=>{
+    const st=+el.dataset.start;if(!st)return;
+    const sec=Math.max(0,Math.floor((now-st)/1000)),h=Math.floor(sec/3600);
+    el.textContent='⏱ '+(h?h+':':'')+pad(Math.floor(sec%3600/60))+':'+pad(sec%60);
+  });
 }
 
 setInterval(renderStatus,1000);
@@ -301,14 +332,20 @@ function renderDay(){
     return;
   }
   ul.innerHTML=items.map(x=>{
-    const st=x.status==='done'?`✅ ${hm(x.start)}–${hm(x.end)}（花了 ${mins(x.ms)}）`:x.status==='doing'?`⏱ ${hm(x.start)} 開始寫…`:'還沒開始';
+    const st=x.status==='done'?`✅ ${hm(x.start)}–${hm(x.end)}（花了 ${mins(x.ms)}）`:x.status==='doing'?`${hm(x.start)} 開始計時`:'還沒開始';
     const urlPart=x.url?`<div><a href="${esc(x.url)}" target="_blank" rel="noopener">🔗 ${esc(x.url)}</a></div>`:'';
-    const delPart=x.status==='todo'?`<button class="del-btn" data-del="${esc(x.id)}" title="刪除">×</button>`:'';
-    const proofPart=x.hasProof?`<img class="pf-thumb hidden" data-proof="${esc(x.id)}" alt="完成照片" title="點我放大看照片">`:'';
+    let actions='';
+    if(x.status==='todo'){
+      actions=`<button class="go-btn" data-start-id="${esc(x.id)}" type="button">▶ 開始</button><button class="del-btn" data-del="${esc(x.id)}" type="button" title="刪除">×</button>`;
+    }else if(x.status==='doing'){
+      actions=`<span class="row-clk" data-start="${x.start||Date.now()}">⏱ 00:00</span><button class="done-btn" data-done-id="${esc(x.id)}" type="button">✅ 完成</button><button class="undo-btn" data-undo-id="${esc(x.id)}" type="button" title="取消計時">↩</button>`;
+    }else if(x.status==='done'){
+      actions=(x.hasProof?`<img class="pf-thumb hidden" data-proof="${esc(x.id)}" alt="完成照片" title="點我放大看照片">`:'')+`<span style="color:var(--ok);font-size:20px;font-weight:700">✓</span>`;
+    }
     return `<li class="it ${x.status}">
       <span class="sj" style="background:${SUBJ[x.subject]||SUBJ.其他}">${esc(x.subject||'其他')}</span>
       <div class="nm">${esc(x.name)}<small>${st}</small>${urlPart}</div>
-      ${proofPart}${delPart}
+      ${actions}
     </li>`;
   }).join('');
 
@@ -482,6 +519,46 @@ $('#itemsList').addEventListener('click',async e=>{
     $('#lightbox').classList.remove('hidden');
     return;
   }
+  const startBtn=e.target.closest('[data-start-id]');
+  if(startBtn&&todayData){
+    const base=JSON.parse(JSON.stringify(todayData));
+    const already=(base.items||[]).find(x=>x.status==='doing');
+    if(already){toast(`「${already.name}」正在計時中，請先按完成喔！`);return}
+    const target=(base.items||[]).find(x=>x.id===startBtn.dataset.startId);
+    if(!target)return;
+    target.status='doing';
+    target.start=Date.now();
+    target.cheers=0;
+    base.upd=Date.now();
+    await window.gyFB.saveDayCloud(base,'parent');
+    toast(`⏱ 已開始計時「${target.name}」`);
+    return;
+  }
+  const doneBtn=e.target.closest('[data-done-id]');
+  if(doneBtn&&todayData){
+    const base=JSON.parse(JSON.stringify(todayData));
+    const target=(base.items||[]).find(x=>x.id===doneBtn.dataset.doneId);
+    if(!target)return;
+    target.end=Date.now();
+    target.ms=Math.max(1000,target.end-(target.start||target.end));
+    target.status='done';
+    base.upd=Date.now();
+    await window.gyFB.saveDayCloud(base,'parent');
+    toast(`✅ 完成「${target.name}」，花了 ${mins(target.ms)}`);
+    return;
+  }
+  const undoBtn=e.target.closest('[data-undo-id]');
+  if(undoBtn&&todayData){
+    const base=JSON.parse(JSON.stringify(todayData));
+    const target=(base.items||[]).find(x=>x.id===undoBtn.dataset.undoId);
+    if(!target)return;
+    target.status='todo';
+    delete target.start;delete target.cheers;delete target.overN;delete target.half;
+    base.upd=Date.now();
+    await window.gyFB.saveDayCloud(base,'parent');
+    toast('已取消計時');
+    return;
+  }
   const del=e.target.closest('[data-del]');
   if(del&&todayData){
     if(!confirm('確定從聯絡簿刪除這項作業？'))return;
@@ -495,6 +572,67 @@ $('#itemsList').addEventListener('click',async e=>{
 
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
 $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList.add('hidden')};
+
+
+// ---------- 家長加減點數 & 匯入舊備份 JSON ----------
+const PTS_DEF={piano:10,sport:10,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
+const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
+
+$('#ptsAdjForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const p=Math.round(+$('#ptsDelta').value||0);
+  const why=$('#ptsWhy').value.trim();
+  if(!p||!why)return;
+  const data=Object.assign({},(latestMeta&&latestMeta.data)||{});
+  let o={log:[],rules:PTS_DEF,rewards:PTS_REW};
+  try{if(data['hw-pts'])o=Object.assign(o,JSON.parse(data['hw-pts']))}catch(err){}
+  o.log=o.log||[];
+  o.log.push({at:Date.now(),d:TODAY,p,why:'爸爸媽媽：'+why,key:null,kind:'parent'});
+  data['hw-pts']=JSON.stringify(o);
+  try{
+    await window.gyFB.saveMetaCloud({data});
+    $('#ptsDelta').value='';$('#ptsWhy').value='';
+    toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點並同步到平板！`);
+  }catch(err){toast('點數更新失敗：'+(err.message||err))}
+});
+
+$('#importJsonIn').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  $('#importMsg').textContent='讀取並匯入中…';
+  try{
+    const txt=await f.text();
+    const j=JSON.parse(txt);
+    const srcData=(j&&j.data&&typeof j.data==='object')?j.data:null;
+    if(!srcData)throw new Error('檔案格式不符，請選擇「作業監視器紀錄.json」');
+    const keepKey=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+    const mergedData=Object.assign({},(latestMeta&&latestMeta.data)||{});
+    let importedCount=0;
+    for(const [k,v] of Object.entries(srcData)){
+      if(!keepKey(k)||v==null)continue;
+      if(k==='hw-pts'&&mergedData[k]){
+        try{
+          const A=JSON.parse(v), B=JSON.parse(mergedData[k]);
+          const map=new Map();
+          const idOf=x=>x.key||(x.at+'|'+x.p+'|'+x.why);
+          (A.log||[]).forEach(x=>map.set(idOf(x),x));
+          (B.log||[]).forEach(x=>{if(!map.has(idOf(x)))map.set(idOf(x),x)});
+          const log=[...map.values()].sort((x,y)=>(x.at||0)-(y.at||0));
+          mergedData[k]=JSON.stringify(Object.assign({},A,B,{log}));
+        }catch(err){mergedData[k]=v}
+      }else{
+        mergedData[k]=v;
+      }
+      importedCount++;
+    }
+    await window.gyFB.saveMetaCloud({data:mergedData});
+    let total=0;
+    try{const o=JSON.parse(mergedData['hw-pts']||'{}');total=(o.log||[]).reduce((a,r)=>a+(+r.p||0),0)}catch(err){}
+    $('#importMsg').textContent=`✅ 匯入完成（共 ${importedCount} 項紀錄，目前總點數 ${total} 點），已同步至 Firebase！`;
+    toast(`✅ 舊點數（${total} 點）已匯入並同步！`);
+  }catch(err){
+    $('#importMsg').textContent='❌ 匯入失敗：'+(err.message||err);
+  }
+});
 
 // ---------- 初始化 Firebase ----------
 function boot(){
@@ -522,13 +660,37 @@ function boot(){
     $('#logoutBtn').classList.remove('hidden');
     $('#loginGate').classList.add('hidden');
     $('#dash').classList.remove('hidden');
+    $('#errBanner').classList.add('hidden');
 
     unsubs.push(fb.watchLiveStatus(s=>{liveStatus=s;renderStatus()}));
     unsubs.push(fb.watchDayCloud(TODAY,d=>{todayData=d||{date:TODAY,items:[],notes:[],upd:0};renderDay()}));
     unsubs.push(fb.watchRecentCommands(renderCommands));
+    unsubs.push(fb.watchMetaCloud(m=>{
+      latestMeta=m;
+      try{
+        if(m&&m.data&&m.data['hw-pts']){
+          const o=JSON.parse(m.data['hw-pts']);
+          if(o&&Array.isArray(o.log)){
+            metaPoints=o.log.reduce((a,r)=>a+(+r.p||0),0);
+            renderStatus();
+          }
+        }
+      }catch(e){}
+    }));
   });
 }
 
+window.addEventListener('gyfb-error',ev=>{
+  const e=ev.detail||{}, code=e.code||e.message||'未知錯誤';
+  const em=(window.gyFB&&window.gyFB.getUser()&&window.gyFB.getUser().email)||'';
+  const b=$('#errBanner');
+  b.classList.remove('hidden');
+  if(/permission-denied/i.test(code)){
+    b.innerHTML=`<b>⚠️ 資料庫權限被拒（permission-denied）</b><br>你目前登入的信箱是 <code>${esc(em)}</code>，請到 Firebase → Firestore → 規則，確認裡面有包含 <code>'${esc(em)}'</code> 並已按下「發布」。`;
+  }else{
+    b.innerHTML=`<b>⚠️ Firebase 連線錯誤：</b>${esc(code)}`;
+  }
+});
 if(window.gyFB)boot();
 else window.addEventListener('gyfb-ready',boot,{once:true});
 </script>

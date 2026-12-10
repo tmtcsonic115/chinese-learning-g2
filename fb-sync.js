@@ -179,7 +179,7 @@ export function watchDayCloud(dateStr, cb) {
     if (snap.exists()) cb(snap.data());
     else cb(null);
   }, (err) => {
-    console.warn('watchDayCloud error:', err);
+    console.warn('watchDayCloud error:', err); window.dispatchEvent(new CustomEvent('gyfb-error',{detail:err}));
   });
 }
 
@@ -227,7 +227,7 @@ export async function updateLiveStatus(statusObj) {
 export function watchLiveStatus(cb) {
   return onSnapshot(statusDocRef(), (snap) => {
     cb(snap.exists() ? snap.data() : null);
-  }, (err) => console.warn('watchLiveStatus error:', err));
+  }, (err) => (console.warn('watchLiveStatus error:', err), window.dispatchEvent(new CustomEvent('gyfb-error',{detail:err}))));
 }
 
 // ---------- 點數、喝水上廁所與歷史紀錄同步 ----------
@@ -244,6 +244,12 @@ export async function loadMetaCloud() {
   if (!currentUser) return null;
   const snap = await getDoc(metaDocRef());
   return snap.exists() ? snap.data() : null;
+}
+
+export function watchMetaCloud(cb) {
+  return onSnapshot(metaDocRef(), (snap) => {
+    cb(snap.exists() ? snap.data() : null);
+  }, (err) => (console.warn('watchMetaCloud error:', err), window.dispatchEvent(new CustomEvent('gyfb-error',{detail:err}))));
 }
 
 // ---------- 家長指令通道（即時語音 / 文字播報 / 派送任務網址） ----------
@@ -273,7 +279,7 @@ export function watchPendingCommands(cb) {
     snap.forEach(d => list.push({ id: d.id, ...d.data() }));
     list.sort((a, b) => (a.at || 0) - (b.at || 0));
     cb(list);
-  }, (err) => console.warn('watchPendingCommands error:', err));
+  }, (err) => (console.warn('watchPendingCommands error:', err), window.dispatchEvent(new CustomEvent('gyfb-error',{detail:err}))));
 }
 
 // 家長端檢視最近送出的 15 則指令狀態
@@ -283,7 +289,7 @@ export function watchRecentCommands(cb) {
     const list = [];
     snap.forEach(d => list.push({ id: d.id, ...d.data() }));
     cb(list);
-  }, (err) => console.warn('watchRecentCommands error:', err));
+  }, (err) => (console.warn('watchRecentCommands error:', err), window.dispatchEvent(new CustomEvent('gyfb-error',{detail:err}))));
 }
 
 // 掛載到全域方便非 module 腳本（如 index.html / today.html）直接存取
@@ -302,6 +308,7 @@ window.gyFB = {
   watchLiveStatus,
   saveMetaCloud,
   loadMetaCloud,
+  watchMetaCloud,
   sendCommand,
   ackCommand,
   watchPendingCommands,
