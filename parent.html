@@ -97,6 +97,8 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:12px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 .login-gate{text-align:center;padding:36px 20px}
+.kid-ov{position:fixed;inset:0;z-index:90;background:rgba(40,20,8,.62);display:grid;place-items:center;padding:16px}
+.kid-ov.hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -240,6 +242,19 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 <div class="lb hidden" id="lightbox">
   <button id="lbClose" aria-label="關閉">×</button>
   <img id="lbImg" alt="作業完成照片">
+</div>
+<div id="kidPopupOv" class="kid-ov hidden">
+  <div style="background:#fffaf3;border:4px solid #e04e2b;border-radius:24px;padding:22px;max-width:440px;width:100%;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.3)">
+    <div style="font-size:52px;line-height:1;margin-bottom:6px">👧🎙️</div>
+    <h3 id="kpTitle" style="margin:0 0 8px;font-size:24px;color:#c2410c">女兒傳來語音！</h3>
+    <p id="kpBody" style="margin:0 0 12px;font-size:18px;color:#3b2418;word-break:break-word"></p>
+    <audio id="kpAudio" controls playsinline preload="auto" style="width:100%;margin:4px 0 14px"></audio>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+      <button type="button" id="kpPlayBtn" class="btn main" style="flex:1 1 140px;min-height:48px;font-size:17px">🔊 播放語音</button>
+      <button type="button" id="kpDoneBtn" class="btn ok" style="flex:1 1 140px;min-height:48px;font-size:17px">✓ 聽完了（清除）</button>
+      <button type="button" id="kpCloseBtn" class="btn soft" style="flex:1 1 100%;min-height:42px">稍後再看</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -389,6 +404,47 @@ function playParentChime(){
     });
   }catch(e){}
 }
+let activeKidPopupId=null;
+function closeKidPopup(){
+  activeKidPopupId=null;
+  $('#kidPopupOv').classList.add('hidden');
+  const au=$('#kpAudio');
+  try{au.pause();au.onended=null}catch(e){}
+}
+function openKidPopup(c){
+  activeKidPopupId=c.id;
+  const ov=$('#kidPopupOv'), au=$('#kpAudio'), pBtn=$('#kpPlayBtn'), dBtn=$('#kpDoneBtn');
+  if(c.type==='kid_voice'&&c.audio){
+    let bUrl=kidBlobUrls.get(c.id);
+    if(!bUrl){bUrl=dataUrlToBlobUrlP(c.audio,c.mime);kidBlobUrls.set(c.id,bUrl)}
+    $('#kpTitle').textContent='👧 女兒傳來新語音！';
+    $('#kpBody').textContent=`語音長度約 ${c.duration||'?'} 秒（${hm(c.at)}）`;
+    au.classList.remove('hidden');
+    pBtn.classList.remove('hidden');
+    au.src=bUrl;
+    au.load();
+    au.onended=()=>{closeKidPopup();markKidDone(c.id,true)};
+    pBtn.onclick=()=>{
+      au.currentTime=0;
+      const pr=au.play();
+      if(pr&&pr.catch)pr.catch(err=>toast('請點上方播放器播放：'+(err&&err.message||'')));
+    };
+    dBtn.textContent='✓ 聽完了（清除音檔）';
+    dBtn.onclick=()=>{closeKidPopup();markKidDone(c.id,true)};
+    ov.classList.remove('hidden');
+    setTimeout(()=>{const pr=au.play();if(pr&&pr.catch)pr.catch(()=>{})},300);
+  }else{
+    $('#kpTitle').textContent='👧 女兒傳來訊息！';
+    $('#kpBody').textContent=c.text||'女兒找你喔！';
+    au.classList.add('hidden');
+    pBtn.classList.add('hidden');
+    dBtn.textContent='✓ 知道了';
+    dBtn.onclick=()=>{closeKidPopup();markKidDone(c.id,false)};
+    ov.classList.remove('hidden');
+  }
+}
+$('#kpCloseBtn').onclick=closeKidPopup;
+
 async function markKidDone(cmdId, isVoice){
   const fb=window.gyFB;
   if(!fb)return;
@@ -411,9 +467,17 @@ function renderKidInbox(list){
   }
   box.classList.remove('hidden');
   $('#kidInboxCount').textContent=`${unread.length} 則未讀`;
-  let hasNew=false;
-  unread.forEach(c=>{if(!seenKidIds.has(c.id)){seenKidIds.add(c.id);hasNew=true}});
-  if(hasNew)playParentChime();
+  let newestUnseen=null;
+  unread.forEach(c=>{
+    if(!seenKidIds.has(c.id)){
+      seenKidIds.add(c.id);
+      if(!newestUnseen||(c.at||0)>(newestUnseen.at||0))newestUnseen=c;
+    }
+  });
+  if(newestUnseen){
+    playParentChime();
+    openKidPopup(newestUnseen);
+  }
   wrap.innerHTML='';
   unread.forEach(c=>{
     const row=document.createElement('div');
