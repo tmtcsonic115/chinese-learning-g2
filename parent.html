@@ -388,6 +388,20 @@ function dataUrlToBlobUrlP(dataUrl, fallbackMime){
     return URL.createObjectURL(new Blob([bytes],{type:mime}));
   }catch(e){return dataUrl}
 }
+function sayParent(text){
+  if(!text||!('speechSynthesis' in window))return;
+  try{
+    const sp=window.speechSynthesis;
+    sp.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    const vs=sp.getVoices().filter(v=>/^(zh|cmn)/i.test(v.lang)&&!/HK|yue|粵|Cantonese/i.test(v.lang+v.name));
+    const v=vs.find(x=>/TW|Taiwan|臺灣|台灣|美佳|HsiaoChen|HsiaoYu/i.test(x.lang+x.name))||vs[0];
+    u.lang=v?v.lang:'zh-TW';
+    if(v)u.voice=v;
+    u.rate=0.95; u.volume=1;
+    sp.speak(u);
+  }catch(e){}
+}
 function playParentChime(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;
@@ -410,6 +424,7 @@ function closeKidPopup(){
   $('#kidPopupOv').classList.add('hidden');
   const au=$('#kpAudio');
   try{au.pause();au.onended=null}catch(e){}
+  try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
 }
 function openKidPopup(c){
   activeKidPopupId=c.id;
@@ -421,6 +436,7 @@ function openKidPopup(c){
     $('#kpBody').textContent=`語音長度約 ${c.duration||'?'} 秒（${hm(c.at)}）`;
     au.classList.remove('hidden');
     pBtn.classList.remove('hidden');
+    pBtn.textContent='🔊 播放語音';
     au.src=bUrl;
     au.load();
     au.onended=()=>{closeKidPopup();markKidDone(c.id,true)};
@@ -434,13 +450,17 @@ function openKidPopup(c){
     ov.classList.remove('hidden');
     setTimeout(()=>{const pr=au.play();if(pr&&pr.catch)pr.catch(()=>{})},300);
   }else{
+    const msg=c.text||'女兒找你喔！';
     $('#kpTitle').textContent='👧 女兒傳來訊息！';
-    $('#kpBody').textContent=c.text||'女兒找你喔！';
+    $('#kpBody').textContent=msg;
     au.classList.add('hidden');
-    pBtn.classList.add('hidden');
+    pBtn.classList.remove('hidden');
+    pBtn.textContent='🔊 唸出來';
+    pBtn.onclick=()=>sayParent('女兒說，'+msg);
     dBtn.textContent='✓ 知道了';
     dBtn.onclick=()=>{closeKidPopup();markKidDone(c.id,false)};
     ov.classList.remove('hidden');
+    setTimeout(()=>sayParent('女兒說，'+msg),350);
   }
 }
 $('#kpCloseBtn').onclick=closeKidPopup;
