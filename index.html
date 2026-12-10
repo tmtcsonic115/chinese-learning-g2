@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=8"></script>
+<script type="module" src="fb-sync.js?v=9"></script>
 <style>
 /* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
    IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
@@ -273,7 +273,7 @@ async function goFull(){const el=document.documentElement;
   try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!fsEl())await f.call(el,{navigationUI:'hide'})}catch(e){}
   try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
   $('#fs').setAttribute('aria-pressed',!!fsEl())}
-function sticky(){if(!fsPaused&&!fsEl()&&!appMode())goFull()}
+function sticky(e){if(e&&e.target&&e.target.closest&&e.target.closest("#gBtn"))return;if(!fsPaused&&!fsEl()&&!appMode())goFull()}
 document.addEventListener('click',sticky,true);
 document.querySelectorAll('.stage iframe').forEach(f=>f.addEventListener('load',()=>{try{f.contentDocument.addEventListener('click',sticky,true)}catch(e){}}));
 if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
@@ -753,8 +753,10 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       if(fb.getUser()){await gySync.now();toast('已同步最新進度給爸爸媽媽！')}
       else await gySync.login();
     }catch(err){
-      setSt('err','登入沒有完成：'+(err&&(err.message||err.code)||''));
-      toast('Google 登入未完成，請再試一次');
+      const code=(err&&err.code)||'';
+      setSt('off','請按「登入」連線 Google 即時同步');
+      if(code==='auth/popup-blocked')toast('瀏覽器擋住了登入視窗，請按「允許彈出視窗」後再點一次登入');
+      else if(code!=='auth/popup-closed-by-user')toast('登入未完成（'+(code||(err&&err.message)||'請再試一次')+'）');
     }
   };
 
