@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=10"></script>
+<script type="module" src="fb-sync.js?v=11"></script>
 <style>
 /* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
    IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
@@ -163,6 +163,19 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 .fab-talk:active{transform:scale(.96)}
 </style>
 <button class="fab-talk" id="bTalk" type="button" title="傳語音給爸爸媽媽">🎙️ 找爸媽</button>
+<div class="ov hidden" id="gLoginOv" role="dialog" aria-modal="true" aria-labelledby="gLoginT" style="z-index:68">
+  <div class="pv-dlg">
+    <div style="font-size:46px;line-height:1;margin-bottom:6px">🔐</div>
+    <h3 id="gLoginT">連線 Google 即時同步 <small style="font-size:14px;color:var(--soft)">(v11)</small></h3>
+    <p id="gLoginMsg" style="font-size:17px;margin:6px 0 14px;color:var(--soft)">請選擇登入方式（建議在 Chrome 開啟）</p>
+    <div class="pv-btns" style="flex-direction:column">
+      <button class="pv-ok" id="glPopupBtn" type="button">🔵 Google 視窗登入</button>
+      <button class="pv-play" id="glRedirBtn" type="button">🔄 改用整頁跳轉登入</button>
+      <button class="pv-play" id="glResetBtn" type="button" style="background:var(--line);color:var(--ink);font-size:17px;min-height:46px">🧹 清除登入快取並重整</button>
+      <button class="pv-play" id="glCloseBtn" type="button" style="background:transparent;border:2px solid var(--line);color:var(--ink);font-size:17px;min-height:46px">取消</button>
+    </div>
+  </div>
+</div>
 <div class="ov hidden" id="pVoiceOv" role="dialog" aria-modal="true" aria-labelledby="pVoiceT" style="z-index:65">
   <div class="pv-dlg">
     <div style="font-size:56px;line-height:1;margin-bottom:6px">🎙️</div>
@@ -273,7 +286,7 @@ async function goFull(){const el=document.documentElement;
   try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!fsEl())await f.call(el,{navigationUI:'hide'})}catch(e){}
   try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
   $('#fs').setAttribute('aria-pressed',!!fsEl())}
-function sticky(e){if(e&&e.target&&e.target.closest&&e.target.closest("#gBtn"))return;if(!fsPaused&&!fsEl()&&!appMode())goFull()}
+function sticky(e){if(e&&e.target&&e.target.closest&&(e.target.closest("#gBtn")||e.target.closest("#gLoginOv")))return;if(!fsPaused&&!fsEl()&&!appMode())goFull()}
 document.addEventListener('click',sticky,true);
 document.querySelectorAll('.stage iframe').forEach(f=>f.addEventListener('load',()=>{try{f.contentDocument.addEventListener('click',sticky,true)}catch(e){}}));
 if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
@@ -744,23 +757,53 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     tx.textContent=s.state==='ok'?'已同步':s.state==='busy'?'連線中':'登入';
     b.title=s.msg;
   });
+  const glOv=$('#gLoginOv'), glMsg=$('#gLoginMsg');
   b.onclick=async e=>{
     e.stopPropagation();
     const fb=window.gyFB;
-    if(!fb){toast('同步模組載入中，請再試一次');return}
+    if(!fb){toast('同步模組還在載入中，請等 2 秒再點一次');return}
+    if(fb.getUser()){
+      try{await gySync.now();toast('已同步最新進度給爸爸媽媽！')}
+      catch(err){toast('同步失敗：'+(err&&(err.code||err.message)||''))}
+      return;
+    }
+    glMsg.style.color='var(--soft)';
+    glMsg.textContent='請選擇登入方式（若視窗沒跳出，請點「改用整頁跳轉登入」）';
+    glOv.classList.remove('hidden');
+  };
+  $('#glCloseBtn').onclick=()=>glOv.classList.add('hidden');
+  $('#glPopupBtn').onclick=async()=>{
+    const fb=window.gyFB;
+    if(!fb){glMsg.style.color='#c62f2f';glMsg.textContent='同步模組載入中，請稍候';return}
+    glMsg.style.color='var(--ink)';
+    glMsg.textContent='正在開啟 Google 視窗登入…（若被瀏覽器擋住請點允許）';
     try{
-      if(fb.getUser()){await gySync.now();toast('已同步最新進度給爸爸媽媽！')}
-      else await gySync.login();
+      await gySync.login();
+      glOv.classList.add('hidden');
     }catch(err){
       const code=(err&&err.code)||'';
       setSt('off','請按「登入」連線 Google 即時同步');
-      if(code==='auth/popup-blocked'){
-        toast('登入視窗被擋住，改用整頁跳轉登入…');
-        try{await fb.loginGoogleRedirect()}catch(e2){toast('跳轉登入失敗：'+(e2.code||e2.message||''))}
-      }else if(code!=='auth/popup-closed-by-user'){
-        toast('登入未完成：'+(code||(err&&err.message)||'請再試一次'));
-      }
+      glMsg.style.color='#c62f2f';
+      glMsg.textContent='登入未完成：'+(code||(err&&err.message)||'請改用下方「整頁跳轉登入」');
     }
+  };
+  $('#glRedirBtn').onclick=async()=>{
+    const fb=window.gyFB;
+    if(!fb)return;
+    glMsg.style.color='var(--ink)';
+    glMsg.textContent='正在跳轉到 Google 帳號頁面…';
+    try{
+      await fb.loginGoogleRedirect();
+    }catch(err){
+      glMsg.style.color='#c62f2f';
+      glMsg.textContent='跳轉失敗：'+((err&&(err.code||err.message))||'');
+    }
+  };
+  $('#glResetBtn').onclick=async()=>{
+    glMsg.textContent='正在清除舊快取並重新載入…';
+    try{indexedDB.deleteDatabase('firebaseLocalStorageDb')}catch(e){}
+    try{if('caches' in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+    location.href=location.pathname+'?v=11&t='+Date.now();
   };
 
   // 每 20 秒回報一次在線心跳，頁面隱藏前立刻推一次
