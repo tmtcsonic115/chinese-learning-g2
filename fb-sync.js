@@ -303,6 +303,84 @@ export function watchRecentCommands(cb) {
   }, (err) => (console.warn('watchRecentCommands error:', err), window.dispatchEvent(new CustomEvent('gyfb-error',{detail:err}))));
 }
 
+
+// ---------- 跨裝置通用語音錄音（12kHz 單聲道 WAV，Android / iPhone / 電腦 100% 相容） ----------
+function encodeWav12k(floatChunks, inRate) {
+  let totalLen = 0;
+  for (const c of floatChunks) totalLen += c.length;
+  const merged = new Float32Array(totalLen);
+  let off = 0;
+  for (const c of floatChunks) { merged.set(c, off); off += c.length; }
+  const outRate = 12000;
+  const ratio = inRate / outRate;
+  const outLen = Math.max(1, Math.floor(totalLen / ratio));
+  const buf = new ArrayBuffer(44 + outLen * 2);
+  const view = new DataView(buf);
+  const wrStr = (p, s) => { for (let i = 0; i < s.length; i++) view.setUint8(p + i, s.charCodeAt(i)); };
+  wrStr(0, 'RIFF');
+  view.setUint32(4, 36 + outLen * 2, true);
+  wrStr(8, 'WAVE');
+  wrStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, outRate, true);
+  view.setUint32(28, outRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  wrStr(36, 'data');
+  view.setUint32(40, outLen * 2, true);
+  let pos = 44;
+  for (let i = 0; i < outLen; i++) {
+    const idx = i * ratio;
+    const i0 = Math.floor(idx), i1 = Math.min(totalLen - 1, i0 + 1);
+    const frac = idx - i0;
+    const sample = merged[i0] + (merged[i1] - merged[i0]) * frac;
+    const s = Math.max(-1, Math.min(1, sample));
+    view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    pos += 2;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+
+export async function startWavRecorder() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error('這個瀏覽器不支援錄音，請改用 Chrome 或 Safari');
+  }
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  });
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  if (ctx.state === 'suspended') await ctx.resume();
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  proc.onaudioprocess = (e) => {
+    chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  };
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  src.connect(proc);
+  proc.connect(gain);
+  gain.connect(ctx.destination);
+  const startAt = Date.now();
+  let stopped = false;
+  return {
+    stop() {
+      if (stopped) return null;
+      stopped = true;
+      try { proc.disconnect(); src.disconnect(); gain.disconnect(); } catch (e) {}
+      try { stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      const inRate = ctx.sampleRate || 48000;
+      try { ctx.close(); } catch (e) {}
+      const blob = encodeWav12k(chunks, inRate);
+      const duration = Math.max(1, Math.round((Date.now() - startAt) / 1000));
+      return { blob, mime: 'audio/wav', duration };
+    }
+  };
+}
+
 // 掛載到全域方便非 module 腳本（如 index.html / today.html）直接存取
 window.gyFB = {
   FIREBASE_CONFIG,
@@ -323,6 +401,7 @@ window.gyFB = {
   sendCommand,
   ackCommand,
   clearCommandAudio,
+  startWavRecorder,
   watchPendingCommands,
   watchRecentCommands,
   idbPutPhoto,

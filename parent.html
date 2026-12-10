@@ -426,15 +426,24 @@ function renderKidInbox(list){
         <small style="color:var(--soft)">${hm(c.at)}</small>
       </div>`;
       const au=document.createElement('audio');
-      au.controls=true; au.playsInline=true; au.style.width='100%';
+      au.controls=true; au.playsInline=true; au.preload='auto'; au.style.width='100%';
       au.src=bUrl;
       au.onended=()=>markKidDone(c.id,true);
       const btns=document.createElement('div');
       btns.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+      const playBtn=document.createElement('button');
+      playBtn.type='button'; playBtn.className='btn main';
+      playBtn.textContent='🔊 播放語音';
+      playBtn.onclick=()=>{
+        au.currentTime=0;
+        const pr=au.play();
+        if(pr&&pr.catch)pr.catch(err=>toast('無法播放此語音格式，請確認兩邊皆已更新到最新版：'+(err&&err.message||'')));
+      };
       const doneBtn=document.createElement('button');
       doneBtn.type='button'; doneBtn.className='btn ok';
       doneBtn.textContent='✓ 聽完了（清除雲端音檔）';
       doneBtn.onclick=()=>markKidDone(c.id,true);
+      btns.appendChild(playBtn);
       btns.appendChild(doneBtn);
       row.appendChild(au);
       row.appendChild(btns);
@@ -473,8 +482,8 @@ function renderCommands(list){
   }).join('');
 }
 
-// ---------- 語音錄製 ----------
-let mediaRec=null, recChunks=[], recStart=0, recInterval=null, pendingAudioDataUrl=null, pendingDuration=0, pendingMime='';
+// ---------- 語音錄製（12kHz 通用 WAV，跨 Android / iPhone / 電腦 100% 相容） ----------
+let wavRec=null, recStart=0, recInterval=null, pendingAudioDataUrl=null, pendingDuration=0, pendingMime='audio/wav', recPreviewUrl=null;
 
 function stopRecordingUI(){
   clearInterval(recInterval);
@@ -482,47 +491,42 @@ function stopRecordingUI(){
   $('#recBtn').textContent='🎙️ 開始錄音';
 }
 
+function finishParentRec(){
+  stopRecordingUI();
+  if(!wavRec)return;
+  const res=wavRec.stop();
+  wavRec=null;
+  if(!res||!res.blob)return;
+  pendingDuration=res.duration;
+  pendingMime=res.mime;
+  if(recPreviewUrl)try{URL.revokeObjectURL(recPreviewUrl)}catch(e){}
+  recPreviewUrl=URL.createObjectURL(res.blob);
+  $('#recAudio').src=recPreviewUrl;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    pendingAudioDataUrl=reader.result;
+    $('#recPreview').classList.remove('hidden');
+    $('#recTimer').textContent=`已錄製 ${pendingDuration} 秒，可試聽或直接傳送`;
+  };
+  reader.readAsDataURL(res.blob);
+}
+
 $('#recBtn').onclick=async()=>{
-  if(mediaRec&&mediaRec.state==='recording'){
-    mediaRec.stop();
-    stopRecordingUI();
-    return;
-  }
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    toast('這個瀏覽器不支援錄音，請改用 Chrome 或 Safari');
-    return;
-  }
+  if(wavRec){finishParentRec();return}
+  const fb=window.gyFB;
+  if(!fb||!fb.startWavRecorder){toast('同步模組載入中，請稍候再試');return}
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)));
-    mediaRec=mime?new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000}):new MediaRecorder(stream);
-    pendingMime=mediaRec.mimeType||mime||'audio/webm';
-    recChunks=[];
-    mediaRec.ondataavailable=e=>{if(e.data&&e.data.size>0)recChunks.push(e.data)};
-    mediaRec.onstop=()=>{
-      stream.getTracks().forEach(t=>t.stop());
-      const blob=new Blob(recChunks,{type:pendingMime});
-      pendingDuration=Math.max(1,Math.round((Date.now()-recStart)/1000));
-      const reader=new FileReader();
-      reader.onload=()=>{
-        pendingAudioDataUrl=reader.result;
-        $('#recAudio').src=pendingAudioDataUrl;
-        $('#recPreview').classList.remove('hidden');
-        $('#recTimer').textContent=`已錄製 ${pendingDuration} 秒，可試聽或直接傳送`;
-      };
-      reader.readAsDataURL(blob);
-    };
+    wavRec=await fb.startWavRecorder();
     recStart=Date.now();
-    mediaRec.start();
     $('#recPreview').classList.add('hidden');
     $('#recBtn').classList.add('recording');
     $('#recBtn').textContent='⏹ 停止錄音';
-    $('#recTimer').textContent='錄音中 0 秒（最長 25 秒）';
+    $('#recTimer').textContent='錄音中 0 秒（最長 20 秒）';
     clearInterval(recInterval);
     recInterval=setInterval(()=>{
       const s=Math.floor((Date.now()-recStart)/1000);
-      $('#recTimer').textContent=`錄音中 ${s} 秒（最長 25 秒）`;
-      if(s>=25&&mediaRec&&mediaRec.state==='recording'){mediaRec.stop();stopRecordingUI()}
+      $('#recTimer').textContent=`錄音中 ${s} 秒（最長 20 秒）`;
+      if(s>=20&&wavRec)finishParentRec();
     },300);
   }catch(err){
     toast('無法開啟麥克風，請允許瀏覽器使用麥克風權限');

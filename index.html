@@ -481,17 +481,37 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   };
   $('#pTaskLater').onclick=()=>$('#pTaskOv').classList.add('hidden');
 
-  // 女兒傳語音 / 快捷訊息給家長
-  let kvRec=null, kvChunks=[], kvStart=0, kvIv=null, kvDataUrl=null, kvDur=0, kvMime='', kvPreviewUrl=null;
+  // 女兒傳語音 / 快捷訊息給家長（12kHz 通用 WAV，手機／電腦／iPhone 都能聽）
+  let kvRec=null, kvStart=0, kvIv=null, kvDataUrl=null, kvDur=0, kvMime='audio/wav', kvPreviewUrl=null;
+  function kvFinish(){
+    clearInterval(kvIv);
+    $('#kvRecBtn').textContent='🎙️ 開始說話';
+    $('#kvRecBtn').style.background='var(--red)';
+    if(!kvRec)return;
+    const res=kvRec.stop();
+    kvRec=null;
+    if(!res||!res.blob)return;
+    kvDur=res.duration; kvMime=res.mime;
+    if(kvPreviewUrl)try{URL.revokeObjectURL(kvPreviewUrl)}catch(e){}
+    kvPreviewUrl=URL.createObjectURL(res.blob);
+    $('#kvAudio').src=kvPreviewUrl;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      kvDataUrl=reader.result;
+      $('#kvPreview').classList.remove('hidden');
+      $('#kvTimer').textContent=`錄好了（${kvDur} 秒）！可以試聽或按綠色按鈕傳給爸媽`;
+    };
+    reader.readAsDataURL(res.blob);
+  }
   function kvReset(){
     clearInterval(kvIv);
-    if(kvRec&&kvRec.state==='recording'){try{kvRec.stop()}catch(e){}}
-    kvRec=null; kvDataUrl=null; kvDur=0;
+    if(kvRec){try{kvRec.stop()}catch(e){} kvRec=null}
+    kvDataUrl=null; kvDur=0;
     if(kvPreviewUrl){try{URL.revokeObjectURL(kvPreviewUrl)}catch(e){} kvPreviewUrl=null}
     $('#kvRecBtn').textContent='🎙️ 開始說話';
     $('#kvRecBtn').style.background='var(--red)';
     $('#kvPreview').classList.add('hidden');
-    $('#kvTimer').textContent='按下面紅色按鈕開始說話（最長 25 秒）';
+    $('#kvTimer').textContent='按下面紅色按鈕開始說話（最長 20 秒）';
   }
   $('#bTalk').onclick=()=>{
     unlockAll&&unlockAll();
@@ -504,50 +524,21 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   };
   $('#kvCancelBtn').onclick=()=>kvReset();
   $('#kvRecBtn').onclick=async()=>{
-    if(kvRec&&kvRec.state==='recording'){
-      kvRec.stop();
-      clearInterval(kvIv);
-      $('#kvRecBtn').textContent='🎙️ 開始說話';
-      $('#kvRecBtn').style.background='var(--red)';
-      return;
-    }
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-      toast('這台平板不支援網頁錄音，可以用下面快捷按鈕通知爸媽喔');
-      return;
-    }
+    if(kvRec){kvFinish();return}
+    const fb=window.gyFB;
+    if(!fb||!fb.startWavRecorder){toast('同步模組載入中，請稍候再試');return}
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)));
-      kvRec=mime?new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000}):new MediaRecorder(stream);
-      kvMime=kvRec.mimeType||mime||'audio/webm';
-      kvChunks=[];
-      kvRec.ondataavailable=e=>{if(e.data&&e.data.size>0)kvChunks.push(e.data)};
-      kvRec.onstop=()=>{
-        stream.getTracks().forEach(t=>t.stop());
-        const blob=new Blob(kvChunks,{type:kvMime});
-        kvDur=Math.max(1,Math.round((Date.now()-kvStart)/1000));
-        if(kvPreviewUrl)try{URL.revokeObjectURL(kvPreviewUrl)}catch(e){}
-        kvPreviewUrl=URL.createObjectURL(blob);
-        $('#kvAudio').src=kvPreviewUrl;
-        const reader=new FileReader();
-        reader.onload=()=>{
-          kvDataUrl=reader.result;
-          $('#kvPreview').classList.remove('hidden');
-          $('#kvTimer').textContent=`錄好了（${kvDur} 秒）！可以試聽或按綠色按鈕傳給爸媽`;
-        };
-        reader.readAsDataURL(blob);
-      };
+      kvRec=await fb.startWavRecorder();
       kvStart=Date.now();
-      kvRec.start();
       $('#kvPreview').classList.add('hidden');
       $('#kvRecBtn').textContent='⏹ 說完了（按這裡停止）';
       $('#kvRecBtn').style.background='#b91c1c';
-      $('#kvTimer').textContent='錄音中 0 秒…';
+      $('#kvTimer').textContent='錄音中 0 秒（最長 20 秒）';
       clearInterval(kvIv);
       kvIv=setInterval(()=>{
         const s=Math.floor((Date.now()-kvStart)/1000);
-        $('#kvTimer').textContent=`錄音中 ${s} 秒（最長 25 秒）`;
-        if(s>=25&&kvRec&&kvRec.state==='recording'){kvRec.stop();clearInterval(kvIv)}
+        $('#kvTimer').textContent=`錄音中 ${s} 秒（最長 20 秒）`;
+        if(s>=20&&kvRec)kvFinish();
       },300);
     }catch(err){
       toast('請允許平板使用麥克風才能錄音喔');
