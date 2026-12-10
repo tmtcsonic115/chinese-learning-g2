@@ -147,13 +147,21 @@ export function getUser() {
 }
 
 export async function loginGoogle() {
+  const isMobileOrPWA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+    || (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches));
+  if (isMobileOrPWA) {
+    await signInWithRedirect(auth, provider);
+    return null;
+  }
   try {
     const res = await signInWithPopup(auth, provider);
     return res.user;
   } catch (err) {
-    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
-      await signInWithRedirect(auth, provider);
-      return null;
+    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+      if (err.code !== 'auth/popup-closed-by-user') {
+        await signInWithRedirect(auth, provider);
+        return null;
+      }
     }
     throw err;
   }

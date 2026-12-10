@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=7"></script>
+<script type="module" src="fb-sync.js?v=8"></script>
 <style>
 /* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
    IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
@@ -725,8 +725,8 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     },
     async login(){
       if(!window.gyFB)throw new Error('Firebase 載入中，請稍候再點一次');
-      try{if(fsEl())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
-      setSt('busy','登入中…');
+      setSt('busy','前往 Google 登入…');
+      toast('正在開啟 Google 登入畫面…');
       await window.gyFB.loginGoogle();
     },
     async logout(){
