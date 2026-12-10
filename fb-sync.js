@@ -12,7 +12,7 @@ import {
   browserLocalPersistence
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {
-  getFirestore,
+  initializeFirestore,
   doc,
   collection,
   setDoc,
@@ -24,8 +24,7 @@ import {
   query,
   orderBy,
   limit,
-  where,
-  enableIndexedDbPersistence
+  where
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 export const FIREBASE_CONFIG = {
@@ -39,13 +38,12 @@ export const FIREBASE_CONFIG = {
 
 const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
-const db = getFirestore(app);
+const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
 // 啟用登入持久保存與 Firestore 離線快取
 setPersistence(auth, browserLocalPersistence).catch(() => {});
-enableIndexedDbPersistence(db).catch(() => {});
 getRedirectResult(auth).catch(() => {});
 
 // ---------- IndexedDB 照片本機儲存（不再塞進 5MB 上限的 localStorage） ----------
