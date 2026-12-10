@@ -512,7 +512,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   b.classList.remove('hidden');
   gySync.on(s=>{
     b.className='gb'+(s.state==='ok'?' ok':s.state==='err'?' err':s.state==='busy'?' busy':'');
-    tx.textContent=s.state==='ok'?'即時同步中':s.state==='busy'?'連線中':'登入';
+    tx.textContent=s.state==='ok'?'已同步':s.state==='busy'?'連線中':'登入';
     b.title=s.msg;
   });
   b.onclick=async e=>{
@@ -660,6 +660,31 @@ $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.
 <style>.mode{font-size:21px}.brand{font-size:22px}</style>
 <style>/* 固定亮色暖色系 */
 :root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light!important}
+</style>
+<style>/* 頂部工具列防擠壓與防重疊修正 */
+.bar{gap:6px!important}
+.brand{flex:none}
+.modes{flex:1 1 auto;min-width:0}
+.gb,.ptb,.brk,.brk button,.vw,.vw button,.gs a{flex:none!important}
+.gb{padding:0 10px 0 8px!important;font-size:16px!important}
+.ptb{padding:0 10px 0 8px!important;font-size:18px!important}
+.brk button{gap:5px!important;padding:0 9px!important}
+.brk b{flex:none;position:static!important}
+.gs{flex:0 1 auto;min-width:0}
+.gs input{width:clamp(90px,10vw,150px)!important}
+@media (max-width:1680px){
+  .brk button i{display:none!important}
+  .bar .brand{display:none!important}
+}
+@media (max-width:1480px){
+  .bar .gs a{display:none!important}
+  .bar .mode{padding:6px 12px 8px!important;font-size:18px!important;gap:5px!important}
+}
+@media (max-width:1200px){
+  .bar .mode svg{display:none!important}
+  .bar .mode{padding:6px 10px 8px!important;font-size:17px!important}
+  .bar .gs{display:none!important}
+}
 </style>
 </body>
 </html>
