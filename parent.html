@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=9"></script>
+<script type="module" src="fb-sync.js?v=10"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -118,7 +118,11 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
   <section class="card login-gate" id="loginGate">
     <h2>請先登入 Google 帳號</h2>
     <p class="msg">使用與女兒平板相同的 Google 帳號登入，即可即時查看聯絡簿、作業進度、傳送語音與派送任務網址。</p>
-    <button class="btn main" id="loginBtn2" style="margin-top:12px;min-height:52px;font-size:18px">使用 Google 帳號登入</button>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
+      <button class="btn main" id="loginBtn2" style="min-height:52px;font-size:18px">使用 Google 帳號登入</button>
+      <button class="btn soft" id="loginRedirBtn" style="min-height:52px;font-size:16px">改用整頁跳轉登入</button>
+    </div>
+    <p class="msg" id="loginErrMsg" style="color:#c62f2f;margin-top:10px;font-weight:700"></p>
   </section>
 
   <div id="dash" class="hidden">
@@ -827,14 +831,32 @@ $('#importJsonIn').addEventListener('change',async e=>{
 });
 
 // ---------- 初始化 Firebase ----------
+async function doParentLogin(useRedirect){
+  const fb=window.gyFB;
+  if(!fb){
+    const msg='連線模組還在載入中，請等 2 秒再點一次（或確認網路連線）';
+    toast(msg);
+    if($('#loginErrMsg'))$('#loginErrMsg').textContent=msg;
+    return;
+  }
+  if($('#loginErrMsg'))$('#loginErrMsg').textContent='正在開啟 Google 登入…';
+  try{
+    if(useRedirect)await fb.loginGoogleRedirect();
+    else await fb.loginGoogle();
+  }catch(e){
+    const code=(e&&e.code)||'';
+    const msg='登入未完成：'+(code||(e&&e.message)||'請再試一次');
+    toast(msg);
+    if($('#loginErrMsg'))$('#loginErrMsg').textContent=msg;
+  }
+}
+$('#loginBtn').onclick=()=>doParentLogin(false);
+$('#loginBtn2').onclick=()=>doParentLogin(false);
+$('#loginRedirBtn').onclick=()=>doParentLogin(true);
+
 function boot(){
   const fb=window.gyFB;
   TODAY=fb.todayYmd();
-  const doLogin=async()=>{
-    try{await fb.loginGoogle()}catch(e){toast('登入失敗：'+(e.message||e))}
-  };
-  $('#loginBtn').onclick=doLogin;
-  $('#loginBtn2').onclick=doLogin;
   $('#logoutBtn').onclick=()=>fb.logoutGoogle();
 
   fb.onUser(user=>{

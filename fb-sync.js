@@ -44,7 +44,11 @@ provider.setCustomParameters({ prompt: 'select_account' });
 
 // 啟用登入持久保存與 Firestore 離線快取
 setPersistence(auth, browserLocalPersistence).catch(() => {});
-getRedirectResult(auth).catch(() => {});
+getRedirectResult(auth).catch((err) => {
+  if (err && err.code) {
+    window.dispatchEvent(new CustomEvent('gyfb-error', { detail: err }));
+  }
+});
 
 // ---------- IndexedDB 照片本機儲存（不再塞進 5MB 上限的 localStorage） ----------
 const IDB_NAME = 'hw-proofs-db';
@@ -147,8 +151,21 @@ export function getUser() {
 }
 
 export async function loginGoogle() {
-  const res = await signInWithPopup(auth, provider);
+  const popupPromise = signInWithPopup(auth, provider);
+  const timeoutPromise = new Promise((_, rej) => {
+    setTimeout(() => {
+      const e = new Error('Google 登入視窗逾時未回應，請再點一次或改用電腦／Chrome 瀏覽器');
+      e.code = 'auth/timeout';
+      rej(e);
+    }, 25000);
+  });
+  const res = await Promise.race([popupPromise, timeoutPromise]);
   return res.user;
+}
+
+export async function loginGoogleRedirect() {
+  await signInWithRedirect(auth, provider);
+  return null;
 }
 
 export async function logoutGoogle() {
@@ -377,6 +394,7 @@ window.gyFB = {
   onUser,
   getUser,
   loginGoogle,
+  loginGoogleRedirect,
   logoutGoogle,
   todayYmd,
   saveDayCloud,
