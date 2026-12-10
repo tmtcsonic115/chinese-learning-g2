@@ -19,6 +19,7 @@ import {
   getDoc,
   addDoc,
   updateDoc,
+  deleteField,
   onSnapshot,
   query,
   orderBy,
@@ -271,6 +272,16 @@ export async function ackCommand(cmdId) {
   });
 }
 
+// 平板聽完語音後清除雲端音檔（僅保留紀錄與時間，釋放 Firestore 空間）
+export async function clearCommandAudio(cmdId) {
+  if (!currentUser || !cmdId) return;
+  await updateDoc(commandDocRef(cmdId), {
+    audio: deleteField(),
+    audioCleared: true,
+    playedAt: Date.now()
+  });
+}
+
 // 平板端監聽尚未確認的新指令
 export function watchPendingCommands(cb) {
   const q = query(commandsColRef(), where('ack', '==', false));
@@ -311,6 +322,7 @@ window.gyFB = {
   watchMetaCloud,
   sendCommand,
   ackCommand,
+  clearCommandAudio,
   watchPendingCommands,
   watchRecentCommands,
   idbPutPhoto,

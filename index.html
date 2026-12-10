@@ -364,7 +364,14 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     pushLiveStatus();
   };
 
-  let lastBlobUrl=null;
+  let lastBlobUrl=null, currentVoiceCmdId=null;
+  function clearCurrentVoiceCloud(){
+    if(!currentVoiceCmdId)return;
+    const cid=currentVoiceCmdId;
+    currentVoiceCmdId=null;
+    const fb=window.gyFB;
+    if(fb&&fb.clearCommandAudio)fb.clearCommandAudio(cid).catch(()=>{});
+  }
   function dataUrlToBlobUrl(dataUrl, fallbackMime){
     try{
       const parts=String(dataUrl||'').split(',');
@@ -381,12 +388,15 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     }catch(e){return dataUrl}
   }
   function playVoiceOverlay(cmd){
+    clearCurrentVoiceCloud();
+    currentVoiceCmdId=cmd.id||null;
     lastVoiceSrc=dataUrlToBlobUrl(cmd.audio||'', cmd.mime);
     lastTtsText=null;
     $('#pVoiceT').textContent='爸爸媽媽傳來語音！';
     $('#pVoiceP').textContent=`語音長度約 ${cmd.duration||''} 秒`;
     const au=$('#pVoiceAudio');
     au.classList.remove('hidden');
+    au.onended=()=>clearCurrentVoiceCloud();
     au.src=lastVoiceSrc;
     au.load();
     $('#pVoiceOv').classList.remove('hidden');
@@ -419,8 +429,12 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     else if(lastTtsText){try{say(lastTtsText)}catch(e){}}
   };
   $('#pVoiceOk').onclick=()=>{
+    clearCurrentVoiceCloud();
     $('#pVoiceOv').classList.add('hidden');
-    try{$('#pVoiceAudio').pause()}catch(e){}
+    const au=$('#pVoiceAudio');
+    try{au.pause();au.onended=null;au.removeAttribute('src');au.load()}catch(e){}
+    if(lastBlobUrl){try{URL.revokeObjectURL(lastBlobUrl)}catch(e){} lastBlobUrl=null}
+    lastVoiceSrc=null;
     try{speechSynthesis.cancel()}catch(e){}
   };
 

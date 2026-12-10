@@ -364,7 +364,7 @@ function renderCommands(list){
   ul.innerHTML=list.slice(0,10).map(c=>{
     const icon=c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
     const label=c.type==='voice'?`語音訊息（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
-    const badge=c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
+    const badge=c.audioCleared?`<span class="badge ok">✓ 已收聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
     return `<li><span>${icon} ${esc(label)} <small style="color:var(--soft)">${hm(c.at)}</small></span>${badge}</li>`;
   }).join('');
 }
