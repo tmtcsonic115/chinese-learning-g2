@@ -158,6 +158,11 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 .tv-bar .tv-close{background:var(--red);border-color:var(--red);color:#fff}
 .tv iframe{flex:1;width:100%;border:0;background:#fff}
 </style>
+<style>
+.fab-talk{position:fixed;right:18px;bottom:18px;z-index:42;display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;border:3px solid #fff;background:var(--red);color:#fff;font-size:19px;font-weight:700;box-shadow:0 6px 20px rgba(224,78,43,.38);cursor:pointer}
+.fab-talk:active{transform:scale(.96)}
+</style>
+<button class="fab-talk" id="bTalk" type="button" title="傳語音給爸爸媽媽">🎙️ 找爸媽</button>
 <div class="ov hidden" id="pVoiceOv" role="dialog" aria-modal="true" aria-labelledby="pVoiceT" style="z-index:65">
   <div class="pv-dlg">
     <div style="font-size:56px;line-height:1;margin-bottom:6px">🎙️</div>
@@ -178,6 +183,31 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
     <div class="pv-btns">
       <button class="pv-ok" id="pTaskGo" type="button">🚀 馬上打開</button>
       <button class="pv-play" id="pTaskLater" type="button">等一下再做</button>
+    </div>
+  </div>
+</div>
+<div class="ov hidden" id="kidVoiceOv" role="dialog" aria-modal="true" aria-labelledby="kvTitle" style="z-index:67">
+  <div class="pv-dlg">
+    <div style="font-size:52px;line-height:1;margin-bottom:4px">👧🎙️</div>
+    <h3 id="kvTitle">傳語音給爸爸媽媽</h3>
+    <p id="kvTimer" style="font-size:19px;margin:4px 0 12px;color:var(--soft)">按下面紅色按鈕開始說話（最長 25 秒）</p>
+    <div class="pv-btns" style="margin-bottom:10px">
+      <button class="pv-ok" id="kvRecBtn" type="button">🎙️ 開始說話</button>
+    </div>
+    <div id="kvPreview" class="hidden" style="margin:8px 0 12px">
+      <audio id="kvAudio" controls playsinline style="width:100%;margin-bottom:10px"></audio>
+      <div class="pv-btns">
+        <button class="pv-play" id="kvSendBtn" type="button" style="background:#16a34a;color:#fff">📤 傳給爸爸媽媽</button>
+        <button class="pv-play" id="kvCancelBtn" type="button">🔄 重錄</button>
+      </div>
+    </div>
+    <div id="kvChips" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 14px">
+      <button type="button" class="kv-chip" style="padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:16px">爸爸媽媽我寫完了！</button>
+      <button type="button" class="kv-chip" style="padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:16px">這題我不會，可以教我嗎？</button>
+      <button type="button" class="kv-chip" style="padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:16px">我可以休息一下嗎？</button>
+    </div>
+    <div class="pv-btns">
+      <button class="pv-play" id="kvCloseBtn" type="button" style="background:var(--line);color:var(--ink)">✕ 關閉</button>
     </div>
   </div>
 </div>
@@ -451,6 +481,118 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   };
   $('#pTaskLater').onclick=()=>$('#pTaskOv').classList.add('hidden');
 
+  // 女兒傳語音 / 快捷訊息給家長
+  let kvRec=null, kvChunks=[], kvStart=0, kvIv=null, kvDataUrl=null, kvDur=0, kvMime='', kvPreviewUrl=null;
+  function kvReset(){
+    clearInterval(kvIv);
+    if(kvRec&&kvRec.state==='recording'){try{kvRec.stop()}catch(e){}}
+    kvRec=null; kvDataUrl=null; kvDur=0;
+    if(kvPreviewUrl){try{URL.revokeObjectURL(kvPreviewUrl)}catch(e){} kvPreviewUrl=null}
+    $('#kvRecBtn').textContent='🎙️ 開始說話';
+    $('#kvRecBtn').style.background='var(--red)';
+    $('#kvPreview').classList.add('hidden');
+    $('#kvTimer').textContent='按下面紅色按鈕開始說話（最長 25 秒）';
+  }
+  $('#bTalk').onclick=()=>{
+    unlockAll&&unlockAll();
+    kvReset();
+    $('#kidVoiceOv').classList.remove('hidden');
+  };
+  $('#kvCloseBtn').onclick=()=>{
+    kvReset();
+    $('#kidVoiceOv').classList.add('hidden');
+  };
+  $('#kvCancelBtn').onclick=()=>kvReset();
+  $('#kvRecBtn').onclick=async()=>{
+    if(kvRec&&kvRec.state==='recording'){
+      kvRec.stop();
+      clearInterval(kvIv);
+      $('#kvRecBtn').textContent='🎙️ 開始說話';
+      $('#kvRecBtn').style.background='var(--red)';
+      return;
+    }
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      toast('這台平板不支援網頁錄音，可以用下面快捷按鈕通知爸媽喔');
+      return;
+    }
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)));
+      kvRec=mime?new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000}):new MediaRecorder(stream);
+      kvMime=kvRec.mimeType||mime||'audio/webm';
+      kvChunks=[];
+      kvRec.ondataavailable=e=>{if(e.data&&e.data.size>0)kvChunks.push(e.data)};
+      kvRec.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(kvChunks,{type:kvMime});
+        kvDur=Math.max(1,Math.round((Date.now()-kvStart)/1000));
+        if(kvPreviewUrl)try{URL.revokeObjectURL(kvPreviewUrl)}catch(e){}
+        kvPreviewUrl=URL.createObjectURL(blob);
+        $('#kvAudio').src=kvPreviewUrl;
+        const reader=new FileReader();
+        reader.onload=()=>{
+          kvDataUrl=reader.result;
+          $('#kvPreview').classList.remove('hidden');
+          $('#kvTimer').textContent=`錄好了（${kvDur} 秒）！可以試聽或按綠色按鈕傳給爸媽`;
+        };
+        reader.readAsDataURL(blob);
+      };
+      kvStart=Date.now();
+      kvRec.start();
+      $('#kvPreview').classList.add('hidden');
+      $('#kvRecBtn').textContent='⏹ 說完了（按這裡停止）';
+      $('#kvRecBtn').style.background='#b91c1c';
+      $('#kvTimer').textContent='錄音中 0 秒…';
+      clearInterval(kvIv);
+      kvIv=setInterval(()=>{
+        const s=Math.floor((Date.now()-kvStart)/1000);
+        $('#kvTimer').textContent=`錄音中 ${s} 秒（最長 25 秒）`;
+        if(s>=25&&kvRec&&kvRec.state==='recording'){kvRec.stop();clearInterval(kvIv)}
+      },300);
+    }catch(err){
+      toast('請允許平板使用麥克風才能錄音喔');
+    }
+  };
+  $('#kvSendBtn').onclick=async()=>{
+    const fb=window.gyFB;
+    if(!fb||!fb.getUser()){toast('請先按右上角「登入」再傳給爸爸媽媽');return}
+    if(!kvDataUrl)return;
+    if(kvDataUrl.length>900000){toast('語音太長了，請錄 20 秒以內喔');return}
+    $('#kvSendBtn').disabled=true;
+    try{
+      await fb.sendCommand({
+        type:'kid_voice',
+        audio:kvDataUrl,
+        mime:kvMime,
+        duration:kvDur,
+        label:'女兒語音'
+      });
+      toast('🎙️ 語音已經傳給爸爸媽媽囉！');
+      kvReset();
+      $('#kidVoiceOv').classList.add('hidden');
+    }catch(e){
+      toast('傳送失敗：'+(e.message||e));
+    }
+    $('#kvSendBtn').disabled=false;
+  };
+  document.querySelectorAll('#kvChips .kv-chip').forEach(btn=>{
+    btn.onclick=async()=>{
+      const fb=window.gyFB;
+      if(!fb||!fb.getUser()){toast('請先按右上角「登入」再傳給爸爸媽媽');return}
+      const txt=btn.textContent.trim();
+      btn.disabled=true;
+      try{
+        await fb.sendCommand({type:'kid_msg',text:txt,label:'女兒訊息'});
+        toast('📩 已通知爸爸媽媽：「'+txt+'」');
+        kvReset();
+        $('#kidVoiceOv').classList.add('hidden');
+      }catch(e){
+        toast('傳送失敗：'+(e.message||e));
+      }
+      btn.disabled=false;
+    };
+  });
+
   function pushLiveStatus(overrideMode){
     const fb=window.gyFB;
     if(!fb||!fb.getUser())return;
@@ -531,6 +673,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     // 3. 監聽家長即時指令（語音／文字播報／派送網址）
     unsubCmd=fb.watchPendingCommands(cmds=>{
       cmds.forEach(cmd=>{
+        if(cmd.type==='kid_voice'||cmd.type==='kid_msg')return;
         if(handledCmds.has(cmd.id))return;
         handledCmds.add(cmd.id);
         fb.ackCommand(cmd.id).catch(()=>{});

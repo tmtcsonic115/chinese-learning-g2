@@ -121,6 +121,10 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 
   <div id="dash" class="hidden">
     <div id="errBanner" class="card hidden" style="border:2px solid #c62f2f;background:#fef2f2;color:#991b1b"></div>
+    <section id="kidInbox" class="card hidden" style="border:2.5px solid #e04e2b;background:#fff7ed">
+      <h2 style="color:#c2410c"><span>👧 女兒傳來新語音／訊息！</span><span class="badge wait" id="kidInboxCount"></span></h2>
+      <div id="kidInboxList" style="display:grid;gap:10px"></div>
+    </section>
     <!-- 1. 即時監看 -->
     <section class="card">
       <h2>
@@ -355,16 +359,116 @@ function renderDay(){
   renderStatus();
 }
 
+const seenKidIds=new Set();
+const kidBlobUrls=new Map();
+function dataUrlToBlobUrlP(dataUrl, fallbackMime){
+  try{
+    const parts=String(dataUrl||'').split(',');
+    if(parts.length<2)return dataUrl;
+    const m=parts[0].match(/data:([^;,]+)/i);
+    const mime=(m&&m[1])||fallbackMime||'audio/webm';
+    const bin=atob(parts[1]);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([bytes],{type:mime}));
+  }catch(e){return dataUrl}
+}
+function playParentChime(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return;
+    const ctx=new AC(), t=ctx.currentTime;
+    [880,1175].forEach((f,i)=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t+i*.16);
+      g.gain.linearRampToValueAtTime(.25,t+i*.16+.02);
+      g.gain.exponentialRampToValueAtTime(.001,t+i*.16+.35);
+      o.connect(g).connect(ctx.destination);
+      o.start(t+i*.16); o.stop(t+i*.16+.4);
+    });
+  }catch(e){}
+}
+async function markKidDone(cmdId, isVoice){
+  const fb=window.gyFB;
+  if(!fb)return;
+  try{
+    await fb.ackCommand(cmdId);
+    if(isVoice&&fb.clearCommandAudio)await fb.clearCommandAudio(cmdId);
+    if(kidBlobUrls.has(cmdId)){try{URL.revokeObjectURL(kidBlobUrls.get(cmdId))}catch(e){} kidBlobUrls.delete(cmdId)}
+    toast(isVoice?'✓ 已收聽並自動清除雲端音檔':'✓ 已標記為已讀');
+  }catch(e){
+    toast('更新失敗：'+(e.message||e));
+  }
+}
+function renderKidInbox(list){
+  const box=$('#kidInbox'), wrap=$('#kidInboxList');
+  const unread=(list||[]).filter(c=>(c.type==='kid_voice'||c.type==='kid_msg')&&!c.ack);
+  if(!unread.length){
+    box.classList.add('hidden');
+    wrap.innerHTML='';
+    return;
+  }
+  box.classList.remove('hidden');
+  $('#kidInboxCount').textContent=`${unread.length} 則未讀`;
+  let hasNew=false;
+  unread.forEach(c=>{if(!seenKidIds.has(c.id)){seenKidIds.add(c.id);hasNew=true}});
+  if(hasNew)playParentChime();
+  wrap.innerHTML='';
+  unread.forEach(c=>{
+    const row=document.createElement('div');
+    row.style.cssText='background:#fff;border:1.5px solid #fdba74;border-radius:14px;padding:10px 12px;display:grid;gap:8px';
+    if(c.type==='kid_voice'&&c.audio){
+      let bUrl=kidBlobUrls.get(c.id);
+      if(!bUrl){bUrl=dataUrlToBlobUrlP(c.audio,c.mime);kidBlobUrls.set(c.id,bUrl)}
+      row.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <b>🎙️ 女兒語音（${c.duration||'?'} 秒）</b>
+        <small style="color:var(--soft)">${hm(c.at)}</small>
+      </div>`;
+      const au=document.createElement('audio');
+      au.controls=true; au.playsInline=true; au.style.width='100%';
+      au.src=bUrl;
+      au.onended=()=>markKidDone(c.id,true);
+      const btns=document.createElement('div');
+      btns.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+      const doneBtn=document.createElement('button');
+      doneBtn.type='button'; doneBtn.className='btn ok';
+      doneBtn.textContent='✓ 聽完了（清除雲端音檔）';
+      doneBtn.onclick=()=>markKidDone(c.id,true);
+      btns.appendChild(doneBtn);
+      row.appendChild(au);
+      row.appendChild(btns);
+    }else{
+      row.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <b style="font-size:18px">💬 ${esc(c.text||'女兒傳來訊息')}</b>
+        <small style="color:var(--soft)">${hm(c.at)}</small>
+      </div>`;
+      const okBtn=document.createElement('button');
+      okBtn.type='button'; okBtn.className='btn ok'; okBtn.style.justifySelf='start';
+      okBtn.textContent='✓ 知道了';
+      okBtn.onclick=()=>markKidDone(c.id,false);
+      row.appendChild(okBtn);
+    }
+    wrap.appendChild(row);
+  });
+}
+
 function renderCommands(list){
+  renderKidInbox(list);
   const ul=$('#cmdList');
   if(!list||!list.length){
     ul.innerHTML='<li class="msg">還沒有傳送紀錄</li>';
     return;
   }
-  ul.innerHTML=list.slice(0,10).map(c=>{
-    const icon=c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
-    const label=c.type==='voice'?`語音訊息（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
-    const badge=c.audioCleared?`<span class="badge ok">✓ 已收聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
+  ul.innerHTML=list.slice(0,12).map(c=>{
+    const icon=c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
+    const label=c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
+    let badge;
+    if(c.type==='kid_voice'||c.type==='kid_msg'){
+      badge=c.audioCleared?`<span class="badge ok">✓ 家長已聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 家長已讀 ${hm(c.ackAt)}</span>`:`<span class="badge wait">🔔 待家長收聽</span>`;
+    }else{
+      badge=c.audioCleared?`<span class="badge ok">✓ 已收聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
+    }
     return `<li><span>${icon} ${esc(label)} <small style="color:var(--soft)">${hm(c.at)}</small></span>${badge}</li>`;
   }).join('');
 }
