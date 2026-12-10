@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>家長監控台｜作業監視器</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#ffb36b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<script type="module" src="fb-sync.js"></script>
+<style>
+:root{
+  --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
+  --red:#e04e2b;--sun:#ffc845;--ok:#2f7d32;--warn:#d97706;--accent:#ffb36b;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif;padding-bottom:48px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{background:linear-gradient(180deg,var(--accent),var(--bg));padding:16px 14px 10px}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px}
+.headrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8px}
+.authbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:var(--paper);border:2px solid var(--line);font-size:14px}
+.btn{min-height:44px;padding:6px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.soft{border-color:var(--line);font-weight:400}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;padding:16px;margin:14px 0;box-shadow:0 2px 8px rgba(59,36,24,.04)}
+.card h2{font-size:20px;margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.msg{font-size:14px;color:var(--soft);margin:4px 0}
+.grid2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:780px){.grid2{grid-template-columns:1fr 1fr}}
+/* 即時狀態 */
+.live-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.dot{width:11px;height:11px;border-radius:50%;display:inline-block;background:#9ca3af}
+.dot.on{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.2)}
+.dot.idle{background:#f59e0b}
+.doing-box{background:#fff3e4;border:2px solid var(--red);border-radius:16px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.doing-box.idle{background:var(--paper);border-color:var(--line)}
+.doing-name{font-size:20px;font-weight:700}
+.doing-time{font-size:28px;font-weight:700;color:var(--red);font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#fffaf3;border:1.5px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center}
+.kpi small{display:block;font-size:13px;color:var(--soft)}
+.kpi b{font-size:21px}
+/* 語音錄製 */
+.rec-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0}
+.rec-btn{min-height:54px;padding:8px 20px;border-radius:16px;border:0;background:var(--red);color:#fff;font-size:18px;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.rec-btn.recording{background:#b91c1c;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.03);opacity:.88}}
+.rec-preview{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#fff3e4;border:1.5px solid var(--line);border-radius:14px;padding:10px;margin:8px 0}
+.rec-preview audio{max-width:100%;height:38px}
+.tts-row{display:flex;gap:8px;margin-top:10px}
+.tts-row input,.form-row input,.form-row select{min-height:44px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:4px 10px;border-radius:99px;border:1.5px dashed var(--line);background:#fff;font-size:13px}
+.chip:hover{border-style:solid;border-color:var(--red)}
+/* 派送網址 */
+.form-col{display:grid;gap:8px}
+.form-row{display:flex;gap:8px;flex-wrap:wrap}
+.chkrow{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;margin:4px 0}
+.chkrow label{display:inline-flex;align-items:center;gap:6px}
+.chkrow input{width:18px;height:18px}
+/* 聯絡簿清單 */
+.items{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.it{display:flex;align-items:center;gap:10px;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+.it.doing{border-color:var(--red);background:#fff5eb}
+.it.done{border-color:#86efac;background:#f7fee7}
+.sj{flex:none;font-size:13px;color:#fff;padding:2px 8px;border-radius:8px;background:#a0622d}
+.nm{flex:1;font-size:17px;font-weight:700}
+.nm small{display:block;font-size:13px;color:var(--soft);font-weight:400}
+.nm a{font-size:13px;color:#2563eb;word-break:break-all}
+.pf-thumb{width:56px;height:56px;object-fit:cover;border-radius:10px;border:2px solid var(--line);cursor:pointer;flex:none}
+.del-btn{border:1.5px solid var(--line);background:none;border-radius:10px;width:36px;height:36px;color:var(--soft);font-size:18px}
+/* 指令紀錄 */
+.cmd-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.cmd-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:#fff;border:1px solid var(--line)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.badge.ok{background:#dcfce7;color:#166534}
+.badge.wait{background:#fef3c7;color:#92400e}
+/* 圖片燈箱 */
+.lb{position:fixed;inset:0;background:rgba(20,10,5,.82);display:grid;place-items:center;padding:16px;z-index:50}
+.lb img{max-width:96vw;max-height:88vh;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.lb button{position:fixed;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:12px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.login-gate{text-align:center;padding:36px 20px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap headrow">
+    <h1>📱 家長即時監控台</h1>
+    <div class="authbar">
+      <span class="pill" id="userBadge">尚未登入</span>
+      <button class="btn main" id="loginBtn">登入 Google</button>
+      <button class="btn soft hidden" id="logoutBtn">登出</button>
+      <a class="btn soft" href="index.html">平板畫面</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card login-gate" id="loginGate">
+    <h2>請先登入 Google 帳號</h2>
+    <p class="msg">使用與女兒平板相同的 Google 帳號登入，即可即時查看聯絡簿、作業進度、傳送語音與派送任務網址。</p>
+    <button class="btn main" id="loginBtn2" style="margin-top:12px;min-height:52px;font-size:18px">使用 Google 帳號登入</button>
+  </section>
+
+  <div id="dash" class="hidden">
+    <!-- 1. 即時監看 -->
+    <section class="card">
+      <h2>
+        <span>👀 女兒目前狀態</span>
+        <span class="pill" id="onlinePill"><span class="dot" id="onlineDot"></span><span id="onlineTxt">等待平板連線…</span></span>
+      </h2>
+      <div class="doing-box idle" id="doingBox">
+        <div>
+          <div class="msg" id="curTabTxt" style="margin:0">目前分頁：—</div>
+          <div class="doing-name" id="doingName">目前沒有計時中的作業</div>
+        </div>
+        <div class="doing-time" id="doingTime">--:--</div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><small>今日完成</small><b id="kProg">0 / 0</b></div>
+        <div class="kpi"><small>目前點數</small><b id="kPts">⭐ 0</b></div>
+        <div class="kpi"><small>今天喝水</small><b id="kWater">💧 0</b></div>
+        <div class="kpi"><small>今天廁所</small><b id="kWc">🚽 0</b></div>
+      </div>
+    </section>
+
+    <div class="grid2">
+      <!-- 2. 即時語音 & 文字播報 -->
+      <section class="card">
+        <h2>🎙️ 傳送即時語音到平板</h2>
+        <p class="msg">錄完音按「傳送到平板」，女兒平板會叮咚一聲直接播放你的聲音。</p>
+        <div class="rec-row">
+          <button class="rec-btn" id="recBtn" type="button">🎙️ 開始錄音</button>
+          <span id="recTimer" class="msg" style="font-size:16px;font-weight:700"></span>
+        </div>
+        <div class="rec-preview hidden" id="recPreview">
+          <audio id="recAudio" controls></audio>
+          <button class="btn ok" id="sendVoiceBtn" type="button">📤 傳送到平板</button>
+          <button class="btn soft" id="cancelVoiceBtn" type="button">重錄</button>
+        </div>
+        <div class="tts-row">
+          <input id="ttsInput" type="text" placeholder="或直接打字，讓平板唸出來…" maxlength="120">
+          <button class="btn main" id="sendTtsBtn" type="button">🔊 唸出</button>
+        </div>
+        <div class="chips" id="ttsChips">
+          <button class="chip" type="button">加油喔，專心寫作業！</button>
+          <button class="chip" type="button">寫完記得檢查字有沒有寫漂亮</button>
+          <button class="chip" type="button">辛苦了，去喝口水休息一下吧！</button>
+          <button class="chip" type="button">寫完這項記得拍照給爸爸看喔</button>
+        </div>
+      </section>
+
+      <!-- 3. 派送任務網址 -->
+      <section class="card">
+        <h2>🚀 派送任務網址到平板</h2>
+        <p class="msg">可派送 YouTube 影片、Wordwall、因材網、Google 表單等連結。</p>
+        <form class="form-col" id="urlForm">
+          <div class="form-row">
+            <select id="urlSubj" style="flex:0 0 92px">
+              <option>國語</option><option>數學</option><option>英語</option><option>生活</option><option>其他</option>
+            </select>
+            <input id="urlTitle" type="text" placeholder="任務名稱，例如：九九乘法練習" required maxlength="60">
+          </div>
+          <div class="form-row">
+            <input id="urlHref" type="url" placeholder="貼上網址 https://..." required>
+          </div>
+          <div class="chkrow">
+            <label><input type="checkbox" id="urlAddToday" checked>同時加入今日聯絡簿</label>
+            <label><input type="checkbox" id="urlAutoOpen" checked>平板立即跳出提醒</label>
+          </div>
+          <button class="btn main" type="submit">🚀 派送任務到平板</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- 4. 今日聯絡簿即時同步 & 完成照片 -->
+    <section class="card">
+      <h2>
+        <span>📒 今日聯絡簿（即時同步）</span>
+        <span class="msg" id="dayDateTxt" style="margin:0"></span>
+      </h2>
+      <form class="form-row" id="pAddForm">
+        <select id="pSubj" style="flex:0 0 92px">
+          <option>國語</option><option>數學</option><option>英語</option><option>生活</option><option>其他</option>
+        </select>
+        <input id="pName" type="text" placeholder="家長直接幫女兒新增一項作業…" maxlength="60">
+        <button class="btn main" type="submit">＋ 新增</button>
+      </form>
+      <ul class="items" id="itemsList"></ul>
+    </section>
+
+    <!-- 5. 最近送出的語音與任務紀錄 -->
+    <section class="card">
+      <h2>📨 最近傳送紀錄</h2>
+      <ul class="cmd-list" id="cmdList"><li class="msg">還沒有傳送紀錄</li></ul>
+    </section>
+  </div>
+</main>
+
+<div class="lb hidden" id="lightbox">
+  <button id="lbClose" aria-label="關閉">×</button>
+  <img id="lbImg" alt="作業完成照片">
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const mins=ms=>{const m=Math.max(1,Math.round((ms||0)/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
+const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
+const MODE_NAME={today:'今天作業',review:'國語生字複習',homework:'國語ㄋ本',math:'數學練習',english:'英語練習',points:'加分項目',shop:'兌換獎勵',task:'外部任務視窗'};
+
+function toast(t){
+  const el=$('#toast');el.textContent=t;el.classList.add('on');
+  clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2800);
+}
+
+let unsubs=[];
+let liveStatus=null;
+let todayData=null;
+let TODAY='';
+const photoCache=new Map();
+
+function clearSubs(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
+
+function renderStatus(){
+  const s=liveStatus||{};
+  const now=Date.now();
+  const diff=s.lastSeen?Math.max(0,Math.floor((now-s.lastSeen)/1000)):999999;
+  const dot=$('#onlineDot'),txt=$('#onlineTxt');
+  if(diff<65){dot.className='dot on';txt.textContent='平板在線中'}
+  else if(diff<600){dot.className='dot idle';txt.textContent=`${Math.floor(diff/60)} 分前上線`}
+  else{dot.className='dot';txt.textContent=s.lastSeen?`離線（最後 ${hm(s.lastSeen)}）`:'尚未偵測到平板連線'}
+
+  const extra=s.wcOpen?'（🚽 上廁所中）':(s.actRunning==='piano'?'（🎹 練鋼琴中）':s.actRunning==='sport'?'（🏃 運動中）':'');
+  $('#curTabTxt').textContent=`目前分頁：${MODE_NAME[s.mode]||s.mode||'—'}${extra}`;
+
+  // 優先以今日清單中 status==='doing' 的作業為準，其次用 liveStatus
+  const items=(todayData&&todayData.items)||[];
+  const doingItem=items.find(x=>x.status==='doing');
+  const dName=doingItem?doingItem.name:s.doingName;
+  const dStart=doingItem?doingItem.start:s.doingStart;
+  const box=$('#doingBox');
+  if(dName&&dStart){
+    box.classList.remove('idle');
+    $('#doingName').textContent=`正在寫：${dName}`;
+    const sec=Math.max(0,Math.floor((now-dStart)/1000));
+    const h=Math.floor(sec/3600);
+    $('#doingTime').textContent=(h?h+':':'')+pad(Math.floor(sec%3600/60))+':'+pad(sec%60);
+  }else{
+    box.classList.add('idle');
+    $('#doingName').textContent=items.length&&items.every(x=>x.status==='done')?'🎉 今天作業全部完成了！':'目前沒有計時中的作業';
+    $('#doingTime').textContent='--:--';
+  }
+
+  const doneCnt=items.filter(x=>x.status==='done').length;
+  $('#kProg').textContent=`${doneCnt} / ${items.length}`;
+  $('#kPts').textContent=`⭐ ${s.points??0}`;
+  $('#kWater').textContent=`💧 ${s.water??0}`;
+  $('#kWc').textContent=`🚽 ${s.wc??0}`;
+}
+
+setInterval(renderStatus,1000);
+
+async function ensureProofThumb(dateStr, itemId, imgEl){
+  const key=`${dateStr}_${itemId}`;
+  if(photoCache.has(key)){
+    imgEl.src=photoCache.get(key);
+    imgEl.classList.remove('hidden');
+    return;
+  }
+  const url=await window.gyFB.loadProofPhoto(dateStr, itemId);
+  if(url){
+    photoCache.set(key, url);
+    imgEl.src=url;
+    imgEl.classList.remove('hidden');
+  }
+}
+
+function renderDay(){
+  $('#dayDateTxt').textContent=TODAY;
+  const items=(todayData&&todayData.items)||[];
+  const ul=$('#itemsList');
+  if(!items.length){
+    ul.innerHTML='<li class="msg" style="padding:8px 0">女兒今天還沒輸入聯絡簿作業，你可以在上方直接幫她新增。</li>';
+    renderStatus();
+    return;
+  }
+  ul.innerHTML=items.map(x=>{
+    const st=x.status==='done'?`✅ ${hm(x.start)}–${hm(x.end)}（花了 ${mins(x.ms)}）`:x.status==='doing'?`⏱ ${hm(x.start)} 開始寫…`:'還沒開始';
+    const urlPart=x.url?`<div><a href="${esc(x.url)}" target="_blank" rel="noopener">🔗 ${esc(x.url)}</a></div>`:'';
+    const delPart=x.status==='todo'?`<button class="del-btn" data-del="${esc(x.id)}" title="刪除">×</button>`:'';
+    const proofPart=x.hasProof?`<img class="pf-thumb hidden" data-proof="${esc(x.id)}" alt="完成照片" title="點我放大看照片">`:'';
+    return `<li class="it ${x.status}">
+      <span class="sj" style="background:${SUBJ[x.subject]||SUBJ.其他}">${esc(x.subject||'其他')}</span>
+      <div class="nm">${esc(x.name)}<small>${st}</small>${urlPart}</div>
+      ${proofPart}${delPart}
+    </li>`;
+  }).join('');
+
+  ul.querySelectorAll('img[data-proof]').forEach(img=>{
+    ensureProofThumb(TODAY, img.dataset.proof, img);
+  });
+  renderStatus();
+}
+
+function renderCommands(list){
+  const ul=$('#cmdList');
+  if(!list||!list.length){
+    ul.innerHTML='<li class="msg">還沒有傳送紀錄</li>';
+    return;
+  }
+  ul.innerHTML=list.slice(0,10).map(c=>{
+    const icon=c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
+    const label=c.type==='voice'?`語音訊息（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
+    const badge=c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
+    return `<li><span>${icon} ${esc(label)} <small style="color:var(--soft)">${hm(c.at)}</small></span>${badge}</li>`;
+  }).join('');
+}
+
+// ---------- 語音錄製 ----------
+let mediaRec=null, recChunks=[], recStart=0, recInterval=null, pendingAudioDataUrl=null, pendingDuration=0, pendingMime='';
+
+function stopRecordingUI(){
+  clearInterval(recInterval);
+  $('#recBtn').classList.remove('recording');
+  $('#recBtn').textContent='🎙️ 開始錄音';
+}
+
+$('#recBtn').onclick=async()=>{
+  if(mediaRec&&mediaRec.state==='recording'){
+    mediaRec.stop();
+    stopRecordingUI();
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    toast('這個瀏覽器不支援錄音，請改用 Chrome 或 Safari');
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm',''].find(t=>!t||(window.MediaRecorder&&MediaRecorder.isTypeSupported(t)));
+    mediaRec=mime?new MediaRecorder(stream,{mimeType:mime,audioBitsPerSecond:32000}):new MediaRecorder(stream);
+    pendingMime=mediaRec.mimeType||mime||'audio/webm';
+    recChunks=[];
+    mediaRec.ondataavailable=e=>{if(e.data&&e.data.size>0)recChunks.push(e.data)};
+    mediaRec.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      const blob=new Blob(recChunks,{type:pendingMime});
+      pendingDuration=Math.max(1,Math.round((Date.now()-recStart)/1000));
+      const reader=new FileReader();
+      reader.onload=()=>{
+        pendingAudioDataUrl=reader.result;
+        $('#recAudio').src=pendingAudioDataUrl;
+        $('#recPreview').classList.remove('hidden');
+        $('#recTimer').textContent=`已錄製 ${pendingDuration} 秒，可試聽或直接傳送`;
+      };
+      reader.readAsDataURL(blob);
+    };
+    recStart=Date.now();
+    mediaRec.start();
+    $('#recPreview').classList.add('hidden');
+    $('#recBtn').classList.add('recording');
+    $('#recBtn').textContent='⏹ 停止錄音';
+    $('#recTimer').textContent='錄音中 0 秒（最長 25 秒）';
+    clearInterval(recInterval);
+    recInterval=setInterval(()=>{
+      const s=Math.floor((Date.now()-recStart)/1000);
+      $('#recTimer').textContent=`錄音中 ${s} 秒（最長 25 秒）`;
+      if(s>=25&&mediaRec&&mediaRec.state==='recording'){mediaRec.stop();stopRecordingUI()}
+    },300);
+  }catch(err){
+    toast('無法開啟麥克風，請允許瀏覽器使用麥克風權限');
+  }
+};
+
+$('#cancelVoiceBtn').onclick=()=>{
+  pendingAudioDataUrl=null;
+  $('#recPreview').classList.add('hidden');
+  $('#recTimer').textContent='';
+};
+
+$('#sendVoiceBtn').onclick=async()=>{
+  if(!pendingAudioDataUrl)return;
+  if(pendingAudioDataUrl.length>900000){toast('語音檔太大，請錄短一點（20 秒內）');return}
+  $('#sendVoiceBtn').disabled=true;
+  try{
+    await window.gyFB.sendCommand({
+      type:'voice',
+      audio:pendingAudioDataUrl,
+      mime:pendingMime,
+      duration:pendingDuration,
+      label:'爸爸媽媽語音'
+    });
+    toast('🎙️ 語音已傳送到平板！');
+    pendingAudioDataUrl=null;
+    $('#recPreview').classList.add('hidden');
+    $('#recTimer').textContent='';
+  }catch(e){
+    toast('傳送失敗：'+(e.message||e));
+  }
+  $('#sendVoiceBtn').disabled=false;
+};
+
+// ---------- 文字轉語音播報 ----------
+async function sendTTS(text){
+  const t=(text||'').trim();
+  if(!t)return;
+  try{
+    await window.gyFB.sendCommand({type:'tts',text:t});
+    toast('🔊 已傳送到平板播報！');
+    $('#ttsInput').value='';
+  }catch(e){toast('傳送失敗：'+(e.message||e))}
+}
+$('#sendTtsBtn').onclick=()=>sendTTS($('#ttsInput').value);
+$('#ttsInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendTTS($('#ttsInput').value)}});
+$('#ttsChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sendTTS(b.textContent)});
+
+// ---------- 派送任務網址 ----------
+$('#urlForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const title=$('#urlTitle').value.trim();
+  const url=$('#urlHref').value.trim();
+  const subject=$('#urlSubj').value;
+  const addToToday=$('#urlAddToday').checked;
+  const autoOpen=$('#urlAutoOpen').checked;
+  if(!title||!url)return;
+  try{
+    // 若勾選加入今日聯絡簿，直接同步寫入 days/{TODAY}
+    if(addToToday){
+      const base=todayData?JSON.parse(JSON.stringify(todayData)):{date:TODAY,items:[],notes:[],upd:0};
+      base.items=base.items||[];
+      if(!base.items.some(x=>x.name===title&&x.url===url)){
+        base.items.push({id:'h'+Date.now().toString(36)+'p',name:title,subject,status:'todo',url});
+        base.upd=Date.now();
+        await window.gyFB.saveDayCloud(base,'parent');
+      }
+    }
+    await window.gyFB.sendCommand({type:'url',title,url,subject,addToToday,autoOpen});
+    toast('🚀 任務網址已派送到平板！');
+    $('#urlTitle').value='';$('#urlHref').value='';
+  }catch(err){
+    toast('派送失敗：'+(err.message||err));
+  }
+});
+
+// ---------- 家長端直接新增／刪除聯絡簿作業 ----------
+$('#pAddForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const name=$('#pName').value.trim();
+  const subject=$('#pSubj').value;
+  if(!name)return;
+  const base=todayData?JSON.parse(JSON.stringify(todayData)):{date:TODAY,items:[],notes:[],upd:0};
+  base.items=base.items||[];
+  base.items.push({id:'h'+Date.now().toString(36)+'p',name,subject,status:'todo'});
+  base.upd=Date.now();
+  try{
+    await window.gyFB.saveDayCloud(base,'parent');
+    $('#pName').value='';
+    toast('✅ 已同步新增到女兒的聯絡簿');
+  }catch(err){toast('新增失敗：'+(err.message||err))}
+});
+
+$('#itemsList').addEventListener('click',async e=>{
+  const img=e.target.closest('img[data-proof]');
+  if(img&&img.src){
+    $('#lbImg').src=img.src;
+    $('#lightbox').classList.remove('hidden');
+    return;
+  }
+  const del=e.target.closest('[data-del]');
+  if(del&&todayData){
+    if(!confirm('確定從聯絡簿刪除這項作業？'))return;
+    const base=JSON.parse(JSON.stringify(todayData));
+    base.items=(base.items||[]).filter(x=>x.id!==del.dataset.del);
+    base.upd=Date.now();
+    await window.gyFB.saveDayCloud(base,'parent');
+    toast('已刪除');
+  }
+});
+
+$('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
+$('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList.add('hidden')};
+
+// ---------- 初始化 Firebase ----------
+function boot(){
+  const fb=window.gyFB;
+  TODAY=fb.todayYmd();
+  const doLogin=async()=>{
+    try{await fb.loginGoogle()}catch(e){toast('登入失敗：'+(e.message||e))}
+  };
+  $('#loginBtn').onclick=doLogin;
+  $('#loginBtn2').onclick=doLogin;
+  $('#logoutBtn').onclick=()=>fb.logoutGoogle();
+
+  fb.onUser(user=>{
+    clearSubs();
+    if(!user){
+      $('#userBadge').textContent='尚未登入';
+      $('#loginBtn').classList.remove('hidden');
+      $('#logoutBtn').classList.add('hidden');
+      $('#loginGate').classList.remove('hidden');
+      $('#dash').classList.add('hidden');
+      return;
+    }
+    $('#userBadge').textContent=user.email||'已登入';
+    $('#loginBtn').classList.add('hidden');
+    $('#logoutBtn').classList.remove('hidden');
+    $('#loginGate').classList.add('hidden');
+    $('#dash').classList.remove('hidden');
+
+    unsubs.push(fb.watchLiveStatus(s=>{liveStatus=s;renderStatus()}));
+    unsubs.push(fb.watchDayCloud(TODAY,d=>{todayData=d||{date:TODAY,items:[],notes:[],upd:0};renderDay()}));
+    unsubs.push(fb.watchRecentCommands(renderCommands));
+  });
+}
+
+if(window.gyFB)boot();
+else window.addEventListener('gyfb-ready',boot,{once:true});
+</script>
+</body>
+</html>

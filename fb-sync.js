@@ -1,0 +1,312 @@
+// fb-sync.js — 作業監視器 Firebase 即時同步、離線照片儲存 (IndexedDB) 與家長指令通道
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {
+  getFirestore,
+  doc,
+  collection,
+  setDoc,
+  getDoc,
+  addDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  limit,
+  where,
+  enableIndexedDbPersistence
+} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+export const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCGzjHjhgMmmvMwBV7ByA3f-dGSjCHcn4I",
+  authDomain: "chinese-learning-g2.firebaseapp.com",
+  projectId: "chinese-learning-g2",
+  storageBucket: "chinese-learning-g2.firebasestorage.app",
+  messagingSenderId: "471593107280",
+  appId: "1:471593107280:web:de0c13be5b084f4af5b655"
+};
+
+const app = initializeApp(FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: 'select_account' });
+
+// 啟用登入持久保存與 Firestore 離線快取
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+enableIndexedDbPersistence(db).catch(() => {});
+getRedirectResult(auth).catch(() => {});
+
+// ---------- IndexedDB 照片本機儲存（不再塞進 5MB 上限的 localStorage） ----------
+const IDB_NAME = 'hw-proofs-db';
+const IDB_STORE = 'proofs';
+let idbPromise = null;
+
+function openPhotoDB() {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+        req.result.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return idbPromise;
+}
+
+export async function idbPutPhoto(key, dataUrl) {
+  try {
+    const d = await openPhotoDB();
+    await new Promise((res, rej) => {
+      const tx = d.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(dataUrl, key);
+      tx.oncomplete = res;
+      tx.onerror = () => rej(tx.error);
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+export async function idbGetPhoto(key) {
+  try {
+    const d = await openPhotoDB();
+    return await new Promise((res, rej) => {
+      const tx = d.transaction(IDB_STORE, 'readonly');
+      const r = tx.objectStore(IDB_STORE).get(key);
+      r.onsuccess = () => res(r.result || null);
+      r.onerror = () => rej(r.error);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+// ---------- 路徑常數（對應 Firestore 安全規則 /family/main/{document=**}） ----------
+const dayDocRef = (dateStr) => doc(db, 'family', 'main', 'days', dateStr);
+const proofDocRef = (dateStr, itemId) => doc(db, 'family', 'main', 'proofs', `${dateStr}_${itemId}`);
+const statusDocRef = () => doc(db, 'family', 'main', 'live', 'status');
+const metaDocRef = () => doc(db, 'family', 'main', 'meta', 'sync');
+const commandsColRef = () => collection(db, 'family', 'main', 'commands');
+const commandDocRef = (cmdId) => doc(db, 'family', 'main', 'commands', cmdId);
+
+// ---------- 工具函式 ----------
+export function todayYmd() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function cleanDayForCloud(day) {
+  const copy = JSON.parse(JSON.stringify(day));
+  delete copy.book; // 不再上傳聯絡簿照片
+  if (Array.isArray(copy.items)) {
+    copy.items = copy.items.map(it => {
+      const item = { ...it };
+      if (item.proof && typeof item.proof === 'object') {
+        item.hasProof = true;
+        delete item.proof; // 照片單獨存於 proofs 集合，避免撐爆文件
+      }
+      return item;
+    });
+  }
+  return copy;
+}
+
+// ---------- 驗證與狀態管理 ----------
+let currentUser = null;
+const authListeners = new Set();
+
+onAuthStateChanged(auth, (user) => {
+  currentUser = user || null;
+  authListeners.forEach(fn => {
+    try { fn(currentUser); } catch (e) {}
+  });
+});
+
+export function onUser(fn) {
+  authListeners.add(fn);
+  try { fn(currentUser); } catch (e) {}
+  return () => authListeners.delete(fn);
+}
+
+export function getUser() {
+  return currentUser;
+}
+
+export async function loginGoogle() {
+  try {
+    const res = await signInWithPopup(auth, provider);
+    return res.user;
+  } catch (err) {
+    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+      await signInWithRedirect(auth, provider);
+      return null;
+    }
+    throw err;
+  }
+}
+
+export async function logoutGoogle() {
+  await signOut(auth);
+}
+
+// ---------- 今日作業即時同步 ----------
+export async function saveDayCloud(day, by = 'tablet') {
+  if (!currentUser || !day || !day.date) return false;
+  const payload = cleanDayForCloud(day);
+  payload.by = by;
+  payload.upd = payload.upd || Date.now();
+  await setDoc(dayDocRef(day.date), payload, { merge: true });
+  return true;
+}
+
+export function watchDayCloud(dateStr, cb) {
+  return onSnapshot(dayDocRef(dateStr), (snap) => {
+    if (snap.exists()) cb(snap.data());
+    else cb(null);
+  }, (err) => {
+    console.warn('watchDayCloud error:', err);
+  });
+}
+
+// ---------- 作業完成照片同步（本機 IndexedDB + 雲端 proofs） ----------
+export async function saveProofPhoto(dateStr, itemId, dataUrl) {
+  const key = `${dateStr}_${itemId}`;
+  await idbPutPhoto(key, dataUrl);
+  if (currentUser) {
+    await setDoc(proofDocRef(dateStr, itemId), {
+      date: dateStr,
+      itemId,
+      dataUrl,
+      at: Date.now()
+    });
+  }
+  return key;
+}
+
+export async function loadProofPhoto(dateStr, itemId) {
+  const key = `${dateStr}_${itemId}`;
+  const local = await idbGetPhoto(key);
+  if (local) return local;
+  if (!currentUser) return null;
+  try {
+    const snap = await getDoc(proofDocRef(dateStr, itemId));
+    if (snap.exists() && snap.data().dataUrl) {
+      const url = snap.data().dataUrl;
+      await idbPutPhoto(key, url);
+      return url;
+    }
+  } catch (e) {}
+  return null;
+}
+
+// ---------- 即時在線與進度狀態 ----------
+export async function updateLiveStatus(statusObj) {
+  if (!currentUser) return false;
+  await setDoc(statusDocRef(), {
+    ...statusObj,
+    lastSeen: Date.now()
+  }, { merge: true });
+  return true;
+}
+
+export function watchLiveStatus(cb) {
+  return onSnapshot(statusDocRef(), (snap) => {
+    cb(snap.exists() ? snap.data() : null);
+  }, (err) => console.warn('watchLiveStatus error:', err));
+}
+
+// ---------- 點數、喝水上廁所與歷史紀錄同步 ----------
+export async function saveMetaCloud(dataObj) {
+  if (!currentUser) return false;
+  await setDoc(metaDocRef(), {
+    ...dataObj,
+    savedAt: Date.now()
+  }, { merge: true });
+  return true;
+}
+
+export async function loadMetaCloud() {
+  if (!currentUser) return null;
+  const snap = await getDoc(metaDocRef());
+  return snap.exists() ? snap.data() : null;
+}
+
+// ---------- 家長指令通道（即時語音 / 文字播報 / 派送任務網址） ----------
+export async function sendCommand(cmd) {
+  if (!currentUser) throw new Error('請先登入 Google 帳號');
+  const docRef = await addDoc(commandsColRef(), {
+    ...cmd,
+    at: Date.now(),
+    ack: false
+  });
+  return docRef.id;
+}
+
+export async function ackCommand(cmdId) {
+  if (!currentUser || !cmdId) return;
+  await updateDoc(commandDocRef(cmdId), {
+    ack: true,
+    ackAt: Date.now()
+  });
+}
+
+// 平板端監聽尚未確認的新指令
+export function watchPendingCommands(cb) {
+  const q = query(commandsColRef(), where('ack', '==', false));
+  return onSnapshot(q, (snap) => {
+    const list = [];
+    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (a.at || 0) - (b.at || 0));
+    cb(list);
+  }, (err) => console.warn('watchPendingCommands error:', err));
+}
+
+// 家長端檢視最近送出的 15 則指令狀態
+export function watchRecentCommands(cb) {
+  const q = query(commandsColRef(), orderBy('at', 'desc'), limit(15));
+  return onSnapshot(q, (snap) => {
+    const list = [];
+    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    cb(list);
+  }, (err) => console.warn('watchRecentCommands error:', err));
+}
+
+// 掛載到全域方便非 module 腳本（如 index.html / today.html）直接存取
+window.gyFB = {
+  FIREBASE_CONFIG,
+  onUser,
+  getUser,
+  loginGoogle,
+  logoutGoogle,
+  todayYmd,
+  saveDayCloud,
+  watchDayCloud,
+  saveProofPhoto,
+  loadProofPhoto,
+  updateLiveStatus,
+  watchLiveStatus,
+  saveMetaCloud,
+  loadMetaCloud,
+  sendCommand,
+  ackCommand,
+  watchPendingCommands,
+  watchRecentCommands,
+  idbPutPhoto,
+  idbGetPhoto
+};
+window.dispatchEvent(new Event('gyfb-ready'));

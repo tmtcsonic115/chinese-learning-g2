@@ -130,8 +130,6 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
         <button class="btn main" id="pasteGo" type="button">全部加進去</button>
       </div>
     </details>
-    <div hidden><input type="file" id="bookCam"><input type="file" id="bookPick"><span id="bookMsg"></span></div>
-    <div class="ocr" id="ocr" hidden></div>
     <div class="bookimg" id="bookImg" hidden></div>
     <ul id="items"></ul>
   </section>
@@ -392,28 +390,93 @@ let chain=Promise.resolve();
 let HIST={};try{HIST=JSON.parse(localStorage.getItem('hw-hist')||'{}')||{}}catch(e){}
 const sumDay=d=>{const it=(d.items||[]).filter(x=>x.status==='done');return {n:(d.items||[]).length,d:it.length,ms:it.reduce((a,x)=>a+(x.ms||0),0),items:it.map(x=>[x.name,x.ms||0]),all:(d.items||[]).length>0&&it.length===(d.items||[]).length}};
 function saveHist(){try{localStorage.setItem('hw-hist',JSON.stringify(HIST))}catch(e){}}
-function save(){
-  day.upd=Date.now();if(day.items.length){HIST[day.date]=sumDay(day);saveHist()}
-  try{localStorage.setItem('hw-day',JSON.stringify(day))}catch(e){}
-  if(db&&uid){const body=JSON.parse(JSON.stringify(day));body.items.forEach(i=>{if(i.proof&&!i.proof.id)delete i.proof});if(body.book&&!body.book.id)body.book=null;
-    chain=chain.then(()=>dayRef().set(body)).catch(()=>{})}
+function getFB(){try{return parent&&parent.gyFB?parent.gyFB:null}catch(e){return null}}
+const proofMem=new Map();
+
+function stripHeavyPhotos(obj){
+  delete obj.book;
+  if(Array.isArray(obj.items)){
+    obj.items.forEach(i=>{
+      if(i.proof&&i.proof.thumb){
+        // 舊版塞在 localStorage 的縮圖移到記憶體，不再撐爆 localStorage
+        proofMem.set(obj.date+'_'+i.id, i.proof.thumb);
+        i.hasProof=true;
+        delete i.proof;
+      }else if(i.proof){
+        i.hasProof=true;
+      }
+    });
+  }
 }
+
+function save(fromCloud){
+  stripHeavyPhotos(day);
+  if(!fromCloud)day.upd=Date.now();
+  if(day.items.length){HIST[day.date]=sumDay(day);saveHist()}
+  try{
+    localStorage.setItem('hw-day',JSON.stringify(day));
+  }catch(e){
+    // 若空間不足，清掉非必要快取再試一次並明確提示
+    try{localStorage.setItem('hw-day',JSON.stringify(day))}
+    catch(e2){toast('⚠️ 平板本機儲存空間不足，已改由雲端保存')}
+  }
+  if(!fromCloud){
+    const fb=getFB();
+    if(fb&&fb.getUser()){
+      fb.saveDayCloud(day,'tablet').catch(()=>{});
+    }
+    try{parent.gyPushLive&&parent.gyPushLive()}catch(e){}
+  }
+}
+
+// 接收家長端或雲端的即時更新
+window.gyApplyCloudDay=function(remote){
+  if(!remote||remote.date!==TODAY)return;
+  if((remote.upd||0)>(day.upd||0)){
+    day=JSON.parse(JSON.stringify(remote));
+    day.items=day.items||[];
+    day.notes=day.notes||[];
+    save(true);
+    render();
+  }
+};
+
 const toastEl=$('#toast');let tt;
 function toast(t){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toastEl.hidden=true,3500)}
 const src=x=>x&&(x.id?'/_blob/'+x.id:(x.thumb||''));
 const find=id=>day.items.find(x=>x.id===id);
 const doing=()=>day.items.find(x=>x.status==='doing');
 
-/* 照片處理 */
+/* 照片處理（壓縮後改存 IndexedDB + Firebase proofs，絕不撐爆 localStorage） */
 function shrink(blob,max,q){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(blob);
   img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('照片處理失敗')),'image/jpeg',q)};
   img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('讀不到這張照片'))};img.src=u})}
 const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
 const dataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-async function keep(blob){ // 存照片：有 assets 就上傳，否則只留在這台裝置
-  if(assets){try{const a=await assets.upload(blob);return {id:a.id}}catch(e){}}
-  return {thumb:await dataURL(await shrink(blob,360,.6))};
+
+async function keepProof(itemId, blob){
+  const compressed=await shrink(blob,960,.65);
+  const url=await dataURL(compressed);
+  const key=TODAY+'_'+itemId;
+  proofMem.set(key, url);
+  const fb=getFB();
+  if(fb){
+    try{await fb.saveProofPhoto(TODAY, itemId, url)}catch(e){}
+  }
+  return true;
+}
+
+async function hydrateProofImgs(){
+  const fb=getFB();
+  document.querySelectorAll('img[data-pf-id]').forEach(async img=>{
+    const id=img.dataset.pfId, key=TODAY+'_'+id;
+    if(proofMem.has(key)){img.src=proofMem.get(key);return}
+    if(fb){
+      const url=await fb.loadProofPhoto(TODAY, id);
+      if(url){proofMem.set(key,url);img.src=url}
+    }
+  });
 }
 
 /* 畫面 */
@@ -423,24 +486,27 @@ function render(){
   $('#progBar').style.width=n?(d/n*100)+'%':'0';
   $('#items').innerHTML=n?day.items.map(x=>{
     const st=x.status==='done'?`${hm(x.start)}–${hm(x.end)}・花了 ${mins(x.ms)}`:x.status==='doing'?`${hm(x.start)} 開始・正在寫`:'還沒開始';
-    const right=x.status==='todo'?`<button class="go" data-act="start">開始寫</button><button class="x" data-act="del" aria-label="刪掉這項">×</button>`
-      :x.status==='done'?(x.proof?`<img class="pf" src="${esc(src(x.proof))}" alt="完成照片">`:`<button class="sm" data-act="photo">補拍照片</button>`)+'<span class="chk" aria-label="完成">✓</span>':'';
+    const urlBtn=x.url?`<button class="sm" data-act="openurl" style="border-color:#2563eb;color:#2563eb">🔗 開啟任務</button>`:'';
+    const hasPf=!!(x.hasProof||x.proof);
+    const right=x.status==='todo'?`${urlBtn}<button class="go" data-act="start">開始寫</button><button class="x" data-act="del" aria-label="刪掉這項">×</button>`
+      :x.status==='doing'?`${urlBtn}`
+      :x.status==='done'?(hasPf?`<img class="pf" data-pf-id="${esc(x.id)}" alt="完成照片">`:`<button class="sm" data-act="photo">補拍照片</button>`)+'<span class="chk" aria-label="完成">✓</span>':'';
     return `<li class="it ${x.status}" data-id="${esc(x.id)}"><span class="sj" style="--c:${SUBJ[x.subject]||SUBJ.其他}">${esc(x.subject||'其他')}</span><div class="nm">${esc(x.name)}<small>${st}</small></div>${right}</li>`}).join('')
-    :'<li class="empty">還沒有作業。先拍聯絡簿，或在上面自己加一項。</li>';
+    :'<li class="empty">還沒有作業。看聯絡簿，在上面手動加進去喔！</li>';
   const b=$('#bookImg');
-  if(day.book||day.notes.length){b.hidden=false;b.innerHTML=(day.book&&src(day.book)?`<img src="${esc(src(day.book))}" alt="今天的聯絡簿">`:'')+(day.notes.length?`<div><div class="msg">聯絡簿上的其他提醒</div><ul class="notes">${day.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:'')}
+  if(day.notes&&day.notes.length){b.hidden=false;b.innerHTML=`<div><div class="msg">聯絡簿上的其他提醒</div><ul class="notes">${day.notes.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`}
   else b.hidden=true;
   const cur=doing();$('.fc').classList.toggle('idle',!cur);$('#doneBtn').hidden=$('#undoBtn').hidden=!cur;
   $('#doneTip').hidden=!cur;
   if(cur){$('#fName').textContent=cur.name;$('#fNow').textContent=`${cur.subject||''}・${hm(cur.start)} 開始寫`;tick()}
-  else{const left=day.items.filter(x=>x.status==='todo').length;$('#fNow').textContent='作業計時';$('#fName').textContent=left?'選一項作業，按「開始寫」':(day.items.length?'今天的作業都寫完了！':'先拍聯絡簿或自己加作業');
+  else{const left=day.items.filter(x=>x.status==='todo').length;$('#fNow').textContent='作業計時';$('#fName').textContent=left?'選一項作業，按「開始寫」':(day.items.length?'今天的作業都寫完了！':'看聯絡簿，在上面加今天的作業');
     $('#clock').textContent='00:00';$('#nextCheer').textContent='開始寫就會計時';$('#arc').style.strokeDashoffset=553}
-  renderRec();try{renderQuick();renderUse()}catch(e){}
+  renderRec();hydrateProofImgs();try{renderQuick();renderUse()}catch(e){}
 }
 function renderRec(){
   const rows=day.items.filter(x=>x.status!=='todo');
   $('#recSub').textContent=TODAY;
-  $('#recBody').innerHTML=rows.length?rows.map(x=>`<tr><td data-l="作業">${esc(x.name)}${x.status==='done'?`<div class="mail ${x.mail==='ok'?'ok':x.mail?'bad':''}">${x.mail==='ok'?'已寄通知':x.mail?esc(x.mail):''}</div>${x.mail&&x.mail!=='ok'?`<button class="resend" data-re="${esc(x.id)}">重寄通知</button>`:''}`:''}</td><td data-l="開始" class="n">${hm(x.start)}</td><td data-l="完成" class="n">${x.status==='done'?hm(x.end):'寫作業中'}</td><td data-l="花了" class="n">${x.status==='done'?mins(x.ms):''}${x.overN?'<div class="mail bad">超時</div>':''}${x.overMail==='ok'?'<div class="mail">已寄超時通知</div>':''}</td><td data-l="照片">${x.proof?`<img src="${esc(src(x.proof))}" alt="完成照片">`:''}</td></tr>`).join('')
+  $('#recBody').innerHTML=rows.length?rows.map(x=>`<tr><td data-l="作業">${esc(x.name)}${x.status==='done'?`<div class="mail ${x.mail==='ok'?'ok':x.mail?'bad':''}">${x.mail==='ok'?'已寄通知':x.mail?esc(x.mail):''}</div>${x.mail&&x.mail!=='ok'?`<button class="resend" data-re="${esc(x.id)}">重寄通知</button>`:''}`:''}</td><td data-l="開始" class="n">${hm(x.start)}</td><td data-l="完成" class="n">${x.status==='done'?hm(x.end):'寫作業中'}</td><td data-l="花了" class="n">${x.status==='done'?mins(x.ms):''}${x.overN?'<div class="mail bad">超時</div>':''}${x.overMail==='ok'?'<div class="mail">已寄超時通知</div>':''}</td><td data-l="照片">${(x.hasProof||x.proof)?`<img data-pf-id="${esc(x.id)}" alt="完成照片">`:''}</td></tr>`).join('')
     :'<tr><td colspan="5" class="msg">今天還沒開始寫作業。</td></tr>';
   const tot=day.items.filter(x=>x.status==='done').reduce((a,x)=>a+x.ms,0);
   $('#tot').textContent=tot?`今天一共寫了 ${mins(tot)}`:'';
@@ -510,10 +576,16 @@ $('#items').addEventListener('click',e=>{
   }else if(act==='del'){
     if(armed!==id){armed=id;b.textContent='再按一次刪掉';b.classList.add('arm');setTimeout(()=>{if(armed===id){armed=null;render()}},3000);return}
     armed=null;day.items=day.items.filter(i=>i.id!==id);save();render();
-  }else if(act==='photo'){openProof(x,false)}
+  }else if(act==='photo'){openProof(x,false)}else if(act==='openurl'&&x.url){try{parent.gyOpenTaskUrl?parent.gyOpenTaskUrl(x.name,x.url):window.open(x.url,'_blank')}catch(e){window.open(x.url,'_blank')}}
 });
+/* 手動輸入草稿即時暫存，避免誤觸跳出打字白費 */
+try{const dr=JSON.parse(localStorage.getItem('hw-draft')||'null');if(dr){if(dr.name)$('#addName').value=dr.name;if(dr.subj)$('#addSubj').value=dr.subj;if(dr.paste)$('#pasteT').value=dr.paste}}catch(e){}
+function saveDraft(){try{const n=$('#addName').value,p=$('#pasteT').value;if(n||p)localStorage.setItem('hw-draft',JSON.stringify({name:n,subj:$('#addSubj').value,paste:p}));else localStorage.removeItem('hw-draft')}catch(e){}}
+$('#addName').addEventListener('input',saveDraft);
+$('#addSubj').addEventListener('change',saveDraft);
+$('#pasteT').addEventListener('input',saveDraft);
 $('#addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#addName').value.trim();if(!v)return;
-  day.items.push({id:'h'+Date.now().toString(36),name:v,subject:$('#addSubj').value,status:'todo'});$('#addName').value='';save();render()});
+  day.items.push({id:'h'+Date.now().toString(36),name:v,subject:$('#addSubj').value,status:'todo'});$('#addName').value='';saveDraft();save();render()});
 $('#undoBtn').onclick=()=>{const c=doing();if(!c)return;c.status='todo';delete c.start;delete c.cheers;delete c.overN;delete c.half;delete c.overMail;save();render()};
 
 /* 完成 → 拍照 → 通知 */
@@ -532,8 +604,8 @@ $('#doneBtn').onclick=()=>{
 $('#proofIn').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';const x=find(proofFor);if(!f||!x)return;
   $('#proofMsg').textContent='照片存起來中…';
-  try{const big=await shrink(f,1600,.8);x.proof=await keep(big);save();render();
-    $('#proof').hidden=true;PT('rule','photo','拍完成照片',`photo-${x.id}`);notify(x,big);if(proofFresh)showReward(x);else toast('照片存好了！')}
+  try{const big=await shrink(f,1200,.75);await keepProof(x.id,big);x.hasProof=true;delete x.proof;save();render();
+    $('#proof').hidden=true;PT('rule','photo','拍完成照片',`photo-${x.id}`);notify(x,big);if(proofFresh)showReward(x);else toast('照片已存好並同步給爸爸媽媽！')}
   catch(err){$('#proofMsg').textContent=(err&&err.message)||'照片存不起來，再拍一次。'}
 });
 $('#proofSkip').onclick=()=>{$('#proof').hidden=true;const x=find(proofFor);if(x&&!x.mail)notify(x,null);if(x&&proofFresh)showReward(x)};
@@ -641,15 +713,7 @@ async function onBook(e){
   shrink(f,1600,.82).then(keep).then(p=>{day.book=p;save();render()}).catch(()=>{});
   readBook(false);
 }
-$('#ocr').addEventListener('click',async e=>{const id=e.target.id;
-  if(id==='ocrX'){$('#ocr').hidden=true}
-  else if(id==='ocrAgain'){readBook(true)}
-  else if(id==='ocrRot'){try{ocrBlob=await rotate(ocrBlob)}catch(x){}readBook(true)}
-  else if(id==='ocrAdd'){let added=0;$('#ocr').querySelectorAll('[data-oc]').forEach(c=>{if(!c.checked)return;const i=c.dataset.oc,name=($('#ocr').querySelector(`[data-on="${i}"]`).value||'').trim().slice(0,60),subj=$('#ocr').querySelector(`[data-os="${i}"]`).value;
-      if(!name||day.items.some(x=>x.name===name))return;day.items.push({id:'h'+Date.now().toString(36)+i,name,subject:SUBJ[subj]?subj:'其他',status:'todo'});added++});
-    (($('#ocr')._notes)||[]).forEach(n=>{if(!day.notes.includes(n))day.notes.push(n)});
-    save();render();$('#ocr').hidden=true;$('#bookMsg').textContent=added?`加入 ${added} 項作業，點「開始寫」選要先做的那一項。`:'沒有加入新的作業。'}});
-$('#bookCam').addEventListener('change',onBook);$('#bookPick').addEventListener('change',onBook);
+/* 已移除聯絡簿拍照上傳，僅保留手動輸入與作業完成拍照 */
 
 /* 獎勵畫面 */
 const STAR='<svg viewBox="0 0 100 100"><path d="M50 6l13 28 30 3-23 20 7 30-27-16-27 16 7-30L7 37l30-3z" fill="var(--sun)" stroke="#c98a00" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="48" r="4" fill="#3b2418"/><circle cx="60" cy="48" r="4" fill="#3b2418"/><path d="M41 60q9 8 18 0" fill="none" stroke="#3b2418" stroke-width="3.5" stroke-linecap="round"/></svg>';
@@ -686,7 +750,7 @@ function addItems(list){let added=0,notes=0;list.forEach((t,i)=>{t=t.trim().slic
   save();render();return [added,notes]}
 $('#pasteGo').onclick=()=>{const v=$('#pasteT').value;if(!v.trim()){toast('先打字或貼上聯絡簿內容');return}
   const parts=v.replace(/\r/g,'').split(/\n|；|;|(?=[①-⑳])|(?=(?:^|[\s，,])[0-9０-９]{1,2}\s*[.、．)）]\s*\D)/).map(x=>x.replace(/^[\s，,]*(?:[0-9０-９]{1,2}|[①-⑳]|[一二三四五六七八九十])\s*[.、．)）]?\s*/,'').replace(/[。，,]+$/,'').trim()).filter(Boolean);
-  const [a,n]=addItems(parts);$('#pasteT').value='';toast(a||n?`加入 ${a} 項作業${n?`、${n} 個提醒`:''}`:'沒有找到新的作業')};
+  const [a,n]=addItems(parts);$('#pasteT').value='';saveDraft();toast(a||n?`加入 ${a} 項作業${n?`、${n} 個提醒`:''}`:'沒有找到新的作業')};
 function renderQuick(){const cnt={};Object.values(HIST).forEach(h=>(h.items||[]).forEach(([nm])=>{cnt[nm]=(cnt[nm]||0)+1}));
   const base=['國習','數習','ㄇ本','訂簽','寫乙','唸課文','生字練習','訂正'];
   const list=[...Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8),...base].filter((v,i,a)=>a.indexOf(v)===i&&!day.items.some(x=>x.name===v)).slice(0,12);

@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<script type="module" src="fb-sync.js"></script>
 <style>
 /* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
    IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
@@ -141,6 +142,53 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 <button class="start hidden" id="start"><div><b>作業監視器</b><span>點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
 <div class="wcov hidden" id="wcov" role="dialog" aria-modal="true" aria-labelledby="wcT"><div><div class="wci">🚽</div><h3 id="wcT">上廁所中</h3><p class="wct" id="wcTime">0:00</p><p id="wcMsg">上完廁所記得洗手喔！</p><button id="wcBack">我回來了</button><button id="wcOops" class="sm2">按錯了，取消</button></div></div>
 <div class="wcov hidden" id="actov" role="dialog" aria-modal="true" aria-labelledby="actT"><div><div class="wci" id="actI">🎹</div><h3 id="actT">練鋼琴中</h3><p class="wct" id="actTime">30:00</p><div class="actbar"><i id="actBar"></i></div><p id="actMsg">再練 30 分鐘就可以得到點數！</p><button id="actPause">暫停一下</button><button id="actStop" class="sm2">結束（不到時間沒有點數）</button></div></div>
+
+<style>
+.pv-dlg{background:var(--paper);border-radius:26px;padding:24px;max-width:480px;width:100%;text-align:center;border:4px solid var(--red);box-shadow:0 12px 36px rgba(0,0,0,.25)}
+.pv-dlg h3{font-size:32px;margin:0 0 8px}
+.pv-dlg p{font-size:22px;margin:6px 0 16px;word-break:break-word}
+.pv-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pv-btns button{flex:1 1 160px;min-height:60px;font-size:22px;border-radius:16px;border:0;font-weight:700}
+.pv-play{background:var(--sun);color:#3b2418}
+.pv-ok{background:var(--red);color:#fff}
+.tv{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column}
+.tv-bar{flex:none;background:var(--mint);padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--line)}
+.tv-bar b{font-size:20px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-bar a,.tv-bar button{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-size:17px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.tv-bar .tv-close{background:var(--red);border-color:var(--red);color:#fff}
+.tv iframe{flex:1;width:100%;border:0;background:#fff}
+</style>
+<div class="ov hidden" id="pVoiceOv" role="dialog" aria-modal="true" aria-labelledby="pVoiceT" style="z-index:65">
+  <div class="pv-dlg">
+    <div style="font-size:56px;line-height:1;margin-bottom:6px">🎙️</div>
+    <h3 id="pVoiceT">爸爸媽媽傳來語音！</h3>
+    <p id="pVoiceP">點下面按鈕可以再聽一次</p>
+    <audio id="pVoiceAudio" class="hidden"></audio>
+    <div class="pv-btns">
+      <button class="pv-play" id="pVoiceReplay" type="button">🔊 再聽一次</button>
+      <button class="pv-ok" id="pVoiceOk" type="button">我知道了</button>
+    </div>
+  </div>
+</div>
+<div class="ov hidden" id="pTaskOv" role="dialog" aria-modal="true" aria-labelledby="pTaskT" style="z-index:66">
+  <div class="pv-dlg">
+    <div style="font-size:56px;line-height:1;margin-bottom:6px">📩</div>
+    <h3 id="pTaskT">爸爸媽媽派了新任務！</h3>
+    <p id="pTaskP"></p>
+    <div class="pv-btns">
+      <button class="pv-ok" id="pTaskGo" type="button">🚀 馬上打開</button>
+      <button class="pv-play" id="pTaskLater" type="button">等一下再做</button>
+    </div>
+  </div>
+</div>
+<div class="tv hidden" id="taskViewer">
+  <div class="tv-bar">
+    <b id="tvTitle">外部任務</b>
+    <a id="tvExt" href="#" target="_blank" rel="noopener">↗ 新分頁開啟</a>
+    <button class="tv-close" id="tvClose" type="button">✓ 回到作業簿</button>
+  </div>
+  <iframe id="tvFrame" allow="autoplay; fullscreen; encrypted-media" referrerpolicy="no-referrer-when-downgrade"></iframe>
+</div>
 <div class="ov hidden" id="cheer" role="dialog" aria-modal="true" aria-labelledby="cheerT"><div class="dlg"><h3 id="cheerT">加油！</h3><p id="cheerP"></p><button id="cheerOk">好！繼續寫</button></div></div>
 
 <script>
@@ -156,7 +204,7 @@ function setMode(m,fromBack){if(m==='chinese')m=lastZh;if(!MODES.includes(m))m='
   $('#sub').classList.toggle('hidden',g!=='chinese');document.querySelectorAll('.sm').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
   MODES.forEach(k=>{const f=$('#f-'+k);if(k===m&&!f.src)f.src=SRC[k];f.classList.toggle('hidden',k!==m)});
   try{localStorage.setItem('gyall.mode',JSON.stringify(m))}catch(e){}
-  if(location.hash!=='#'+m)history.replaceState(null,'','#'+m)}
+  if(location.hash!=='#'+m)history.replaceState(null,'','#'+m);try{window.gyPushLive&&window.gyPushLive(m)}catch(e){}}
 /* 上一頁：先退回分頁裡面的上一層（例如生字複習的練習畫面），沒有的話回到上一個分頁 */
 function inner(){try{const w=$('#f-'+cur).contentWindow,b=w.document.getElementById('back');if(b&&!b.classList.contains('hidden'))return b}catch(e){}return null}
 const canBack=()=>!!inner()||hist.length>0;
@@ -223,96 +271,276 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
      else r=await fetch(c.server,{method:'POST',body:JSON.stringify({topic:c.topic,title,message:msg,tags:o.tags||[],priority:pri})});
      return r.ok}catch(e){return false}};
  window.gyPushCfg={get:cfg,set(c){try{localStorage.setItem(PK,JSON.stringify(c))}catch(e){}},hm};}
-/* ---------- Google 雲端硬碟同步 ---------- */
-{const FILE='作業監視器紀錄',FOLDER='作業監視器',MK='gy-sync',DEFAULT_CID='';
- const KEYS=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-day|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
- const meta=()=>{try{return JSON.parse(localStorage.getItem(MK)||'{}')||{}}catch(e){return {}}},setMeta=m=>{try{localStorage.setItem(MK,JSON.stringify(Object.assign(meta(),m)))}catch(e){}};
- let st={state:'off',msg:'還沒連線 Google 雲端硬碟',at:meta().last||0},mcp=null,dirty=false,busy=false,tok=null,gisReady=null;
- const listeners=new Set();function set(s,msg){st={state:s,msg,at:meta().last||0};listeners.forEach(f=>{try{f(st)}catch(e){}})}
- function bundle(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEYS(k))data[k]=localStorage.getItem(k)}return {app:'作業監視器',v:1,savedAt:Date.now(),data}}
- const idOf=x=>x&&typeof x==='object'?(x.key||(x.at!=null?x.at+'|'+x.p+'|'+x.why:null)||(x.s!=null?x.t+'|'+x.k+'|'+x.s:null)||JSON.stringify(x)):JSON.stringify(x);
- function merge(a,b){ /* a=本機, b=雲端；陣列取聯集，其餘以雲端較新者為準 */
-   if(Array.isArray(a)&&Array.isArray(b)){const m=new Map();a.forEach(x=>m.set(idOf(x),x));b.forEach(x=>{const k=idOf(x);if(!m.has(k))m.set(k,x)});
-     const arr=[...m.values()];if(arr.every(x=>x&&typeof x==='object'&&(x.at!=null||x.s!=null)))arr.sort((x,y)=>(x.at??x.s)-(y.at??y.s));return arr}
-   if(a&&b&&typeof a==='object'&&typeof b==='object'&&!Array.isArray(a)&&!Array.isArray(b)){const o={...a};for(const k in b)o[k]=k in a?merge(a[k],b[k]):b[k];return o}
-   return b===undefined?a:b}
- function applyRemote(r){if(!r||!r.data)return 0;let n=0;
-   for(const [k,v] of Object.entries(r.data)){const cur=localStorage.getItem(k);if(cur===v)continue;let out=v;
-     if(cur!=null){try{const A=JSON.parse(cur),B=JSON.parse(v);out=JSON.stringify(merge(A,B))}catch(e){out=v}}
-     try{localStorage.setItem(k,out);n++}catch(e){}}
-   if(n){try{gyPts&&gyPts.refresh()}catch(e){}try{gyBreakCount&&gyBreakCount()}catch(e){}
-     ['today','points','shop'].forEach(m=>{try{const w=$('#f-'+m).contentWindow;w.renderPts&&w.renderPts();w.renderBreak&&w.renderBreak()}catch(e){}})}
-   return n}
- const parseJSON=p=>{const cands=[];if(typeof p==='string')cands.push(p);if(p&&typeof p==='object'){['fileContent','content','text','textContent','data'].forEach(k=>typeof p[k]==='string'&&cands.push(p[k]));
-     if(Array.isArray(p.content))p.content.forEach(c=>{if(c&&typeof c.text==='string')cands.push(c.text);if(c&&c.resource){if(c.resource.text)cands.push(c.resource.text);if(c.resource.blob)try{cands.push(new TextDecoder().decode(Uint8Array.from(atob(c.resource.blob),x=>x.charCodeAt(0))))}catch(e){}}})}
-   for(let c of cands){try{const j=JSON.parse(c);if(j&&j.app==='作業監視器')return j}catch(e){}try{const t=new TextDecoder().decode(Uint8Array.from(atob(c.trim()),x=>x.charCodeAt(0)));const j=JSON.parse(t);if(j&&j.app==='作業監視器')return j}catch(e){}}
-   return null};
- /* ---- 後端 A：在 Claude 裡，用 Google 雲端硬碟連接器 ---- */
- const call=async(tool,input)=>{const r=await mcp.callTool('Google Drive',tool,input);return r&&('payload' in r)?r.payload:r};
- const C={name:'Claude 的 Google 雲端硬碟連接器',
-   async folder(){let f=meta().folderId;if(f)return f;const r=await call('search_files',{query:`title = '${FOLDER}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`,excludeContentSnippets:true,pageSize:5});
-     f=(r&&r.files&&r.files[0]&&r.files[0].id)||null;if(!f){const c=await call('create_file',{title:FOLDER,contentMimeType:'application/vnd.google-apps.folder'});f=c&&(c.id||(c.file&&c.file.id))}setMeta({folderId:f});return f},
-   async latest(){const fo=await C.folder();const r=await call('search_files',{query:`parentId = '${fo}' and title contains '${FILE}' and trashed = false`,excludeContentSnippets:true,pageSize:10,orderBy:'modifiedTime desc'});
-     const fs=(r&&r.files)||[];if(!fs.length)return null;const f=fs[0];let j=null;
-     try{j=parseJSON(await call('read_file_content',{fileId:f.id}))}catch(e){}
-     if(!j)try{j=parseJSON(await call('download_file_content',{fileId:f.id}))}catch(e){}
-     return j?{j,id:f.id,others:fs.slice(1).map(x=>x.id)}:null},
-   async save(b){const fo=await C.folder();const d=new Date(b.savedAt),stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
-     const c=await call('create_file',{title:`${FILE} ${stamp}.json`,parentId:fo,textContent:JSON.stringify(b),contentMimeType:'text/plain',disableConversionToGoogleType:true});
-     const id=c&&(c.id||(c.file&&c.file.id));const old=meta().fileId;setMeta({fileId:id});
-     if(old&&old!==id)call('trash_file',{fileId:old}).catch(()=>{});return id}};
- /* ---- 後端 B：自己架的網址（NAS），用 Google 登入 ---- */
- const G={name:'Google 帳號登入',
-   cid:()=>{let c='';try{c=(JSON.parse(localStorage.getItem('gy-gcid')||'""')||'').trim()}catch(e){}return c||DEFAULT_CID},
-   load(){if(gisReady)return gisReady;gisReady=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('載入 Google 登入失敗'));document.head.appendChild(s)});return gisReady},
-   async token(interactive){if(tok&&tok.exp>Date.now()+60000)return tok.t;if(!interactive){armTap();throw {code:'need_tap'}}await G.load();
-     return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:G.cid(),scope:'https://www.googleapis.com/auth/drive.file',prompt:meta().gisOk?'':'consent',
-       callback:r=>{if(r.error)return no(new Error(r.error));tok={t:r.access_token,exp:Date.now()+(r.expires_in||3500)*1000};setMeta({gisOk:1});ok(tok.t)},error_callback:e=>no(new Error(e&&e.type||'login'))});c.requestAccessToken()})},
-   async api(path,opt={}){const t=await G.token(false);const r=await fetch('https://www.googleapis.com/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(!r.ok)throw new Error('Drive '+r.status);return r},
-   async latest(){const q=encodeURIComponent(`name='${FILE}.json' and trashed=false`);const r=await (await G.api(`drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)`)).json();
-     const f=r.files&&r.files[0];if(!f)return null;setMeta({gFile:f.id});const j=await (await G.api(`drive/v3/files/${f.id}?alt=media`)).json();return j&&j.app==='作業監視器'?{j,id:f.id}:null},
-   async save(b){let id=meta().gFile;const body=JSON.stringify(b);
-     if(id){try{await G.api(`upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return id}catch(e){id=null}}
-     const bd='gy'+Date.now(),mp=`--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:FILE+'.json',mimeType:'application/json'})}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bd}--`;
-     const r=await (await G.api('upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+bd},body:mp})).json();setMeta({gFile:r.id});return r.id}};
- let B=null;
- async function pick(){if(B)return B;
-   try{if(window.claude&&claude.use){mcp=await claude.use('mcp');if(mcp){B=C;return B}}}catch(e){}
-   if(G.cid()&&meta().gisOk){B=G;return B}return null}
- async function pull(){const be=await pick();if(!be)return;set('busy','讀取雲端紀錄中…');
-   const r=await be.latest();if(r&&r.j){const m=meta();if(!m.last||r.j.savedAt>m.last){const n=applyRemote(r.j);setMeta({last:r.j.savedAt});if(n)toast('已從 Google 雲端硬碟讀回紀錄')}
-     if(B===C&&r.others&&r.others.length)r.others.slice(0,5).forEach(id=>call('trash_file',{fileId:id}).catch(()=>{}))}
-   return r}
- async function push(force){if(busy)return;const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
-   if(!dirty&&!force)return;busy=true;dirty=false;set('busy','備份中…');
-   try{const b=bundle();await be.save(b);setMeta({last:b.savedAt,hash:hash(b.data)});set('ok',`已備份到 Google 雲端硬碟（${be.name}）`)}
-   catch(e){dirty=true;const c=e&&(e.code||e.message)||'';if(c==='need_tap'){busy=false;return}set('err',/consent|denied|not_connected|auth|401|403/i.test(c)?'需要授權：請在 Claude 連接 Google 雲端硬碟，或重新登入 Google':'備份失敗，稍後會再試（'+c+'）')}
-   busy=false}
- function armTap(){if(armTap.on)return;armTap.on=1;set('off','點一下畫面就會連線 Google 雲端硬碟');
-   document.addEventListener('pointerdown',async()=>{armTap.on=0;try{await G.token(true);await pull();check();await push(true)}catch(e){set('err','Google 登入沒有完成，請到家長專區按「登入 Google」')}},{once:true,capture:true})}
- function hash(d){let s=JSON.stringify(d),h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h}
- function check(){try{const h=hash(bundle().data);if(h!==meta().hash)dirty=true}catch(e){}}
- if(G.cid()&&!(window.claude&&claude.use))G.load().catch(()=>{});
- async function start(){try{const be=await pick();if(!be){set('off',G.cid()?'請按「登入 Google」':'還沒連線 Google 雲端硬碟');return}
-     await pull();check();await push(dirty);if(st.state==='busy')set('ok',`已連線 Google 雲端硬碟（${be.name}）`)}
-   catch(e){if(e&&e.code==='need_tap')return;set('err','連線失敗：'+(e&&(e.code||e.message)||''))}}
- let soonT=null;
- window.gySync={soon(){clearTimeout(soonT);soonT=setTimeout(()=>{check();if(dirty)push()},45000)},status:()=>st,on(f){listeners.add(f);f(st)},off(f){listeners.delete(f)},
-   now:async()=>{check();await push(true)},restore:async()=>{setMeta({last:0});await pull();set('ok','已讀回雲端紀錄')},
-   async login(cid){if(cid!=null){try{localStorage.setItem('gy-gcid',JSON.stringify(cid.trim()))}catch(e){}}
-     if(!G.cid())throw new Error('請先填 Client ID');B=null;mcp=null;await G.token(true);B=G;await start()},
-   logout(){tok=null;B=null;setMeta({gisOk:0,gFile:null});set('off','已登出 Google')},
-   inClaude:()=>!!(window.claude&&claude.use),cid:()=>G.cid()};
- setTimeout(start,2500);
- /* 上排的 Google 按鈕：沒登入就顯示「登入」，按一下就登入並同步 */
- if(!(window.claude&&claude.use)){const b=$('#gBtn'),tx=$('#gTxt');b.classList.remove('hidden');
-   gySync.on(st=>{b.className='gb'+(st.state==='ok'?' ok':st.state==='err'?' err':st.state==='busy'?' busy':'');
-     tx.textContent=st.state==='ok'?'已同步':st.state==='busy'?'同步中':(meta().gisOk&&tok)?'同步':'登入';b.title=st.msg});
-   b.onclick=async e=>{e.stopPropagation();if(!G.cid()){toast('請先到「加分項目 → 家長專區」貼上 Client ID');setMode('points');return}
-     try{if(tok&&tok.exp>Date.now()+60000){check();await push(true)}else await gySync.login()}catch(err){set('err','Google 登入沒有完成：'+(err&&(err.message||err.code)||''))}}}
- setInterval(()=>{check();if(dirty)push()},5*60000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){check();if(dirty)push()}});
- window.addEventListener('storage',()=>{dirty=true;gySync.soon()});
+/* ---------- Firebase 即時同步、即時狀態與家長指令接收 ---------- */
+{
+  const KEYS=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+  let st={state:'off',msg:'請按「登入」連線 Google 即時同步',at:0};
+  const listeners=new Set();
+  function setSt(s,msg){st={state:s,msg,at:Date.now()};listeners.forEach(f=>{try{f(st)}catch(e){}})}
+  function packMeta(){
+    const data={};
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(KEYS(k))data[k]=localStorage.getItem(k)}
+    return {data};
+  }
+  function applyMeta(remote){
+    if(!remote||!remote.data)return;
+    let changed=0;
+    for(const [k,v] of Object.entries(remote.data)){
+      if(v!=null&&localStorage.getItem(k)!==v){
+        try{localStorage.setItem(k,v);changed++}catch(e){}
+      }
+    }
+    if(changed){
+      try{gyPts&&gyPts.refresh()}catch(e){}
+      try{gyBreakCount&&gyBreakCount()}catch(e){}
+      ['today','points','shop'].forEach(m=>{try{const w=$('#f-'+m).contentWindow;w.renderPts&&w.renderPts();w.renderBreak&&w.renderBreak()}catch(e){}});
+    }
+  }
+
+  let unsubDay=null, unsubCmd=null, metaTimer=null, handledCmds=new Set();
+  let lastVoiceSrc=null, lastTtsText=null, pendingTask=null;
+
+  function toEmbedUrl(raw){
+    try{
+      const u=new URL(raw);
+      if(/(^|\.)youtube\.com$/i.test(u.hostname)){
+        if(u.pathname==='/watch'&&u.searchParams.get('v'))return 'https://www.youtube.com/embed/'+encodeURIComponent(u.searchParams.get('v'))+'?autoplay=1&rel=0';
+        const sm=u.pathname.match(/^\/shorts\/([^/?]+)/);
+        if(sm)return 'https://www.youtube.com/embed/'+encodeURIComponent(sm[1])+'?autoplay=1&rel=0';
+      }
+      if(/^youtu\.be$/i.test(u.hostname)&&u.pathname.length>1){
+        return 'https://www.youtube.com/embed/'+encodeURIComponent(u.pathname.slice(1))+'?autoplay=1&rel=0';
+      }
+    }catch(e){}
+    return raw;
+  }
+
+  window.gyOpenTaskUrl=function(title,url){
+    if(!url)return;
+    $('#tvTitle').textContent=title||'派送任務';
+    $('#tvExt').href=url;
+    $('#tvFrame').src=toEmbedUrl(url);
+    $('#taskViewer').classList.remove('hidden');
+    pushLiveStatus('task');
+  };
+  $('#tvClose').onclick=()=>{
+    $('#taskViewer').classList.add('hidden');
+    $('#tvFrame').src='about:blank';
+    pushLiveStatus();
+  };
+
+  function playVoiceOverlay(cmd){
+    lastVoiceSrc=cmd.audio||null;
+    lastTtsText=null;
+    $('#pVoiceT').textContent='爸爸媽媽傳來語音！';
+    $('#pVoiceP').textContent=`語音長度約 ${cmd.duration||''} 秒`;
+    $('#pVoiceOv').classList.remove('hidden');
+    const au=$('#pVoiceAudio');
+    au.src=lastVoiceSrc;
+    try{tone()}catch(e){}
+    setTimeout(()=>{
+      au.play().catch(()=>{
+        $('#pVoiceP').textContent='請點一下「🔊 再聽一次」聽爸爸媽媽說話！';
+      });
+    },700);
+  }
+
+  function playTtsOverlay(cmd){
+    lastVoiceSrc=null;
+    lastTtsText=cmd.text||'';
+    $('#pVoiceT').textContent='爸爸媽媽對你說：';
+    $('#pVoiceP').textContent=lastTtsText;
+    $('#pVoiceOv').classList.remove('hidden');
+    try{tone()}catch(e){}
+    setTimeout(()=>{try{say(lastTtsText)}catch(e){}},700);
+  }
+
+  $('#pVoiceReplay').onclick=()=>{
+    unlockAll&&unlockAll();
+    if(lastVoiceSrc){const au=$('#pVoiceAudio');au.currentTime=0;au.play().catch(()=>{})}
+    else if(lastTtsText){try{say(lastTtsText)}catch(e){}}
+  };
+  $('#pVoiceOk').onclick=()=>{
+    $('#pVoiceOv').classList.add('hidden');
+    try{$('#pVoiceAudio').pause()}catch(e){}
+    try{speechSynthesis.cancel()}catch(e){}
+  };
+
+  function showTaskOverlay(cmd){
+    pendingTask=cmd;
+    $('#pTaskP').textContent=`【${cmd.subject||'任務'}】${cmd.title}`;
+    $('#pTaskOv').classList.remove('hidden');
+    try{tone()}catch(e){}
+    setTimeout(()=>{try{say(`爸爸媽媽派了新任務，${cmd.title}`)}catch(e){}},700);
+  }
+  $('#pTaskGo').onclick=()=>{
+    $('#pTaskOv').classList.add('hidden');
+    if(pendingTask)window.gyOpenTaskUrl(pendingTask.title, pendingTask.url);
+  };
+  $('#pTaskLater').onclick=()=>$('#pTaskOv').classList.add('hidden');
+
+  function pushLiveStatus(overrideMode){
+    const fb=window.gyFB;
+    if(!fb||!fb.getUser())return;
+    let dayObj=null;
+    try{dayObj=JSON.parse(localStorage.getItem('hw-day')||'null')}catch(e){}
+    const items=(dayObj&&Array.isArray(dayObj.items))?dayObj.items:[];
+    const doingItem=items.find(x=>x.status==='doing')||null;
+    let water=0, wcCnt=0;
+    try{
+      const brk=JSON.parse(localStorage.getItem('hw-break')||'{}')[fb.todayYmd()]||[];
+      water=brk.filter(r=>r.t==='water').length;
+      wcCnt=brk.filter(r=>r.t==='wc').length;
+    }catch(e){}
+    let pts=0;try{pts=window.gyPts?window.gyPts.total():0}catch(e){}
+    let actRun=null;try{actRun=window.gyAct?window.gyAct.running():null}catch(e){}
+    let wcOpen=false;try{wcOpen=!$('#wcov').classList.contains('hidden')}catch(e){}
+    fb.updateLiveStatus({
+      mode: overrideMode || cur || 'today',
+      doingId: doingItem?doingItem.id:null,
+      doingName: doingItem?doingItem.name:null,
+      doingSubj: doingItem?doingItem.subject:null,
+      doingStart: doingItem?doingItem.start:null,
+      totalItems: items.length,
+      doneItems: items.filter(x=>x.status==='done').length,
+      points: pts,
+      water,
+      wc: wcCnt,
+      wcOpen,
+      actRunning: actRun,
+      date: fb.todayYmd()
+    }).catch(()=>{});
+  }
+  window.gyPushLive=pushLiveStatus;
+
+  function scheduleMetaPush(){
+    clearTimeout(metaTimer);
+    metaTimer=setTimeout(()=>{
+      const fb=window.gyFB;
+      if(fb&&fb.getUser())fb.saveMetaCloud(packMeta()).catch(()=>{});
+    },3000);
+  }
+
+  function startRealtime(user){
+    if(unsubDay){try{unsubDay()}catch(e){} unsubDay=null}
+    if(unsubCmd){try{unsubCmd()}catch(e){} unsubCmd=null}
+    const fb=window.gyFB;
+    if(!user||!fb){
+      setSt('off','請按「登入」連線 Google 即時同步');
+      return;
+    }
+    setSt('ok','已連線即時同步（'+(user.email||'')+'）');
+    // 1. 載入雲端點數/紀錄摘要
+    fb.loadMetaCloud().then(m=>{if(m)applyMeta(m)}).catch(()=>{});
+    // 2. 雙向即時訂閱今日聯絡簿
+    unsubDay=fb.watchDayCloud(fb.todayYmd(), remoteDay=>{
+      if(!remoteDay)return;
+      try{
+        const w=$('#f-today').contentWindow;
+        if(w&&w.gyApplyCloudDay)w.gyApplyCloudDay(remoteDay);
+      }catch(e){}
+      pushLiveStatus();
+    });
+    // 3. 監聽家長即時指令（語音／文字播報／派送網址）
+    unsubCmd=fb.watchPendingCommands(cmds=>{
+      cmds.forEach(cmd=>{
+        if(handledCmds.has(cmd.id))return;
+        handledCmds.add(cmd.id);
+        fb.ackCommand(cmd.id).catch(()=>{});
+        if(cmd.type==='voice'&&cmd.audio)playVoiceOverlay(cmd);
+        else if(cmd.type==='tts'&&cmd.text)playTtsOverlay(cmd);
+        else if(cmd.type==='url'&&cmd.url){
+          if(cmd.autoOpen!==false)showTaskOverlay(cmd);
+          else toast(`📩 爸爸媽媽派了新任務：${cmd.title}`);
+        }
+      });
+    });
+    // 4. 立刻推一次目前平板狀態與今日聯絡簿
+    pushLiveStatus();
+    try{
+      const localDay=JSON.parse(localStorage.getItem('hw-day')||'null');
+      if(localDay&&localDay.date===fb.todayYmd()&&(localDay.items||[]).length){
+        fb.saveDayCloud(localDay,'tablet').catch(()=>{});
+      }
+    }catch(e){}
+  }
+
+  function bootFB(){
+    const fb=window.gyFB;
+    if(!fb)return;
+    fb.onUser(startRealtime);
+  }
+  if(window.gyFB)bootFB();
+  else window.addEventListener('gyfb-ready',bootFB,{once:true});
+
+  // 相容原有 gySync 介面
+  window.gySync={
+    soon(){scheduleMetaPush();pushLiveStatus()},
+    status:()=>st,
+    on(f){listeners.add(f);f(st)},
+    off(f){listeners.delete(f)},
+    now:async()=>{
+      const fb=window.gyFB;
+      if(!fb||!fb.getUser())return;
+      setSt('busy','同步中…');
+      await fb.saveMetaCloud(packMeta());
+      pushLiveStatus();
+      setSt('ok','已完成即時同步');
+    },
+    restore:async()=>{
+      const fb=window.gyFB;
+      if(!fb||!fb.getUser())return;
+      const m=await fb.loadMetaCloud();
+      if(m)applyMeta(m);
+      toast('已從雲端讀回紀錄');
+    },
+    async login(){
+      if(!window.gyFB)throw new Error('Firebase 載入中，請稍候再點一次');
+      setSt('busy','登入中…');
+      await window.gyFB.loginGoogle();
+    },
+    async logout(){
+      if(window.gyFB)await window.gyFB.logoutGoogle();
+      setSt('off','已登出 Google');
+    },
+    inClaude:()=>false,
+    cid:()=>'firebase'
+  };
+
+  // 上排 Google 登入/同步按鈕
+  const b=$('#gBtn'),tx=$('#gTxt');
+  b.classList.remove('hidden');
+  gySync.on(s=>{
+    b.className='gb'+(s.state==='ok'?' ok':s.state==='err'?' err':s.state==='busy'?' busy':'');
+    tx.textContent=s.state==='ok'?'即時同步中':s.state==='busy'?'連線中':'登入';
+    b.title=s.msg;
+  });
+  b.onclick=async e=>{
+    e.stopPropagation();
+    const fb=window.gyFB;
+    if(!fb){toast('同步模組載入中，請再試一次');return}
+    try{
+      if(fb.getUser()){await gySync.now();toast('已同步最新進度給爸爸媽媽！')}
+      else await gySync.login();
+    }catch(err){
+      setSt('err','登入沒有完成：'+(err&&(err.message||err.code)||''));
+      toast('Google 登入未完成，請再試一次');
+    }
+  };
+
+  // 每 20 秒回報一次在線心跳，頁面隱藏前立刻推一次
+  setInterval(()=>pushLiveStatus(),20000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){scheduleMetaPush();pushLiveStatus()}});
+  window.addEventListener('storage',()=>{scheduleMetaPush();pushLiveStatus()});
+  // 防止誤觸關閉分頁導致計時中斷或草稿遺失
+  window.addEventListener('beforeunload',e=>{
+    try{
+      const d=JSON.parse(localStorage.getItem('hw-day')||'null');
+      const hasDoing=d&&Array.isArray(d.items)&&d.items.some(x=>x.status==='doing');
+      const hasDraft=!!(localStorage.getItem('hw-draft')||'').trim();
+      if(hasDoing||hasDraft){e.preventDefault();e.returnValue=''}
+    }catch(err){}
+  });
 }
 
 /* ---------- 積分點數 ---------- */
