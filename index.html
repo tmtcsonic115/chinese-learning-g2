@@ -554,12 +554,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <div class="sub hidden" id="sub" role="tablist" aria-label="國語">
   <button class="sm" data-m="review">✏️ 生字複習</button>
   <button class="sm" data-m="homework">📒 ㄋ本</button>
+  <button class="sm" data-m="tang">📜 唐詩作業</button>
 </div>
 <div class="stage">
   <div class="toast" id="toast" role="status"></div>
   <iframe id="f-today" class="hidden" title="今天作業" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-review" class="hidden" title="生字複習" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-homework" class="hidden" title="ㄋ本" allow="fullscreen; autoplay"></iframe>
+  <iframe id="f-tang" class="hidden" title="唐詩作業" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-math" class="hidden" title="數學" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-english" class="hidden" title="英語" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-points" class="hidden" title="點數" allow="fullscreen; autoplay"></iframe>
@@ -647,8 +649,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <script>
 {
 const $=s=>document.querySelector(s);
-const MODES=['today','review','homework','math','english','points','shop'],SRC={shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',math:'math.html',english:'eng.html',points:'points.html'};
-const GROUP={review:'chinese',homework:'chinese'};let lastZh='review';try{lastZh=localStorage.getItem('gyall.zh')||'review'}catch(e){}
+const MODES=['today','review','homework','tang','math','english','points','shop'],SRC={shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',tang:'tang.html',math:'math.html',english:'eng.html',points:'points.html'};
+const GROUP={review:'chinese',homework:'chinese',tang:'chinese'};let lastZh='review';try{lastZh=localStorage.getItem('gyall.zh')||'review'}catch(e){}
 let cur=null;const hist=[];
 function setMode(m,fromBack){if(m==='chinese')m=lastZh;if(!MODES.includes(m))m='today';
   if(GROUP[m]==='chinese'){lastZh=m;try{localStorage.setItem('gyall.zh',m)}catch(e){}}

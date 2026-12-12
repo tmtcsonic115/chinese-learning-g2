@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>唐詩作業</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#fff6e8;--paper:#fffdf9;--ink:#3d2518;--soft:#8c6751;--line:#f3d6b8;
+  --red:#ff5e57;--orange:#ff922b;--sun:#ffd43b;--sky:#339af0;--ok:#2eb872;--berry:#cc5de8;
+}
+*{box-sizing:border-box;min-width:0}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:18px/1.6 "LXGW WenKai TC","BiauKai","Kaiti TC","PingFang TC","Noto Sans TC",sans-serif;
+  padding:14px max(2.5vw,12px) 64px;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+button:active:not(:disabled){transform:translateY(2px)}
+.hidden{display:none!important}
+
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:14px}
+.top-bar{
+  background:linear-gradient(135deg,#fff3d6,#ffe5cc);
+  border:3px solid #ffd8a8;border-radius:24px;
+  padding:14px 18px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  box-shadow:0 4px 0 #f2c48d;
+}
+.top-bar h1{margin:0;font-size:clamp(24px,4vw,32px);display:flex;align-items:center;gap:8px}
+.top-bar p{margin:2px 0 0;font-size:15px;color:var(--soft)}
+.top-acts{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{
+  min-height:46px;padding:6px 16px;border-radius:999px;
+  border:2px solid #ffd8a8;background:#fffdf9;
+  font-size:17px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  box-shadow:0 3px 0 #f2c48d;
+}
+.btn.main{background:linear-gradient(135deg,#ff6b6b,#ff922b);border-color:#ff7b3b;color:#fff;box-shadow:0 3px 0 #c9461a}
+.btn.ok{background:linear-gradient(135deg,#40c057,#2eb872);border-color:#2b8a3e;color:#fff;box-shadow:0 3px 0 #217031}
+.btn.sky{background:#e7f5ff;border-color:#a5d8ff;color:#1864ab;box-shadow:0 3px 0 #74c0fc}
+.btn.sun{background:linear-gradient(180deg,#ffe066,#fcc419);border-color:#f59f00;color:#5c3400;box-shadow:0 3px 0 #d99b00}
+.btn[aria-pressed=true]{background:#4a2b1a;border-color:#4a2b1a;color:#fff;box-shadow:0 3px 0 #2a160c}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* 選詩橫向列 */
+.poem-strip{
+  display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;
+}
+.p-chip{
+  flex:none;min-height:48px;padding:7px 15px;border-radius:18px;
+  border:2px solid #ffd8a8;background:var(--paper);
+  font-size:18px;font-weight:700;text-align:left;
+  display:inline-flex;align-items:center;gap:6px;
+  box-shadow:0 3px 0 #f2c48d;
+}
+.p-chip.done{border-color:#8ce99a;background:#ebfbee;color:#2b8a3e}
+.p-chip[aria-selected=true]{
+  background:linear-gradient(135deg,#ff922b,#ff6b6b);
+  border-color:#ff7b3b;color:#fff;box-shadow:0 3px 0 #c9461a;
+}
+.p-chip small{font-size:13px;opacity:.85;font-weight:400}
+
+/* 主內容雙欄 */
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.95fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+
+.card{
+  background:var(--paper);border:3px solid var(--line);border-radius:26px;
+  padding:20px clamp(16px,3vw,26px);
+  box-shadow:0 5px 0 var(--line);
+}
+.poem-head{text-align:center;border-bottom:2px dashed var(--line);padding-bottom:12px;margin-bottom:14px}
+.poem-title{font-size:clamp(32px,5vw,44px);font-weight:700;margin:0;line-height:1.15;color:var(--ink)}
+.poem-author{font-size:19px;color:var(--soft);margin:6px 0 0}
+.poem-badge{
+  display:inline-flex;align-items:center;gap:4px;margin-top:8px;
+  padding:3px 12px;border-radius:999px;font-size:15px;font-weight:700;
+  background:#fff3bf;color:#9c4200;border:2px solid #ffe066;
+}
+.poem-badge.ok{background:#d3f9d8;color:#2b8a3e;border-color:#8ce99a}
+
+/* 詩句呈現 */
+.lines{display:grid;gap:12px;margin:14px 0}
+.pline{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:12px 16px;border-radius:18px;
+  background:#fffaf0;border:2px solid #ffe8cc;
+  font-size:clamp(26px,4.2vw,38px);font-weight:700;letter-spacing:.12em;
+  cursor:pointer;transition:background-color .15s,border-color .15s,transform .12s;
+}
+.pline:hover{background:#fff3d6;border-color:#ffc078;transform:translateY(-1px)}
+.pline.speaking{background:#fff9db;border-color:#fcc419;box-shadow:0 0 0 3px rgba(252,196,25,.35)}
+.pline.masked span{color:transparent;text-shadow:0 0 12px rgba(61,37,24,.32);user-select:none}
+.pline .l-say{font-size:20px;opacity:.65;flex:none}
+
+.poem-ctrls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+
+/* 右側：念讀打卡 & 測驗 */
+.side-tabs{display:flex;gap:8px;margin-bottom:14px}
+.side-tabs button{flex:1;min-height:46px}
+
+.read-box{
+  text-align:center;padding:16px;border-radius:20px;
+  background:linear-gradient(180deg,#fff9db,#fff4e6);
+  border:2px solid #ffe066;
+}
+.read-cnt{font-size:48px;font-weight:700;color:#d96200;line-height:1.1;margin:4px 0}
+.dots{display:flex;justify-content:center;gap:8px;margin:10px 0 14px;flex-wrap:wrap}
+.dot{
+  width:28px;height:28px;border-radius:50%;border:2px solid #f59f00;background:#fff;
+  display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;
+}
+.dot.on{background:#40c057;border-color:#2b8a3e}
+
+.meaning{
+  margin-top:14px;padding:14px 16px;border-radius:18px;
+  background:#f8f9fa;border:2px solid #e9ecef;font-size:18px;line-height:1.65;
+}
+.meaning h3{margin:0 0 6px;font-size:20px;display:flex;align-items:center;justify-content:space-between}
+
+/* 填空測驗 */
+.qbox{padding:6px 0}
+.q-prog{font-size:16px;color:var(--soft);margin-bottom:8px;display:flex;justify-content:space-between}
+.q-sent{
+  font-size:clamp(26px,4vw,34px);font-weight:700;text-align:center;
+  padding:16px 12px;border-radius:18px;background:#fff9f0;border:2px solid #ffd8a8;
+  margin-bottom:14px;letter-spacing:.1em;
+}
+.q-blank{
+  display:inline-block;min-width:1.4em;border-bottom:4px solid var(--red);
+  color:var(--red);margin:0 4px;padding:0 4px;
+}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{
+  min-height:62px;border-radius:18px;border:3px solid #ffd8a8;background:#fffdf9;
+  font-size:28px;font-weight:700;box-shadow:0 4px 0 #f2c48d;
+}
+.opt:hover:not(:disabled){background:#fff3d6;border-color:#ff922b}
+.opt.right{background:#ebfbee;border-color:#40c057;color:#2b8a3e;box-shadow:0 4px 0 #8ce99a}
+.opt.wrong{background:#fff5f5;border-color:#ff6b6b;color:#c92a2a;box-shadow:0 4px 0 #ffa8a8}
+.q-fb{min-height:32px;text-align:center;font-size:20px;font-weight:700;margin-top:10px}
+
+/* 新增唐詩彈窗 */
+.ov{
+  position:fixed;inset:0;background:rgba(52,28,14,.5);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:grid;place-items:center;padding:16px;z-index:50;
+}
+.dlg{
+  background:var(--paper);border:4px solid #ff922b;border-radius:28px;
+  padding:22px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;
+  box-shadow:0 16px 40px rgba(60,28,10,.25);
+}
+.dlg h2{margin:0 0 12px;font-size:26px}
+.fg{display:grid;gap:10px}
+.fg label{font-size:16px;font-weight:700;color:var(--soft)}
+.fg input,.fg textarea{
+  width:100%;padding:10px 12px;border-radius:14px;border:2px solid var(--line);
+  background:#fff;font-size:19px;
+}
+.fg textarea{min-height:110px;resize:vertical}
+.dlg-btns{display:flex;gap:10px;margin-top:14px}
+.dlg-btns button{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div>
+      <h1>📜 唐詩作業小書房</h1>
+      <p>點詩句可以聽標準朗讀，大聲念完或完成填空測驗都能賺取點數喔！</p>
+    </div>
+    <div class="top-acts">
+      <button type="button" class="btn sun" id="addPoemBtn">＋ 新增這週唐詩</button>
+    </div>
+  </div>
+
+  <div class="poem-strip" id="poemStrip" role="tablist" aria-label="選擇唐詩"></div>
+
+  <div class="grid">
+    <!-- 左側：唐詩卡片 -->
+    <section class="card">
+      <div class="poem-head">
+        <h2 class="poem-title" id="pTitle"></h2>
+        <div class="poem-author" id="pAuthor"></div>
+        <div class="poem-badge" id="pBadge">待完成</div>
+      </div>
+
+      <div class="lines" id="pLines"></div>
+
+      <div class="poem-ctrls">
+        <button type="button" class="btn main" id="readAllBtn">🔊 整首朗讀</button>
+        <button type="button" class="btn sky" id="readSlowBtn">🐢 慢速跟讀</button>
+        <button type="button" class="btn" id="maskBtn" aria-pressed="false">🙈 遮住背誦</button>
+        <button type="button" class="btn hidden" id="delCustomBtn" style="color:#c92a2a;border-color:#ffa8a8">🗑 刪除這首</button>
+      </div>
+    </section>
+
+    <!-- 右側：念讀打卡 & 填空測驗 -->
+    <section class="card">
+      <div class="side-tabs">
+        <button type="button" class="btn" id="tabRead" aria-pressed="true">🗣️ 念讀打卡</button>
+        <button type="button" class="btn" id="tabQuiz" aria-pressed="false">🧩 填空測驗</button>
+      </div>
+
+      <div id="paneRead">
+        <div class="read-box">
+          <div style="font-size:18px;font-weight:700">今天大聲念讀進度</div>
+          <div class="read-cnt" id="readCnt">0 / 3 遍</div>
+          <div class="dots" id="readDots"></div>
+          <button type="button" class="btn ok" id="readOneBtn" style="width:100%;min-height:58px;font-size:21px">🗣️ 我大聲念完 1 遍了！</button>
+          <p style="margin:10px 0 0;font-size:15px;color:var(--soft)" id="readHint">集滿 3 遍就完成這首唐詩作業，可得 ⭐ +5 點！</p>
+        </div>
+
+        <div class="meaning">
+          <h3><span>💡 詩意小故事</span><button type="button" class="btn" id="sayMeaningBtn" style="min-height:36px;padding:2px 12px;font-size:15px">🔊 唸給我聽</button></h3>
+          <div id="pMeaning"></div>
+        </div>
+      </div>
+
+      <div id="paneQuiz" class="hidden">
+        <div class="qbox" id="qBox"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- 新增自訂唐詩彈窗 -->
+<div class="ov hidden" id="addOv" role="dialog" aria-modal="true" aria-labelledby="addT">
+  <div class="dlg">
+    <h2 id="addT">➕ 新增這週唐詩作業</h2>
+    <form class="fg" id="addForm">
+      <div>
+        <label for="fTitle">詩名</label>
+        <input id="fTitle" required maxlength="20" placeholder="例如：望廬山瀑布">
+      </div>
+      <div>
+        <label for="fAuthor">朝代與作者（選填）</label>
+        <input id="fAuthor" maxlength="20" placeholder="例如：唐・李白">
+      </div>
+      <div>
+        <label for="fLines">詩句（請一句換一行）</label>
+        <textarea id="fLines" required placeholder="日照香爐生紫煙，&#10;遙看瀑布掛前川。&#10;飛流直下三千尺，&#10;疑是銀河落九天。"></textarea>
+      </div>
+      <div>
+        <label for="fTarget">每天要念幾遍？</label>
+        <input id="fTarget" type="number" min="1" max="10" value="3">
+      </div>
+      <div class="dlg-btns">
+        <button type="button" class="btn" id="addCancel">取消</button>
+        <button type="submit" class="btn main">加入唐詩作業</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const BUILTIN = [
+  {
+    id:'jingyesi', title:'靜夜思', author:'唐・李白', target:3,
+    lines:['床前明月光，','疑是地上霜。','舉頭望明月，','低頭思故鄉。'],
+    meaning:'夜晚時明亮的月光照在床前，看起來就像地上結了一層白白的霜。抬起頭看著天上的月亮，低頭就想起了自己的家鄉。'
+  },
+  {
+    id:'chunxiao', title:'春曉', author:'唐・孟浩然', target:3,
+    lines:['春眠不覺曉，','處處聞啼鳥。','夜來風雨聲，','花落知多少。'],
+    meaning:'春天的早晨睡得好香甜，不知不覺天就亮了，到處都聽見小鳥啾啾叫。想起昨天晚上刮風又下雨，不知道吹落了多少朵花呢？'
+  },
+  {
+    id:'guanquelou', title:'登鸛雀樓', author:'唐・王之渙', target:3,
+    lines:['白日依山盡，','黃河入海流。','欲窮千里目，','更上一層樓。'],
+    meaning:'太陽靠著西邊的山慢慢落下去，黃河的水滾滾流向大海。想要看到更遠更美的風景，就要再往上面多爬一層樓喔！'
+  },
+  {
+    id:'yonge', title:'詠鵝', author:'唐・駱賓王', target:3,
+    lines:['鵝鵝鵝，','曲項向天歌。','白毛浮綠水，','紅掌撥清波。'],
+    meaning:'白鵝呀白鵝，彎著長長的脖子朝著天空快樂唱歌。雪白的羽毛浮在綠綠的水面上，紅紅的腳掌正輕輕撥動清澈的水波。'
+  },
+  {
+    id:'minnong', title:'憫農', author:'唐・李紳', target:3,
+    lines:['鋤禾日當午，','汗滴禾下土。','誰知盤中飧，','粒粒皆辛苦。'],
+    meaning:'農夫在正中午的大太陽下辛苦耕種，汗水一滴滴掉進田裡的泥土。碗裡面每一顆白米飯，都是農夫很辛苦才種出來的，要好好珍惜喔！'
+  },
+  {
+    id:'jiangxue', title:'江雪', author:'唐・柳宗元', target:3,
+    lines:['千山鳥飛絕，','萬徑人蹤滅。','孤舟簑笠翁，','獨釣寒江雪。'],
+    meaning:'下大雪的時候，好多座山都看不到小鳥飛過，每條小路也沒有人走動。只有一位戴著斗笠、穿著蓑衣的老爺爺，獨自坐在小船上在冰冷的江邊釣魚。'
+  },
+  {
+    id:'baidicheng', title:'早發白帝城', author:'唐・李白', target:3,
+    lines:['朝辭白帝彩雲間，','千里江陵一日還。','兩岸猿聲啼不住，','輕舟已過萬重山。'],
+    meaning:'一大早離開被彩色雲霞圍繞的白帝城，順著水流一天就能回到好遠的江陵。耳邊還聽見兩岸猴子叫個不停，輕快的小船一下子就穿過了好多座山！'
+  },
+  {
+    id:'huixiang', title:'回鄉偶書', author:'唐・賀知章', target:3,
+    lines:['少小離家老大回，','鄉音無改鬢毛衰。','兒童相見不相識，','笑問客從何處來。'],
+    meaning:'年輕時離開家鄉，到老了才回來；說話的家鄉口音沒有變，但頭髮已經白了。村裡的小朋友看到我不認識我，笑著問：「客人您是從哪裡來的呀？」'
+  },
+  {
+    id:'jueju', title:'絕句', author:'唐・杜甫', target:3,
+    lines:['兩個黃鸝鳴翠柳，','一行白鷺上青天。','窗含西嶺千秋雪，','門泊東吳萬里船。'],
+    meaning:'兩隻黃鶯在綠油油的柳樹上唱歌，一排白鷺飛上藍藍的天空。從窗戶看出去有雪白的高山，門口停著要開往遠方的船，風景真是熱鬧又美麗！'
+  },
+  {
+    id:'qingming', title:'清明', author:'唐・杜牧', target:3,
+    lines:['清明時節雨紛紛，','路上行人欲斷魂。','借問酒家何處有，','牧童遙指杏花村。'],
+    meaning:'清明節的時候天上下著細細的雨，路上趕路的人心情都覺得有些傷感。問問旁邊的小牧童哪裡有可以休息的小店，他遠遠指著前面開滿杏花的村莊。'
+  }
+];
+
+const LS_KEY = 'gy2a.tang';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayYmd = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+
+function loadState() {
+  try {
+    const o = JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {};
+    o.custom = Array.isArray(o.custom) ? o.custom : [];
+    o.log = (o.log && typeof o.log === 'object') ? o.log : {};
+    o.curId = o.curId || BUILTIN[0].id;
+    return o;
+  } catch (e) {
+    return { custom: [], log: {}, curId: BUILTIN[0].id };
+  }
+}
+function saveState(o) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(o));
+    if (parent.gySync && parent.gySync.soon) parent.gySync.soon();
+  } catch (e) {}
+}
+
+let state = loadState();
+let masked = false;
+let sideMode = 'read';
+let quizState = null;
+let speakTimer = null;
+
+const allPoems = () => [...state.custom, ...BUILTIN];
+function getPoem(id) {
+  return allPoems().find(p => p.id === id) || allPoems()[0];
+}
+function getRec(poemId) {
+  const day = todayYmd();
+  state.log[day] = state.log[day] || {};
+  state.log[day][poemId] = state.log[day][poemId] || { reads: 0, quizDone: false };
+  return state.log[day][poemId];
+}
+
+// 台灣國語語音
+function speakText(text, rate = 0.88, onDone) {
+  try {
+    if (parent.gySay && rate === 0.9) { parent.gySay(text); return; }
+    const sp = window.speechSynthesis;
+    if (!sp) return;
+    sp.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const vs = sp.getVoices().filter(v => /^(zh|cmn)/i.test(v.lang) && !/HK|yue|粵|Cantonese/i.test(v.lang + v.name));
+    const v = vs.find(x => /TW|Taiwan|臺灣|台灣|美佳|HsiaoChen|HsiaoYu/i.test(x.lang + x.name)) || vs[0];
+    u.lang = v ? v.lang : 'zh-TW';
+    if (v) u.voice = v;
+    u.rate = rate;
+    u.volume = 1;
+    if (onDone) u.onend = onDone;
+    sp.speak(u);
+  } catch (e) {}
+}
+
+function speakPoem(rate) {
+  const p = getPoem(state.curId);
+  clearTimeout(speakTimer);
+  try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+  const lineEls = [...document.querySelectorAll('#pLines .pline')];
+  lineEls.forEach(el => el.classList.remove('speaking'));
+
+  const seq = [p.title + '，' + (p.author || ''), ...p.lines];
+  let idx = 0;
+  function next() {
+    lineEls.forEach(el => el.classList.remove('speaking'));
+    if (idx >= seq.length) return;
+    if (idx > 0 && lineEls[idx - 1]) lineEls[idx - 1].classList.add('speaking');
+    const txt = seq[idx++];
+    speakText(txt, rate, () => {
+      speakTimer = setTimeout(next, rate < 0.75 ? 700 : 320);
+    });
+  }
+  next();
+}
+
+function renderStrip() {
+  const strip = $('#poemStrip');
+  const today = todayYmd();
+  const dayLog = state.log[today] || {};
+  strip.innerHTML = allPoems().map(p => {
+    const r = dayLog[p.id];
+    const target = p.target || 3;
+    const done = r && (r.reads >= target || r.quizDone);
+    const isCustom = p.id.startsWith('c_');
+    return `<button type="button" class="p-chip ${done ? 'done' : ''}" data-id="${esc(p.id)}" aria-selected="${p.id === state.curId}">${done ? '✅ ' : (isCustom ? '⭐ ' : '')}${esc(p.title)} <small>${esc((p.author || '').replace(/^唐・/, ''))}</small></button>`;
+  }).join('');
+  strip.querySelectorAll('.p-chip').forEach(b => {
+    b.onclick = () => {
+      state.curId = b.dataset.id;
+      saveState(state);
+      quizState = null;
+      renderAll();
+    };
+  });
+}
+
+function renderPoem() {
+  const p = getPoem(state.curId);
+  const rec = getRec(p.id);
+  const target = p.target || 3;
+  const done = rec.reads >= target || rec.quizDone;
+
+  $('#pTitle').textContent = p.title;
+  $('#pAuthor').textContent = p.author || '唐詩作業';
+  const badge = $('#pBadge');
+  badge.textContent = done ? '🎉 今日已完成' : `📖 今日目標：念 ${target} 遍或完成測驗`;
+  badge.className = 'poem-badge' + (done ? ' ok' : '');
+
+  $('#pLines').innerHTML = p.lines.map((ln, i) =>
+    `<div class="pline ${masked ? 'masked' : ''}" data-idx="${i}" title="點一下唸這一句"><span>${esc(ln)}</span><i class="l-say">🔊</i></div>`
+  ).join('');
+  $('#pLines').querySelectorAll('.pline').forEach((el, i) => {
+    el.onclick = () => {
+      document.querySelectorAll('#pLines .pline').forEach(x => x.classList.remove('speaking'));
+      el.classList.add('speaking');
+      speakText(p.lines[i], 0.85, () => el.classList.remove('speaking'));
+    };
+  });
+
+  $('#delCustomBtn').classList.toggle('hidden', !p.id.startsWith('c_'));
+  $('#pMeaning').textContent = p.meaning || '這是一首老師指派的唐詩作業，多念幾遍就會越來越熟悉喔！';
+}
+
+function renderReadPane() {
+  const p = getPoem(state.curId);
+  const rec = getRec(p.id);
+  const target = p.target || 3;
+  $('#readCnt').textContent = `${rec.reads} / ${target} 遍`;
+  let dots = '';
+  for (let i = 0; i < target; i++) {
+    dots += `<span class="dot ${i < rec.reads ? 'on' : ''}">${i < rec.reads ? '✓' : (i + 1)}</span>`;
+  }
+  $('#readDots').innerHTML = dots;
+  $('#readHint').textContent = rec.reads >= target
+    ? '🎉 太棒了！今天這首唐詩已經達標囉！'
+    : `還差 ${target - rec.reads} 遍就完成，集滿可得 ⭐ +5 點！`;
+}
+
+function startQuiz() {
+  const p = getPoem(state.curId);
+  const pool = [...new Set(p.lines.join('').replace(/[，。！？、\s]/g, '').split(''))];
+  const qs = p.lines.map(ln => {
+    const clean = ln.replace(/[，。！？、\s]/g, '');
+    const chars = clean.split('');
+    const pickIdx = Math.floor(Math.random() * chars.length);
+    const ans = chars[pickIdx];
+    const distractors = pool.filter(c => c !== ans);
+    while (distractors.length < 3) {
+      const extra = '天地風雲日月山川花鳥春花秋月水流人來'.split('');
+      const ch = extra[Math.floor(Math.random() * extra.length)];
+      if (ch !== ans && !distractors.includes(ch)) distractors.push(ch);
+    }
+    const opts = [ans, ...distractors.sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
+    // 重建含標點的顯示句（挖空指定字）
+    let seen = 0, maskedLine = '';
+    for (const ch of ln) {
+      if (!/[，。！？、\s]/.test(ch)) {
+        maskedLine += (seen === pickIdx ? '___' : ch);
+        seen++;
+      } else {
+        maskedLine += ch;
+      }
+    }
+    return { maskedLine, fullLine: ln, ans, opts };
+  });
+  quizState = { idx: 0, right: 0, qs, answered: false };
+  renderQuizPane();
+}
+
+function renderQuizPane() {
+  const box = $('#qBox');
+  if (!quizState) startQuiz();
+  const q = quizState.qs[quizState.idx];
+  if (!q) {
+    const total = quizState.qs.length;
+    const pct = total ? quizState.right / total : 0;
+    const rec = getRec(state.curId);
+    let ptMsg = '';
+    if (pct >= 0.6 && !rec.quizDone) {
+      rec.quizDone = true;
+      saveState(state);
+      renderStrip();
+      renderPoem();
+      try {
+        if (parent.gyPts) {
+          const got = parent.gyPts.practice(pct, '唐詩：' + getPoem(state.curId).title);
+          if (got > 0) ptMsg = `<p style="font-size:22px;color:#d96200;font-weight:700">🌟 獲得 +${got} 點數獎勵！</p>`;
+        }
+      } catch (e) {}
+    }
+    box.innerHTML = `
+      <div style="text-align:center;padding:18px 8px">
+        <div style="font-size:56px;line-height:1">${pct === 1 ? '🏆' : '👏'}</div>
+        <h3 style="font-size:28px;margin:8px 0">測驗完成！答對 ${quizState.right} / ${total} 題</h3>
+        ${ptMsg}
+        <button type="button" class="btn main" id="qRetryBtn" style="margin-top:8px">🔄 再玩一次</button>
+      </div>`;
+    $('#qRetryBtn').onclick = () => { startQuiz(); };
+    return;
+  }
+
+  const sentHtml = esc(q.maskedLine).replace('___', '<span class="q-blank" id="qBlank">？</span>');
+  box.innerHTML = `
+    <div class="q-prog"><span>第 ${quizState.idx + 1} / ${quizState.qs.length} 句</span><span>答對 ${quizState.right} 題</span></div>
+    <div class="q-sent">${sentHtml}</div>
+    <div class="opts">${q.opts.map(o => `<button type="button" class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <div class="q-fb" id="qFb"></div>
+  `;
+  box.querySelectorAll('.opt').forEach(btn => {
+    btn.onclick = () => {
+      if (quizState.answered) return;
+      quizState.answered = true;
+      const v = btn.dataset.v;
+      const ok = v === q.ans;
+      $('#qBlank').textContent = q.ans;
+      if (ok) {
+        quizState.right++;
+        btn.classList.add('right');
+        $('#qFb').textContent = '✨ 答對了！真厲害！';
+        $('#qFb').style.color = '#2b8a3e';
+        speakText(q.fullLine, 0.9);
+      } else {
+        btn.classList.add('wrong');
+        box.querySelectorAll('.opt').forEach(x => { if (x.dataset.v === q.ans) x.classList.add('right'); });
+        $('#qFb').textContent = `這句是「${q.fullLine}」喔！`;
+        $('#qFb').style.color = '#c92a2a';
+      }
+      box.querySelectorAll('.opt').forEach(x => x.disabled = true);
+      setTimeout(() => {
+        quizState.idx++;
+        quizState.answered = false;
+        renderQuizPane();
+      }, 1300);
+    };
+  });
+}
+
+function renderAll() {
+  renderStrip();
+  renderPoem();
+  renderReadPane();
+  if (sideMode === 'quiz') renderQuizPane();
+}
+
+$('#readAllBtn').onclick = () => speakPoem(0.88);
+$('#readSlowBtn').onclick = () => speakPoem(0.66);
+$('#maskBtn').onclick = () => {
+  masked = !masked;
+  $('#maskBtn').setAttribute('aria-pressed', masked);
+  $('#maskBtn').textContent = masked ? '👀 顯示詩句' : '🙈 遮住背誦';
+  renderPoem();
+};
+$('#sayMeaningBtn').onclick = () => {
+  const p = getPoem(state.curId);
+  speakText(p.meaning || p.title, 0.9);
+};
+
+$('#tabRead').onclick = () => {
+  sideMode = 'read';
+  $('#tabRead').setAttribute('aria-pressed', 'true');
+  $('#tabQuiz').setAttribute('aria-pressed', 'false');
+  $('#paneRead').classList.remove('hidden');
+  $('#paneQuiz').classList.add('hidden');
+};
+$('#tabQuiz').onclick = () => {
+  sideMode = 'quiz';
+  $('#tabRead').setAttribute('aria-pressed', 'false');
+  $('#tabQuiz').setAttribute('aria-pressed', 'true');
+  $('#paneRead').classList.add('hidden');
+  $('#paneQuiz').classList.remove('hidden');
+  startQuiz();
+};
+
+$('#readOneBtn').onclick = () => {
+  const p = getPoem(state.curId);
+  const rec = getRec(p.id);
+  const target = p.target || 3;
+  rec.reads++;
+  saveState(state);
+  renderReadPane();
+  renderStrip();
+  renderPoem();
+  if (rec.reads === target) {
+    try {
+      if (parent.gyPts) {
+        parent.gyPts.add(5, `唐詩朗讀：${p.title}`, `tang-read-${todayYmd()}-${p.id}`, 'prac');
+      }
+      if (parent.gyPush) {
+        parent.gyPush('act', `📜 唐詩完成：${p.title}`, `已經大聲念完 ${target} 遍囉！`, { tags: ['white_check_mark'] });
+      }
+    } catch (e) {}
+    speakText(`太棒了！${p.title}已經念完${target}遍了，給你拍拍手！`, 0.92);
+  } else {
+    speakText(`很棒，第${rec.reads}遍！`, 0.95);
+  }
+};
+
+$('#addPoemBtn').onclick = () => $('#addOv').classList.remove('hidden');
+$('#addCancel').onclick = () => $('#addOv').classList.add('hidden');
+$('#addForm').onsubmit = e => {
+  e.preventDefault();
+  const title = $('#fTitle').value.trim();
+  const author = $('#fAuthor').value.trim();
+  const lines = $('#fLines').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  const target = Math.max(1, Math.min(10, +$('#fTarget').value || 3));
+  if (!title || !lines.length) return;
+  const id = 'c_' + Date.now();
+  state.custom.unshift({ id, title, author, lines, target, meaning: '這是這週老師指派的新唐詩作業，加油！' });
+  state.curId = id;
+  saveState(state);
+  $('#addForm').reset();
+  $('#addOv').classList.add('hidden');
+  quizState = null;
+  renderAll();
+};
+
+$('#delCustomBtn').onclick = () => {
+  const p = getPoem(state.curId);
+  if (!p.id.startsWith('c_')) return;
+  if (!confirm(`確定要刪除自訂唐詩「${p.title}」嗎？`)) return;
+  state.custom = state.custom.filter(x => x.id !== p.id);
+  state.curId = allPoems()[0].id;
+  saveState(state);
+  quizState = null;
+  renderAll();
+};
+
+renderAll();
+</script>
+</body>
+</html>
