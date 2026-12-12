@@ -11,106 +11,535 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=13"></script>
+<script type="module" src="gdrive-sync.js?v=1"></script>
+<script type="module" src="fb-sync.js?v=14"></script>
 <style>
-/* VOICE: 溫柔、耐心，像陪孩子寫作業的大人
-   IDEA: 一個書包：今天作業、生字簿和練習本放在同一個地方，上面一排分頁像書包的隔層
-   PICTURE: 打開的那一本（寫字格或練習本）就是畫面本身
-   COLOUR and TYPE: 杏桃色暖紙、紙白、老師紅筆、向日葵黃；霞鶩文楷
-   LAYOUT: 上方三個大分頁切換模式，下面整片是目前的那一本 */
-:root{color-scheme:light dark;--bg:light-dark(#ffe9d2,#22150d);--paper:light-dark(#fffaf3,#2e1f15);--ink:light-dark(#3b2418,#fbe9d9);--soft:light-dark(#86624c,#c9a58c);--line:light-dark(#f2cfae,#4a3324);--mint:light-dark(#ffc99a,#5a3218);--tab:light-dark(#ffb47a,#6a3a1c);--red:light-dark(#e04e2b,#ff7a55);--ok:light-dark(#e07b00,#ffb347);--sun:light-dark(#ffc845,#d9a21e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: 活潑、溫暖、童趣，像一本繽紛的繪本小書包
+   IDEA: 上方是彩色分頁隔層，每科都有專屬代表色與可愛圖示；彈窗像立體貼紙卡片
+   COLOUR and TYPE: 奶油暖紙、珊瑚粉、向日葵黃、天空藍、薄荷綠、葡萄紫；霞鶩文楷 */
+:root{
+  color-scheme:light;
+  --bg:#fff6e8;
+  --paper:#fffdf9;
+  --ink:#3d2518;
+  --soft:#8c6751;
+  --line:#f3d6b8;
+  --mint:#ffb677;
+  --tab:#fff3e2;
+  --red:#ff5e57;
+  --red-deep:#d93b35;
+  --ok:#2eb872;
+  --sun:#ffd43b;
+  --sun-deep:#e09f00;
+  --sky:#4dabf7;
+  --sky-deep:#1c7ed6;
+  --berry:#cc5de8;
+  --berry-deep:#9c36b5;
+  --peach:#ff922b;
+  --shadow-sm:0 3px 0 rgba(120,65,30,.12);
+  --shadow-md:0 8px 24px rgba(120,65,30,.16);
+  --shadow-lg:0 16px 42px rgba(61,37,24,.24);
+}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "LXGW WenKai TC","BiauKai","Kaiti TC","PingFang TC","Noto Sans TC",sans-serif;overflow:hidden}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:17px/1.55 "LXGW WenKai TC","BiauKai","Kaiti TC","PingFang TC","Noto Sans TC",sans-serif;
+  overflow:hidden;
+}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg)}
-body.rot #app{inset:auto;top:0;left:0;width:100vh;height:100vw;width:100dvh;height:100dvw;transform-origin:0 0;transform:rotate(90deg) translateY(-100%)}
+body.rot #app{
+  inset:auto;top:0;left:0;
+  width:100vh;height:100vw;width:100dvh;height:100dvw;
+  transform-origin:0 0;transform:rotate(90deg) translateY(-100%);
+}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer}
-button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button{cursor:pointer;transition:transform .14s cubic-bezier(.34,1.56,.64,1),box-shadow .14s ease,background-color .16s ease,border-color .16s ease}
+button:active:not(:disabled){transform:translateY(2px) scale(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .hidden{display:none!important}
+
+/* ---------- 頂部繽紛童趣工具列 ---------- */
+.bar{
+  flex:none;
+  position:relative;
+  background:linear-gradient(135deg,#ffc470 0%,#ffa06b 52%,#ff867c 100%);
+  display:flex;align-items:flex-end;gap:8px;
+  padding:10px max(1.6vw,10px) 0;
+  box-shadow:0 4px 14px rgba(224,95,55,.2);
+  z-index:10;
+}
+.bar::after{
+  content:"";
+  position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:rgba(255,255,255,.45);
+  pointer-events:none;
+}
+.brand{
+  flex:none;
+  font-size:20px;font-weight:700;
+  align-self:center;
+  margin-bottom:9px;
+  padding:4px 12px 4px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.32);
+  border:2px solid rgba(255,255,255,.65);
+  color:#4a2310;
+  display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;
+  box-shadow:0 2px 6px rgba(160,60,20,.1);
+}
+.brand .b-ic{font-size:21px;line-height:1}
+
+/* 上一頁按鈕 */
+.backb{
+  flex:none;align-self:center;margin-bottom:9px;
+  min-height:42px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.85);
+  background:rgba(255,253,249,.94);
+  color:var(--ink);
+  display:inline-flex;align-items:center;gap:4px;
+  padding:0 13px 0 9px;font-size:16px;font-weight:700;
+  white-space:nowrap;
+  box-shadow:0 3px 0 rgba(160,70,30,.18);
+}
+.backb:hover:not(:disabled){background:#fff;transform:translateY(-1px)}
+.backb svg{width:19px;height:19px}
+.backb[disabled]{opacity:.42;cursor:default;box-shadow:none}
+
+/* 彩色分頁隔層 */
+.modes{
+  flex:1 1 auto;min-width:0;
+  display:flex;gap:6px;
+  overflow-x:auto;scrollbar-width:none;
+  scroll-snap-type:x proximity;
+  padding-top:4px;
+}
+.modes::-webkit-scrollbar{display:none}
+.mode{
+  flex:none;scroll-snap-align:start;
+  min-height:48px;
+  padding:7px 15px 9px;
+  border:2px solid rgba(255,255,255,.65);
+  border-bottom:0;
+  border-radius:18px 18px 0 0;
+  background:rgba(255,252,246,.76);
+  color:#5c3420;
+  font-size:18px;font-weight:700;
+  display:flex;align-items:center;gap:6px;
+  position:relative;
+  box-shadow:inset 0 -3px 0 rgba(160,80,40,.08);
+}
+.mode .m-ic{font-size:20px;line-height:1;transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+.mode:hover{background:rgba(255,253,249,.96);transform:translateY(-2px)}
+.mode:hover .m-ic{transform:scale(1.18) rotate(-6deg)}
+.mode[aria-selected=true]{
+  background:var(--bg);
+  color:var(--ink);
+  border-color:#fff;
+  box-shadow:0 -3px 12px rgba(140,60,20,.14);
+  z-index:2;
+}
+.mode[aria-selected=true]::before{
+  content:"";
+  position:absolute;top:0;left:10px;right:10px;height:4px;
+  border-radius:0 0 4px 4px;
+  background:var(--tab-c,var(--red));
+}
+.mode[aria-selected=true] .m-ic{transform:scale(1.15)}
+.mode[data-m="today"]{--tab-c:#ff5e57}
+.mode[data-m="chinese"]{--tab-c:#ff922b}
+.mode[data-m="math"]{--tab-c:#339af0}
+.mode[data-m="english"]{--tab-c:#40c057}
+.mode[data-m="points"]{--tab-c:#fab005}
+.mode[data-m="shop"]{--tab-c:#cc5de8}
+.mode[data-m="today"][aria-selected=true]{color:#d93b35}
+.mode[data-m="chinese"][aria-selected=true]{color:#d96200}
+.mode[data-m="math"][aria-selected=true]{color:#1971c2}
+.mode[data-m="english"][aria-selected=true]{color:#2b8a3e}
+.mode[data-m="points"][aria-selected=true]{color:#c27803}
+.mode[data-m="shop"][aria-selected=true]{color:#9c36b5}
+
+/* 進行中作業計時小標籤 */
+.chip{
+  flex:none;align-self:center;margin-bottom:9px;
+  min-height:42px;border-radius:999px;
+  border:2px solid #fff;
+  background:linear-gradient(135deg,#fff0ee,#ffe0dc);
+  padding:2px 14px;
+  display:flex;align-items:center;gap:7px;
+  font-size:15px;font-weight:700;white-space:nowrap;
+  max-width:min(230px,28vw);
+  box-shadow:0 3px 0 rgba(217,59,53,.22);
+}
+.chip b{font-variant-numeric:tabular-nums;color:var(--red-deep);font-size:17px}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;box-shadow:0 0 0 3px rgba(255,94,87,.28);animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25;transform:scale(.82)}}
+
+/* Google 查詢 */
+.gs{flex:0 1 auto;min-width:0;margin-left:auto;align-self:center;display:flex;gap:5px;padding:0 0 9px}
+.gs input{
+  width:clamp(95px,11vw,165px);min-height:40px;
+  font-size:15px;padding:4px 13px;
+  border-radius:999px;border:2px solid rgba(255,255,255,.85);
+  background:rgba(255,253,249,.94);
+  box-shadow:inset 0 2px 4px rgba(120,65,30,.08);
+}
+.gs a{
+  flex:none;min-height:40px;padding:4px 13px;
+  border-radius:999px;background:#4a2b1a;color:#fff;
+  text-decoration:none;display:inline-flex;align-items:center;
+  font-size:15px;font-weight:700;white-space:nowrap;
+  box-shadow:0 3px 0 rgba(40,18,8,.28);
+}
+.gs a[aria-disabled=true]{opacity:.45;pointer-events:none}
+
+/* 同步與雲端點數按鈕 */
+.gb{
+  flex:none;align-self:center;margin-bottom:9px;
+  min-height:42px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.9);
+  background:rgba(255,253,249,.95);
+  display:flex;align-items:center;gap:5px;
+  padding:0 11px 0 8px;font-size:15px;font-weight:700;
+  white-space:nowrap;
+  box-shadow:0 3px 0 rgba(160,70,30,.18);
+}
+.gb.ok{border-color:#8ce99a;background:#ebfbee;color:#2b8a3e}
+.gb.err{border-color:#ffa8a8;background:#fff5f5;color:#c92a2a}
+.gb.busy{opacity:.8;background:#fff9db;color:#b06d00}
+
+.gdb{
+  flex:none;align-self:center;margin-bottom:9px;
+  min-height:42px;border-radius:999px;
+  border:2px solid #a5d8ff;
+  background:#e7f5ff;
+  color:#1864ab;
+  display:inline-flex;align-items:center;gap:5px;
+  padding:0 11px 0 9px;font-size:15px;font-weight:700;
+  white-space:nowrap;
+  box-shadow:0 3px 0 rgba(28,126,214,.22);
+}
+.gdb.ok{border-color:#8ce99a;background:#ebfbee;color:#2b8a3e;box-shadow:0 3px 0 rgba(43,138,62,.2)}
+.gdb.need{border-color:#ffe066;background:#fff9db;color:#b06d00;box-shadow:0 3px 0 rgba(200,130,0,.22)}
+.gdb.err{border-color:#ffa8a8;background:#fff5f5;color:#c92a2a}
+.gdb.busy{opacity:.82}
+.gdb .gd-ic{font-size:18px;line-height:1}
+
+/* 金幣點數徽章 */
+.ptb{
+  flex:none;align-self:center;margin-bottom:9px;
+  min-height:42px;border-radius:999px;
+  border:2px solid #fff3bf;
+  background:linear-gradient(180deg,#ffe066 0%,#fcc419 100%);
+  color:#5c3400;
+  display:flex;align-items:center;gap:5px;
+  padding:0 13px 0 9px;font-size:19px;font-weight:700;
+  box-shadow:0 3px 0 #d99b00,0 4px 10px rgba(217,155,0,.28);
+}
+.ptb:hover{transform:translateY(-1px)}
+.ptb span{font-size:21px;flex:none;filter:drop-shadow(0 1px 1px rgba(160,90,0,.3))}
+.ptb b{font-variant-numeric:tabular-nums}
+.ptb[aria-selected=true]{background:linear-gradient(180deg,#ffd43b,#f59f00);border-color:#fff}
+
+/* 喝水、上廁所可愛膠囊 */
+.brk{flex:none;align-self:center;display:flex;gap:6px;padding:0 0 9px}
+.brk button{
+  flex:none;min-height:42px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.9);
+  background:rgba(255,253,249,.95);
+  display:flex;align-items:center;gap:5px;
+  padding:0 10px;font-size:16px;font-weight:700;white-space:nowrap;
+  box-shadow:0 3px 0 rgba(160,70,30,.18);
+}
+#bWater{background:#e7f5ff;border-color:#a5d8ff;color:#1864ab;box-shadow:0 3px 0 rgba(28,126,214,.2)}
+#bWater b{background:#339af0}
+#bWc{background:#f3f0ff;border-color:#d0bfff;color:#5f3dc4;box-shadow:0 3px 0 rgba(95,61,196,.2)}
+#bWc b{background:#845ef7}
+.brk button span{font-size:19px;flex:none}
+.brk button i{font-style:normal}
+.brk b{
+  flex:none;position:static;
+  min-width:22px;height:22px;border-radius:999px;
+  background:var(--red);color:#fff;font-size:13px;font-weight:700;
+  display:grid;place-items:center;padding:0 6px;
+}
+.brk button.pop{animation:pop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes pop{40%{transform:scale(1.18)}}
+
+/* 橫向與全螢幕控制 */
+.vw{flex:none;align-self:center;display:flex;gap:5px;padding:0 0 9px}
+.vw button{
+  flex:none;min-width:42px;height:42px;border-radius:14px;
+  border:2px solid rgba(255,255,255,.88);
+  background:rgba(255,253,249,.92);
+  color:var(--ink);
+  display:grid;place-items:center;padding:0 9px;
+  box-shadow:0 3px 0 rgba(160,70,30,.18);
+}
+.vw button svg{width:21px;height:21px}
+.vw button[aria-pressed=true]{background:#4a2b1a;border-color:#4a2b1a;color:#fff}
+
+/* 國語次分頁列 */
+.sub{
+  flex:none;display:flex;gap:10px;align-items:center;
+  padding:9px max(2vw,12px) 9px;
+  background:linear-gradient(180deg,#fff6e8,#fff0d9);
+  border-bottom:2px dashed var(--line);
+}
+.sm{
+  min-height:46px;padding:5px 20px;border-radius:999px;
+  border:2px solid #ffd8a8;background:#fffdf9;
+  color:#7a4419;font-size:19px;font-weight:700;
+  display:inline-flex;align-items:center;gap:7px;
+  box-shadow:0 3px 0 #f2c48d;
+}
+.sm:hover{transform:translateY(-1px);background:#fff9f0}
+.sm[aria-selected=true]{
+  background:linear-gradient(135deg,#ff922b,#ff6b6b);
+  border-color:#ff7b3b;color:#fff;
+  box-shadow:0 3px 0 #c9461a;
+}
+
+/* 主舞台 */
+.stage{flex:1;position:relative;background:var(--bg)}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+
+/* 加分貼紙彈跳動畫 */
+.ptpop{
+  position:fixed;left:50%;top:86px;transform:translate(-50%,0);
+  z-index:45;pointer-events:none;
+  font-size:36px;font-weight:700;color:#9c4200;
+  background:linear-gradient(180deg,#fff9db,#ffe066);
+  border:4px solid #fff;
+  box-shadow:0 0 0 4px #fcc419,0 12px 28px rgba(200,130,0,.35);
+  border-radius:999px;padding:8px 28px;opacity:0;
+  white-space:nowrap;
+}
+.ptpop.on{animation:ptup 1.9s cubic-bezier(.34,1.56,.64,1)}
+.ptpop.neg{
+  color:#fff;
+  background:linear-gradient(180deg,#ff6b6b,#e03131);
+  box-shadow:0 0 0 4px #ffa8a8,0 12px 28px rgba(224,49,49,.35);
+}
+@keyframes ptup{
+  0%{opacity:0;transform:translate(-50%,34px) scale(.7)}
+  18%{opacity:1;transform:translate(-50%,0) scale(1.08)}
+  72%{opacity:1;transform:translate(-50%,-4px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-34px) scale(.94)}
+}
+
+/* 浮動找爸媽按鈕 */
+.fab-talk{
+  position:fixed;right:18px;bottom:18px;z-index:42;
+  display:inline-flex;align-items:center;gap:7px;
+  padding:12px 20px;border-radius:999px;
+  border:3px solid #fff;
+  background:linear-gradient(135deg,#ff6b6b 0%,#ff922b 100%);
+  color:#fff;font-size:19px;font-weight:700;
+  box-shadow:0 5px 0 #c93b2b,0 10px 24px rgba(255,94,87,.38);
+  cursor:pointer;
+}
+.fab-talk:hover{transform:translateY(-2px) scale(1.03)}
+.fab-talk:active{transform:translateY(2px) scale(.97);box-shadow:0 2px 0 #c93b2b}
+
+/* Toast 提示 */
+.toast{
+  position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);
+  background:#4a2b1a;color:#fffaf3;
+  padding:11px 20px;border-radius:999px;border:2px solid rgba(255,255,255,.22);
+  font-size:16px;font-weight:700;z-index:80;
+  opacity:0;transition:opacity .22s ease,transform .22s ease;
+  pointer-events:none;box-shadow:0 8px 24px rgba(40,18,8,.28);
+  max-width:min(90vw,520px);text-align:center;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 可愛立體彈出視窗 ---------- */
+.ov{
+  position:fixed;inset:0;
+  background:rgba(52,28,14,.5);
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+  display:grid;place-items:center;padding:16px;z-index:50;
+}
+.dlg,.pv-dlg{
+  background:var(--paper);
+  border-radius:30px;padding:22px 24px;
+  max-width:480px;width:100%;max-height:92vh;overflow-y:auto;
+  text-align:center;
+  border:4px solid var(--sun);
+  box-shadow:0 16px 40px rgba(60,28,10,.26),inset 0 2px 0 #fff;
+  animation:dlgPop .26s cubic-bezier(.34,1.56,.64,1);
+}
+.pv-dlg{border-color:#ff8787}
+@keyframes dlgPop{0%{opacity:0;transform:scale(.88) translateY(14px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+.dlg h3,.pv-dlg h3{font-size:30px;margin:0 0 8px;color:var(--ink)}
+.dlg p,.pv-dlg p{font-size:20px;margin:6px 0 16px;word-break:break-word;color:#5e3e2d}
+.dlg button{
+  width:100%;min-height:58px;font-size:23px;border-radius:18px;border:0;
+  background:linear-gradient(135deg,#ff6b6b,#ff922b);color:#fff;font-weight:700;
+  box-shadow:0 5px 0 #c93b2b;
+}
+.pv-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pv-btns button{
+  flex:1 1 160px;min-height:56px;font-size:20px;border-radius:18px;border:0;font-weight:700;
+}
+.pv-play{background:linear-gradient(180deg,#ffe066,#fcc419);color:#5c3400;box-shadow:0 4px 0 #d99b00}
+.pv-ok{background:linear-gradient(135deg,#ff6b6b,#ff5e57);color:#fff;box-shadow:0 4px 0 #c92a2a}
+#kvChips .kv-chip{
+  padding:9px 14px;border-radius:999px;
+  border:2px solid #ffd8a8;background:#fff9f0;color:#6b3c1c;
+  font-size:15px;font-weight:700;box-shadow:0 2px 0 #f2c48d;
+}
+#kvChips .kv-chip:hover{background:#fff0d9;border-color:#ff922b;transform:translateY(-1px)}
+
+/* 上廁所 & 練鋼琴全螢幕覆蓋 */
+.wcov{
+  position:fixed;inset:0;z-index:55;display:grid;place-items:center;
+  background:radial-gradient(circle at 20% 20%,#fff9db 0%,#ffe8cc 48%,#ffd8d8 100%);
+  text-align:center;padding:20px;
+}
+.wcov > div{
+  background:rgba(255,253,249,.92);
+  border:4px solid #fff;
+  box-shadow:0 0 0 4px #ffd8a8,var(--shadow-lg);
+  border-radius:36px;padding:28px 32px;
+  max-width:560px;width:min(94vw,560px);
+}
+.wcov .wci{font-size:92px;line-height:1;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.wcov h3{font-size:38px;margin:8px 0 4px;color:var(--ink)}
+.wcov .wct{font-size:78px;font-weight:700;margin:0;font-variant-numeric:tabular-nums;color:var(--red)}
+.wcov p{font-size:22px;margin:6px 0 18px;color:#6c4835}
+.wcov button{
+  display:block;margin:10px auto;min-height:68px;min-width:min(380px,78vw);
+  font-size:28px;border:0;border-radius:22px;
+  background:linear-gradient(135deg,#ff6b6b,#ff922b);color:#fff;font-weight:700;
+  box-shadow:0 6px 0 #c93b2b;
+}
+.actbar{
+  height:24px;border-radius:999px;background:#ffe8cc;overflow:hidden;
+  width:min(460px,78vw);margin:10px auto;border:2px solid #ffd8a8;
+}
+.actbar i{
+  display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,#ffd43b,#ff922b,#ff6b6b);
+  transition:width .5s ease;
+}
+.wcov .sm2{
+  min-height:48px;font-size:19px;background:#fff;color:var(--soft);
+  border:2px solid var(--line);font-weight:700;box-shadow:0 3px 0 var(--line);
+}
+
+/* 開場點一下開始 */
+.start{
+  position:fixed;inset:0;z-index:60;display:grid;place-items:center;
+  background:radial-gradient(circle at 25% 20%,#fff3bf 0%,#ffc078 45%,#ff8787 100%);
+  border:0;width:100%;cursor:pointer;text-align:center;padding:20px;
+}
+.start > div{
+  background:rgba(255,253,249,.94);
+  border:4px solid #fff;
+  box-shadow:0 0 0 5px rgba(255,255,255,.45),0 20px 50px rgba(150,50,20,.26);
+  border-radius:36px;padding:34px 40px;max-width:520px;width:min(92vw,520px);
+}
+.start .st-icons{font-size:44px;letter-spacing:10px;margin-bottom:8px;animation:bob 2.6s ease-in-out infinite}
+.start b{display:block;font-size:clamp(32px,5.5vw,52px);line-height:1.15;color:var(--ink)}
+.start span{
+  display:inline-block;margin-top:22px;font-size:clamp(22px,3vw,28px);
+  background:linear-gradient(135deg,#ff6b6b,#ff922b);color:#fff;
+  border-radius:999px;padding:14px 38px;font-weight:700;
+  box-shadow:0 6px 0 #c93b2b,0 10px 22px rgba(255,94,87,.34);
+}
+.start small{display:block;margin-top:16px;font-size:16px;color:var(--soft)}
+
+/* 外部任務檢視列 */
+.tv{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column}
+.tv-bar{
+  flex:none;background:linear-gradient(135deg,#ffc470,#ff9a6b);
+  padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  border-bottom:2px solid rgba(255,255,255,.6);
+}
+.tv-bar b{font-size:20px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#4a2310}
+.tv-bar a,.tv-bar button{
+  min-height:42px;padding:6px 14px;border-radius:999px;
+  border:2px solid rgba(255,255,255,.9);background:#fffdf9;
+  font-size:16px;font-weight:700;text-decoration:none;
+  display:inline-flex;align-items:center;gap:6px;
+  box-shadow:0 3px 0 rgba(160,70,30,.18);
+}
+.tv-bar .tv-close{background:linear-gradient(135deg,#ff6b6b,#e03131);border-color:#ff8787;color:#fff;box-shadow:0 3px 0 #a51e1e}
+.tv iframe{flex:1;width:100%;border:0;background:#fff}
+
+/* ---------- 跨裝置響應式（電腦 / 平板橫放 / 手機） ---------- */
+@media (max-width:1680px){
+  .brk button i{display:none}
+  .bar .brand{display:none}
+}
+@media (max-width:1460px){
+  .bar .gs a{display:none}
+  .bar .mode{padding:7px 12px 8px;font-size:17px;gap:5px}
+  .gdb .gd-t{display:none}
+  .gdb{padding:0 9px}
+}
+@media (max-width:1280px){
+  .bar:has(#hwChip:not(.hidden)) .gs{display:none}
+  .bar .gs{display:none}
+  .bar .mode{padding:6px 11px 8px;font-size:16px}
+  .bar .mode .m-ic{font-size:18px}
+}
+@media (max-width:960px){
+  .bar{gap:5px;padding:8px 8px 0}
+  .backb{padding:0 10px 0 7px;font-size:15px}
+  .gb{padding:0 9px 0 7px;font-size:14px}
+  .ptb{padding:0 10px 0 8px;font-size:17px}
+}
+/* 手機直拿/窄螢幕：上方工具按鈕一排，彩色分頁獨立一排好滑動 */
+@media (max-width:680px){
+  .bar{flex-wrap:wrap;align-items:center;padding:8px 8px 0;gap:6px}
+  .backb,.gb,.gdb,.ptb,.brk,.vw,.chip{margin-bottom:4px;min-height:38px}
+  .vw button{height:38px;min-width:38px}
+  .brk{padding-bottom:4px}
+  .brk button{min-height:38px;padding:0 8px}
+  .modes{order:10;flex:1 0 100%;width:100%;padding-top:2px;gap:5px}
+  .mode{min-height:42px;padding:6px 12px 7px;font-size:15px;border-radius:14px 14px 0 0}
+  .backb span{display:none}
+  .fab-talk{right:12px;bottom:12px;padding:10px 15px;font-size:16px}
+  .ptpop{font-size:26px;padding:7px 18px}
+}
+/* 矮橫向畫面（手機橫放或小平板） */
+@media (max-height:560px){
+  .bar{padding-top:4px}
+  .mode{min-height:40px;font-size:16px;padding:4px 12px 6px}
+  .backb,.gb,.gdb,.ptb,.brk button,.vw button{min-height:36px;height:36px;margin-bottom:5px}
+  .brk,.vw,.gs{padding-bottom:5px}
+  .sub{padding:5px 10px}
+  .sm{min-height:38px;font-size:16px;padding:3px 14px}
+}
 </style>
 </head>
 <body>
 <div id="app">
 
-<style>
-.bar{flex:none;background:var(--mint);display:flex;align-items:end;gap:10px;padding:8px max(2vw,10px) 0}
-.brand{font-size:20px;font-weight:700;align-self:center;padding:0 6px 8px 0;white-space:nowrap}
-.modes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
-.mode{flex:none;min-height:50px;padding:6px 18px 8px;border:0;border-radius:14px 14px 0 0;background:var(--tab);font-size:19px;display:flex;align-items:center;gap:8px}
-.mode svg{width:22px;height:22px}
-.mode[aria-selected=true]{background:var(--bg);font-weight:700}
-@media (max-width:560px){.brand{display:none}.mode{padding:6px 12px 8px;font-size:17px}}
-.stage{flex:1;position:relative}
-.gb{align-self:center;margin-bottom:8px;min-height:44px;border-radius:22px;border:2px solid var(--ink);background:var(--paper);display:flex;align-items:center;gap:6px;padding:0 12px 0 8px;font-size:17px;white-space:nowrap}.gb.ok{border-color:#2f7d32;color:#2f7d32}.gb.err{border-color:#c62f2f;color:#c62f2f}.gb.busy{opacity:.7}
-.ptb{align-self:center;margin-bottom:8px;min-height:44px;border-radius:22px;border:3px solid #f2b822;background:light-dark(#fff6d6,#3a2a10);display:flex;align-items:center;gap:6px;padding:0 14px 0 10px;font-size:20px;font-weight:700}
-.ptb span{font-size:22px;flex:none}.ptb b{font-variant-numeric:tabular-nums}.ptb[aria-selected=true]{background:#f2b822}
-.ptpop{position:fixed;left:50%;top:90px;transform:translate(-50%,0);z-index:45;pointer-events:none;font-size:40px;font-weight:700;color:#c2410c;background:light-dark(#fff6d6,#3a2a10);border:4px solid #f2b822;border-radius:24px;padding:8px 26px;opacity:0}
-.ptpop.on{animation:ptup 1.8s ease-out}.ptpop.neg{color:#c62f2f;border-color:#c62f2f}
-@keyframes ptup{0%{opacity:0;transform:translate(-50%,30px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-30px)}}
-.brk{align-self:center;display:flex;gap:6px;padding:0 0 8px}
-.brk button{min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);display:flex;align-items:center;gap:4px;padding:0 10px;font-size:17px;white-space:nowrap}
-.brk button span{font-size:20px}.brk b{min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:14px;display:grid;place-items:center;padding:0 5px}
-.brk button.pop{animation:pop .5s}@keyframes pop{40%{transform:scale(1.15)}}
-.brk button span{flex:none}.brk button i{font-style:normal}
-@media (max-width:1500px){.brk button i{display:none}.brk button{padding:0 8px}.bar .gs input{width:min(12vw,150px)}}
-@media (max-width:1360px){.bar .brand{display:none}}
-@media (max-width:1500px){.bar:has(#hwChip:not(.hidden)) .gs{display:none}}
-@media (max-width:1400px){.bar .mode{padding:6px 12px 8px;gap:5px;font-size:19px}.bar .mode svg{width:20px;height:20px}.bar{gap:7px}}
-@media (max-width:1300px){.bar .gs a{display:none}.bar .gs input{width:min(11vw,140px)}.bar .mode{padding:6px 10px 8px}.bar .mode svg{display:none}}
-.wcov{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:light-dark(#fff3e4,#2a190e);text-align:center;padding:20px}
-.wcov .wci{font-size:100px;line-height:1}.wcov h3{font-size:42px;margin:6px 0}.wcov .wct{font-size:84px;font-weight:700;margin:0;font-variant-numeric:tabular-nums;color:var(--red)}
-.wcov p{font-size:24px;margin:6px 0 18px}.wcov button{display:block;margin:10px auto;min-height:78px;min-width:min(420px,80vw);font-size:32px;border:0;border-radius:20px;background:var(--red);color:#fff;font-weight:700}
-.actbar{height:22px;border-radius:11px;background:var(--line);overflow:hidden;width:min(520px,80vw);margin:8px auto}.actbar i{display:block;height:100%;width:0;background:#f2b822;transition:width .5s}
-.wcov .sm2{min-height:50px;font-size:20px;background:transparent;color:var(--soft);border:2px solid var(--line);font-weight:400}
-.sub{flex:none;display:flex;gap:10px;padding:10px max(2vw,10px) 6px;background:var(--bg);border-bottom:2px solid var(--line)}
-.sm{min-height:50px;padding:4px 20px;border-radius:26px;border:3px solid var(--line);background:var(--paper);font-size:20px;display:flex;align-items:center;gap:8px}
-.sm svg{width:22px;height:22px}.sm[aria-selected=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
-.gs{margin-left:auto;align-self:center;display:flex;gap:6px;padding:0 0 8px}
-.gs input{width:min(24vw,220px);min-height:42px;font-size:16px;padding:4px 12px;border-radius:12px;border:2px solid var(--line);background:var(--paper)}
-.gs a{min-height:42px;padding:4px 14px;border-radius:12px;background:var(--ink);color:var(--paper);text-decoration:none;display:inline-flex;align-items:center;font-size:16px;white-space:nowrap}
-.gs a[aria-disabled=true]{opacity:.45;pointer-events:none}
-.vw{align-self:center;display:flex;gap:6px;padding:0 0 8px}
-.vw button{min-width:44px;height:42px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);display:grid;place-items:center;padding:0 10px}
-.vw button svg{width:22px;height:22px}
-.vw button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-@media (max-height:560px){.bar{padding-top:4px}.mode{min-height:42px;font-size:17px;padding:4px 14px 6px}.brand{font-size:18px}.gs,.vw{padding-bottom:4px}.gs input,.gs a,.vw button{min-height:38px;height:38px}}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:16px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}.toast.on{opacity:1}
-@media (max-width:640px){.bar{flex-wrap:wrap}.gs{order:-1;width:100%;margin:0}.gs input{flex:1;width:auto}}
-.backb{align-self:center;margin-bottom:8px;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);display:inline-flex;align-items:center;gap:4px;padding:0 12px 0 8px;font-size:17px;white-space:nowrap;flex:none}
-.backb svg{width:20px;height:20px}.backb[disabled]{opacity:.35;cursor:default}
-.chip{align-self:center;margin-bottom:8px;min-height:42px;border-radius:99px;border:2px solid var(--red);background:var(--paper);padding:2px 14px;display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap;max-width:min(240px,30vw)}
-@media (max-width:1000px){.gs a{display:none}}
-.chip b{font-variant-numeric:tabular-nums;color:var(--red);font-size:18px}
-.chip span{overflow:hidden;text-overflow:ellipsis}
-.chip i{width:10px;height:10px;border-radius:50%;background:var(--red);flex:none;animation:blink 1.2s infinite}
-@keyframes blink{50%{opacity:.25}}
-.ov{position:fixed;inset:0;background:rgba(40,20,8,.55);display:grid;place-items:center;padding:16px;z-index:50}
-.dlg{background:var(--paper);border-radius:26px;padding:24px;max-width:440px;width:100%;text-align:center;border:4px solid var(--sun)}
-.dlg h3{font-size:34px;margin:0 0 6px}.dlg p{font-size:20px;margin:4px 0 16px}
-.dlg button{width:100%;min-height:60px;font-size:24px;border-radius:14px;border:0;background:var(--red);color:#fff;font-weight:700}
-.start{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:linear-gradient(180deg,light-dark(#ffb36b,#5a2f14),var(--bg));border:0;width:100%;cursor:pointer;text-align:center;padding:20px}
-.start b{display:block;font-size:clamp(34px,6vw,60px);line-height:1.15}
-.start span{display:inline-block;margin-top:22px;font-size:clamp(22px,3vw,30px);background:var(--red);color:#fff;border-radius:18px;padding:14px 34px;font-weight:700}
-.start small{display:block;margin-top:14px;font-size:16px;color:var(--soft)}
-.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
-</style>
 <div class="bar">
-  <button class="backb" id="backb" aria-label="上一頁" title="上一頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>上一頁</button>
-  <div class="brand">作業監視器</div>
+  <button class="backb" id="backb" aria-label="上一頁" title="上一頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>上一頁</span></button>
+  <div class="brand"><span class="b-ic">🎒</span>作業監視器</div>
   <nav class="modes" role="tablist" aria-label="切換模式">
-    <button class="mode" role="tab" data-m="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>今天作業</button>
-    <button class="mode" role="tab" data-m="chinese"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v18M3 12h18" stroke-dasharray="2 2"/></svg>國語</button>
-    <button class="mode" role="tab" data-m="math"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 5v6M3 8h6M15 8h6M4 16l4 4M8 16l-4 4M15 16h6M15 20h6"/></svg>數學</button>
-    <button class="mode" role="tab" data-m="english"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19L8.5 5h1L14 19M5.8 14h6.4M16 9h5M16 13h5M16 17h4"/></svg>英語</button>
-    <button class="mode" role="tab" data-m="points"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>加分項目</button>
-    <button class="mode" role="tab" data-m="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2 9h20M12 9v12M12 9C10 4 6 4 6.5 7S12 9 12 9zM12 9c2-5 6-5 5.5-2S12 9 12 9z"/></svg>兌換獎勵</button>
+    <button class="mode" role="tab" data-m="today"><span class="m-ic" aria-hidden="true">📅</span>今天作業</button>
+    <button class="mode" role="tab" data-m="chinese"><span class="m-ic" aria-hidden="true">📖</span>國語</button>
+    <button class="mode" role="tab" data-m="math"><span class="m-ic" aria-hidden="true">🔢</span>數學</button>
+    <button class="mode" role="tab" data-m="english"><span class="m-ic" aria-hidden="true">🔤</span>英語</button>
+    <button class="mode" role="tab" data-m="points"><span class="m-ic" aria-hidden="true">🌟</span>加分項目</button>
+    <button class="mode" role="tab" data-m="shop"><span class="m-ic" aria-hidden="true">🎁</span>兌換獎勵</button>
   </nav>
   <button class="chip hidden" id="hwChip" title="回到今天作業"><i></i><span id="hwName"></span><b id="hwTime"></b></button>
-  <form class="gs" id="gs" role="search"><input id="gq" type="search" placeholder="Google 查詢" aria-label="Google 查詢" autocomplete="off"><a id="ga" href="https://www.google.com/" target="_blank" rel="noopener" aria-disabled="true">Google</a></form>
-  <button class="gb hidden" id="gBtn" title="Google 雲端硬碟同步"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 5.9 12 5.9z"/></svg><span id="gTxt">登入</span></button>
+  <form class="gs" id="gs" role="search"><input id="gq" type="search" placeholder="🔍 Google 查詢" aria-label="Google 查詢" autocomplete="off"><a id="ga" href="https://www.google.com/" target="_blank" rel="noopener" aria-disabled="true">搜尋</a></form>
+  <button class="gb hidden" id="gBtn" title="Google 即時同步"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 5.9 12 5.9z"/></svg><span id="gTxt">登入</span></button>
+  <button class="gdb" id="gdBtn" title="Google 雲端硬碟同步（平板狀態＋點數，零 Firebase 流量）"><span class="gd-ic">☁️</span><span class="gd-t" id="gdTxt">雲端監控</span></button>
   <button class="ptb" id="ptBtn" title="我的點數"><span>⭐</span><b id="ptN">0</b></button>
   <div class="brk">
     <button id="bWater" title="喝水登記"><span>💧</span><i>喝水</i><b id="wN">0</b></button>
@@ -123,8 +552,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 </div>
 
 <div class="sub hidden" id="sub" role="tablist" aria-label="國語">
-  <button class="sm" data-m="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18"/><path d="M12 3v18M3 12h18" stroke-dasharray="2 2"/></svg>生字複習</button>
-  <button class="sm" data-m="homework"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h11l3 3v15H5z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>ㄋ本</button>
+  <button class="sm" data-m="review">✏️ 生字複習</button>
+  <button class="sm" data-m="homework">📒 ㄋ本</button>
 </div>
 <div class="stage">
   <div class="toast" id="toast" role="status"></div>
@@ -139,29 +568,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
 
 </div>
 </div>
-<button class="start hidden" id="start"><div><b>作業監視器</b><span>點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
-<div class="wcov hidden" id="wcov" role="dialog" aria-modal="true" aria-labelledby="wcT"><div><div class="wci">🚽</div><h3 id="wcT">上廁所中</h3><p class="wct" id="wcTime">0:00</p><p id="wcMsg">上完廁所記得洗手喔！</p><button id="wcBack">我回來了</button><button id="wcOops" class="sm2">按錯了，取消</button></div></div>
-<div class="wcov hidden" id="actov" role="dialog" aria-modal="true" aria-labelledby="actT"><div><div class="wci" id="actI">🎹</div><h3 id="actT">練鋼琴中</h3><p class="wct" id="actTime">30:00</p><div class="actbar"><i id="actBar"></i></div><p id="actMsg">再練 30 分鐘就可以得到點數！</p><button id="actPause">暫停一下</button><button id="actStop" class="sm2">結束（不到時間沒有點數）</button></div></div>
+<button class="start hidden" id="start"><div><div class="st-icons">🎒 ✨ ✏️ 🌟</div><b>作業監視器</b><span>🚀 點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
+<div class="wcov hidden" id="wcov" role="dialog" aria-modal="true" aria-labelledby="wcT"><div><div class="wci">🚽</div><h3 id="wcT">上廁所中</h3><p class="wct" id="wcTime">0:00</p><p id="wcMsg">上完廁所記得洗手喔！</p><button id="wcBack">✨ 我回來了</button><button id="wcOops" class="sm2">按錯了，取消</button></div></div>
+<div class="wcov hidden" id="actov" role="dialog" aria-modal="true" aria-labelledby="actT"><div><div class="wci" id="actI">🎹</div><h3 id="actT">練鋼琴中</h3><p class="wct" id="actTime">30:00</p><div class="actbar"><i id="actBar"></i></div><p id="actMsg">再練 30 分鐘就可以得到點數！</p><button id="actPause">⏸ 暫停一下</button><button id="actStop" class="sm2">結束（不到時間沒有點數）</button></div></div>
 
-<style>
-.pv-dlg{background:var(--paper);border-radius:26px;padding:16px 20px;max-width:480px;width:100%;max-height:92vh;overflow-y:auto;text-align:center;border:4px solid var(--red);box-shadow:0 12px 36px rgba(0,0,0,.25)}
-.pv-dlg h3{font-size:32px;margin:0 0 8px}
-.pv-dlg p{font-size:22px;margin:6px 0 16px;word-break:break-word}
-.pv-btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.pv-btns button{flex:1 1 160px;min-height:60px;font-size:22px;border-radius:16px;border:0;font-weight:700}
-.pv-play{background:var(--sun);color:#3b2418}
-.pv-ok{background:var(--red);color:#fff}
-.tv{position:fixed;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column}
-.tv-bar{flex:none;background:var(--mint);padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--line)}
-.tv-bar b{font-size:20px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tv-bar a,.tv-bar button{min-height:44px;padding:6px 14px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-size:17px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-.tv-bar .tv-close{background:var(--red);border-color:var(--red);color:#fff}
-.tv iframe{flex:1;width:100%;border:0;background:#fff}
-</style>
-<style>
-.fab-talk{position:fixed;right:18px;bottom:18px;z-index:42;display:inline-flex;align-items:center;gap:6px;padding:12px 18px;border-radius:999px;border:3px solid #fff;background:var(--red);color:#fff;font-size:19px;font-weight:700;box-shadow:0 6px 20px rgba(224,78,43,.38);cursor:pointer}
-.fab-talk:active{transform:scale(.96)}
-</style>
 <button class="fab-talk" id="bTalk" type="button" title="傳語音給爸爸媽媽">🎙️ 找爸媽</button>
 <div class="ov hidden" id="gLoginOv" role="dialog" aria-modal="true" aria-labelledby="gLoginT" style="z-index:68">
   <div class="pv-dlg">
@@ -214,10 +624,10 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset
         <button class="pv-play" id="kvCancelBtn" type="button">🔄 重錄</button>
       </div>
     </div>
-    <div id="kvChips" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0 14px">
-      <button type="button" class="kv-chip" style="padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:16px">爸爸媽媽我寫完了！</button>
-      <button type="button" class="kv-chip" style="padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:16px">這題我不會，可以教我嗎？</button>
-      <button type="button" class="kv-chip" style="padding:8px 12px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:16px">我可以休息一下嗎？</button>
+    <div id="kvChips" style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 14px">
+      <button type="button" class="kv-chip">🎉 爸爸媽媽我寫完了！</button>
+      <button type="button" class="kv-chip">🤔 這題我不會，可以教我嗎？</button>
+      <button type="button" class="kv-chip">☕ 我可以休息一下嗎？</button>
     </div>
     <div class="pv-btns">
       <button class="pv-play" id="kvCloseBtn" type="button" style="background:var(--line);color:var(--ink)">✕ 關閉</button>
@@ -286,7 +696,7 @@ async function goFull(){const el=document.documentElement;
   try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f&&!fsEl())await f.call(el,{navigationUI:'hide'})}catch(e){}
   try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape')}catch(e){}
   $('#fs').setAttribute('aria-pressed',!!fsEl())}
-function sticky(e){if(e&&e.target&&e.target.closest&&(e.target.closest("#gBtn")||e.target.closest("#gLoginOv")))return;if(!fsPaused&&!fsEl()&&!appMode())goFull()}
+function sticky(e){if(e&&e.target&&e.target.closest&&(e.target.closest("#gBtn")||e.target.closest("#gdBtn")||e.target.closest("#gLoginOv")))return;if(!fsPaused&&!fsEl()&&!appMode())goFull()}
 document.addEventListener('click',sticky,true);
 document.querySelectorAll('.stage iframe').forEach(f=>f.addEventListener('load',()=>{try{f.contentDocument.addEventListener('click',sticky,true)}catch(e){}}));
 if(!fsEl()&&!appMode())$('#start').classList.remove('hidden');
@@ -608,14 +1018,18 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   let lastLiveSig='', lastLiveAt=0;
   function pushLiveStatus(overrideMode){
     const fb=window.gyFB;
-    if(!fb||!fb.getUser())return;
+    const gd=window.gyDrive;
+    const hasFb=!!(fb&&fb.getUser());
+    const hasGd=!!(gd&&gd.hasToken());
+    if(!hasFb&&!hasGd)return;
+    const todayStr=(fb&&fb.todayYmd)?fb.todayYmd():(new Date().toISOString().slice(0,10));
     let dayObj=null;
     try{dayObj=JSON.parse(localStorage.getItem('hw-day')||'null')}catch(e){}
     const items=(dayObj&&Array.isArray(dayObj.items))?dayObj.items:[];
     const doingItem=items.find(x=>x.status==='doing')||null;
     let water=0, wcCnt=0;
     try{
-      const brk=JSON.parse(localStorage.getItem('hw-break')||'{}')[fb.todayYmd()]||[];
+      const brk=JSON.parse(localStorage.getItem('hw-break')||'{}')[todayStr]||[];
       water=brk.filter(r=>r.t==='water').length;
       wcCnt=brk.filter(r=>r.t==='wc').length;
     }catch(e){}
@@ -635,21 +1049,35 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       wc: wcCnt,
       wcOpen,
       actRunning: actRun,
-      date: fb.todayYmd()
+      date: todayStr
     };
+    // 1. 優先同步狀態到 Google 雲端硬碟（零 Firebase 額度消耗、有變動才上傳）
+    if(hasGd){
+      try{gd.scheduleTabletStatus(payload, dayObj, 1500)}catch(e){}
+    }
+    // 2. 若已登入 Firebase 則一併同步（3 分鐘節流）
+    if(!hasFb)return;
     const sig=JSON.stringify(payload), now=Date.now();
-    if(sig===lastLiveSig&&now-lastLiveAt<45000)return;
+    if(sig===lastLiveSig&&now-lastLiveAt<180000)return;
     lastLiveSig=sig; lastLiveAt=now;
     fb.updateLiveStatus(payload).catch(e=>{window.dispatchEvent(new CustomEvent('gyfb-error',{detail:e}))});
   }
   window.gyPushLive=pushLiveStatus;
 
+  let lastMetaSig='';
   function scheduleMetaPush(){
     clearTimeout(metaTimer);
     metaTimer=setTimeout(()=>{
       const fb=window.gyFB;
-      if(fb&&fb.getUser())fb.saveMetaCloud(packMeta()).catch(()=>{});
-    },3000);
+      if(!fb||!fb.getUser())return;
+      const pk=packMeta();
+      const sigObj={...pk.data};
+      delete sigObj['hw-usage']; // 不因 5 秒使用時間紀錄頻繁寫入 Firebase
+      const sig=JSON.stringify(sigObj);
+      if(sig===lastMetaSig)return;
+      lastMetaSig=sig;
+      fb.saveMetaCloud(pk).catch(()=>{});
+    },4000);
   }
 
   function startRealtime(user){
@@ -820,10 +1248,44 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     location.href=location.pathname+'?v=11&t='+Date.now();
   };
 
-  // 每 20 秒回報一次在線心跳，頁面隱藏前立刻推一次
-  setInterval(()=>pushLiveStatus(),45000);
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){scheduleMetaPush();pushLiveStatus()}});
-  window.addEventListener('storage',()=>{scheduleMetaPush();pushLiveStatus()});
+  // 每 3 分鐘（且畫面在前景時）回報一次在線心跳，大幅節省 Firebase 流量
+  setInterval(()=>{if(document.visibilityState==='visible')pushLiveStatus()},180000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){scheduleMetaPush();pushLiveStatus();try{window.gyDrive&&window.gyDrive.syncNow({silent:true})}catch(e){}}});
+  window.addEventListener('storage',e=>{
+    if(e&&e.key==='hw-pts')try{window.gyDrive&&window.gyDrive.notifyPointsChanged()}catch(err){}
+    if(e&&e.key==='hw-usage')return;
+    scheduleMetaPush();pushLiveStatus();
+  });
+
+  // 上排 Google 雲端硬碟「省流量點數自動同步」按鈕
+  const gdb=$('#gdBtn'), gdt=$('#gdTxt');
+  function bindDriveUI(){
+    const D=window.gyDrive;
+    if(!D||!gdb)return;
+    D.onStatus(s=>{
+      gdb.className='gdb'+(s.status==='ok'?' ok':s.status==='need_auth'?' need':s.status==='err'?' err':s.status==='busy'?' busy':'');
+      gdt.textContent=s.status==='ok'?'已同步':s.status==='busy'?'同步中':s.status==='need_auth'?'待連線':s.status==='err'?'待重試':'雲端監控';
+      gdb.title=s.msg+(s.at?'（上次 '+new Date(s.at).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'})+'）':'');
+    });
+    gdb.onclick=async e=>{
+      e.stopPropagation();
+      try{
+        if(!D.hasToken()){
+          await D.connectDrive();
+          pushLiveStatus();
+          toast('☁️ Google 雲端硬碟已連線！平板狀態與點數會自動省流量同步');
+        }else{
+          await D.syncNow({interactive:true,force:true});
+          pushLiveStatus();
+          toast('☁️ 平板狀態與點數已同步到 Google 雲端硬碟');
+        }
+      }catch(err){
+        toast('⚠️ '+((err&&err.message)||'雲端硬碟連線失敗'));
+      }
+    };
+  }
+  if(window.gyDrive)bindDriveUI();
+  else window.addEventListener('gydrive-ready',bindDriveUI,{once:true});
   window.addEventListener('gyfb-error',ev=>{
     const e=ev.detail||{}, code=e.code||e.message||'錯誤';
     if(/permission-denied/i.test(code)){
@@ -848,7 +1310,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
 }
 
 /* ---------- 積分點數 ---------- */
-{const PK='hw-pts';const DEF={piano:10,sport:10,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
+{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
  const dk=(t=Date.now())=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const load=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}o.log=o.log||[];o.rules=Object.assign({},DEF,o.rules||{});o.rewards=o.rewards||[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];return o};
  const keep=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
@@ -858,7 +1320,9 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
  function show(){$('#ptN').textContent=total();['#f-points','#f-shop'].forEach(id=>{try{const w=$(id).contentWindow;w.renderPts&&w.renderPts()}catch(e){}})}
  const API={rules:()=>load().rules,load,keep,total,dayNet,dk,
   add(p,why,key,kind='earn'){p=Math.round(+p||0);if(!p)return 0;const o=load(),d=dk();if(key&&o.log.some(r=>r.key===key))return 0;
-    o.log.push({at:Date.now(),d,p,why,key:key||null,kind});keep(o);show();pop(p,why);try{gySync.soon()}catch(e){}
+    o.log.push({at:Date.now(),d,p,why,key:key||null,kind});keep(o);show();pop(p,why);
+    try{window.gyDrive&&window.gyDrive.notifyPointsChanged()}catch(e){}
+    try{gySync.soon()}catch(e){}
     if(p>0&&kind==='earn')try{tone()}catch(e){}return p},
   rule(name,why,key){return API.add(load().rules[name],why,key)},
   practice(pct,label){const o=load(),R=o.rules,d=dk();const got=o.log.filter(r=>r.d===d&&r.kind==='prac').reduce((a,r)=>a+r.p,0);
@@ -962,34 +1426,5 @@ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(documen
 $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
 }
 </script>
-<style>.mode{font-size:21px}.brand{font-size:22px}</style>
-<style>/* 固定亮色暖色系 */
-:root,:root[data-theme=dark],:root[data-theme=light]{color-scheme:light!important}
-</style>
-<style>/* 頂部工具列防擠壓與防重疊修正 */
-.bar{gap:6px!important}
-.brand{flex:none}
-.modes{flex:1 1 auto;min-width:0}
-.gb,.ptb,.brk,.brk button,.vw,.vw button,.gs a{flex:none!important}
-.gb{padding:0 10px 0 8px!important;font-size:16px!important}
-.ptb{padding:0 10px 0 8px!important;font-size:18px!important}
-.brk button{gap:5px!important;padding:0 9px!important}
-.brk b{flex:none;position:static!important}
-.gs{flex:0 1 auto;min-width:0}
-.gs input{width:clamp(90px,10vw,150px)!important}
-@media (max-width:1680px){
-  .brk button i{display:none!important}
-  .bar .brand{display:none!important}
-}
-@media (max-width:1480px){
-  .bar .gs a{display:none!important}
-  .bar .mode{padding:6px 12px 8px!important;font-size:18px!important;gap:5px!important}
-}
-@media (max-width:1200px){
-  .bar .mode svg{display:none!important}
-  .bar .mode{padding:6px 10px 8px!important;font-size:17px!important}
-  .bar .gs{display:none!important}
-}
-</style>
 </body>
 </html>

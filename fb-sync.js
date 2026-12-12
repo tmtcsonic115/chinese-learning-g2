@@ -40,11 +40,29 @@ const app = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
 const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 const provider = new GoogleAuthProvider();
+provider.addScope('https://www.googleapis.com/auth/drive.file');
 provider.setCustomParameters({ prompt: 'select_account' });
+
+function captureDriveToken(result) {
+  try {
+    const cred = GoogleAuthProvider.credentialFromResult(result);
+    const token = cred && cred.accessToken;
+    if (!token) return;
+    if (window.gyDrive && window.gyDrive.setDriveToken) {
+      window.gyDrive.setDriveToken(token, 3500);
+    } else {
+      const obj = JSON.stringify({ token, exp: Date.now() + 3500 * 1000 });
+      try { sessionStorage.setItem('gy-gd-tok', obj); } catch (e) {}
+      try { localStorage.setItem('gy-gd-tok', obj); } catch (e) {}
+    }
+  } catch (e) {}
+}
 
 // 啟用登入持久保存與 Firestore 離線快取
 setPersistence(auth, browserLocalPersistence).catch(() => {});
-getRedirectResult(auth).catch((err) => {
+getRedirectResult(auth).then((res) => {
+  if (res) captureDriveToken(res);
+}).catch((err) => {
   if (err && err.code) {
     window.dispatchEvent(new CustomEvent('gyfb-error', { detail: err }));
   }
@@ -160,6 +178,7 @@ export async function loginGoogle() {
     }, 25000);
   });
   const res = await Promise.race([popupPromise, timeoutPromise]);
+  captureDriveToken(res);
   return res.user;
 }
 
@@ -169,6 +188,7 @@ export async function loginGoogleRedirect() {
 }
 
 export async function logoutGoogle() {
+  try { window.gyDrive && window.gyDrive.clearDriveToken(); } catch (e) {}
   await signOut(auth);
 }
 

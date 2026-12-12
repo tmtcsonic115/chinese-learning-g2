@@ -9,7 +9,8 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=13"></script>
+<script type="module" src="gdrive-sync.js?v=2"></script>
+<script type="module" src="fb-sync.js?v=14"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -135,8 +136,15 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     <section class="card">
       <h2>
         <span>👀 女兒目前狀態</span>
-        <span class="pill" id="onlinePill"><span class="dot" id="onlineDot"></span><span id="onlineTxt">等待平板連線…</span></span>
+        <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button type="button" class="pill" id="gdRefreshBtn" style="cursor:pointer;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;font-weight:700" title="直接從 Google 雲端硬碟更新平板狀態（不消耗 Firebase 額度）">☁️ 雲端更新</button>
+          <span class="pill" id="onlinePill"><span class="dot" id="onlineDot"></span><span id="onlineTxt">等待平板連線…</span></span>
+        </span>
       </h2>
+      <div id="gdBanner" class="msg hidden" style="margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span id="gdBannerTxt">☁️ 雲端硬碟監看尚未連線（每 1 小時需點一下重新授權，免 Firebase 額度）</span>
+        <button type="button" class="btn" id="gdReconnectBtn" style="min-height:36px;padding:4px 12px;font-size:14px;border-color:#f59e0b;background:#fef3c7;color:#92400e">🔑 一鍵連線雲端硬碟</button>
+      </div>
       <div class="doing-box idle" id="doingBox">
         <div>
           <div class="msg" id="curTabTxt" style="margin:0">目前分頁：—</div>
@@ -291,7 +299,7 @@ function renderStatus(){
   const now=Date.now();
   const diff=s.lastSeen?Math.max(0,Math.floor((now-s.lastSeen)/1000)):999999;
   const dot=$('#onlineDot'),txt=$('#onlineTxt');
-  if(diff<65){dot.className='dot on';txt.textContent='平板在線中'}
+  if(diff<150){dot.className='dot on';txt.textContent='平板在線中'}
   else if(diff<600){dot.className='dot idle';txt.textContent=`${Math.floor(diff/60)} 分前上線`}
   else{dot.className='dot';txt.textContent=s.lastSeen?`離線（最後 ${hm(s.lastSeen)}）`:'尚未偵測到平板連線'}
 
@@ -771,7 +779,7 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 
 
 // ---------- 家長加減點數 & 匯入舊備份 JSON ----------
-const PTS_DEF={piano:10,sport:10,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
+const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
 $('#ptsAdjForm').addEventListener('submit',async e=>{
@@ -785,11 +793,25 @@ $('#ptsAdjForm').addEventListener('submit',async e=>{
   o.log=o.log||[];
   o.log.push({at:Date.now(),d:TODAY,p,why:'爸爸媽媽：'+why,key:null,kind:'parent'});
   data['hw-pts']=JSON.stringify(o);
+  let fbOk=false, gdOk=false;
   try{
     await window.gyFB.saveMetaCloud({data});
+    fbOk=true;
+  }catch(err){}
+  try{
+    if(window.gyDrive&&window.gyDrive.hasToken()){
+      const newTot=await window.gyDrive.addRemotePoint(p, why, TODAY);
+      metaPoints=newTot;
+      renderStatus();
+      gdOk=true;
+    }
+  }catch(err){}
+  if(fbOk||gdOk){
     $('#ptsDelta').value='';$('#ptsWhy').value='';
-    toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點並同步到平板！`);
-  }catch(err){toast('點數更新失敗：'+(err.message||err))}
+    toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點並同步到平板！${gdOk?'（已存雲端硬碟）':''}`);
+  }else{
+    toast('點數更新失敗，請先點上方「☁️ 雲端更新」連線 Google 雲端硬碟再試');
+  }
 });
 
 $('#importJsonIn').addEventListener('change',async e=>{
@@ -876,8 +898,13 @@ function boot(){
     $('#dash').classList.remove('hidden');
     $('#errBanner').classList.add('hidden');
 
-    unsubs.push(fb.watchLiveStatus(s=>{liveStatus=s;renderStatus()}));
-    unsubs.push(fb.watchDayCloud(TODAY,d=>{todayData=d||{date:TODAY,items:[],notes:[],upd:0};renderDay()}));
+    unsubs.push(fb.watchLiveStatus(s=>{
+      if(s&&(!liveStatus||(s.lastSeen||0)>=(liveStatus.lastSeen||0))){liveStatus=s;renderStatus()}
+    }));
+    unsubs.push(fb.watchDayCloud(TODAY,d=>{
+      if(d&&(!todayData||(d.upd||0)>=(todayData.upd||0))){todayData=d;renderDay()}
+      else if(!todayData){todayData={date:TODAY,items:[],notes:[],upd:0};renderDay()}
+    }));
     unsubs.push(fb.watchRecentCommands(renderCommands));
     unsubs.push(fb.watchMetaCloud(m=>{
       latestMeta=m;
@@ -891,8 +918,79 @@ function boot(){
         }
       }catch(e){}
     }));
+    // 登入後立即從 Google 雲端硬碟讀一次最新平板狀態（免 Firebase 額度）
+    pullDriveTabletStatus(false);
   });
 }
+
+// ---------- Google 雲端硬碟免額度監看小孩平板狀態 ----------
+let gdPollTimer=null;
+function updateDriveBanner(lastOkAt){
+  const b=$('#gdBanner'), txt=$('#gdBannerTxt'), btn=$('#gdReconnectBtn');
+  if(!b)return;
+  const D=window.gyDrive;
+  const ok=!!(D&&D.hasToken());
+  b.classList.remove('hidden');
+  if(ok){
+    b.style.background='#f0fdf4';
+    b.style.borderColor='#86efac';
+    b.style.color='#166534';
+    txt.textContent='☁️ 雲端硬碟遠端監看中（免 Firebase 額度）'+(lastOkAt?' · 最後更新 '+new Date(lastOkAt).toLocaleTimeString('zh-TW',{hour12:false}):'');
+    btn.classList.add('hidden');
+  }else{
+    b.style.background='#fffbeb';
+    b.style.borderColor='#fcd34d';
+    b.style.color='#92400e';
+    txt.textContent='☁️ 雲端硬碟監看待連線（遠端重新開啟時點一下即可同步，免 Firebase 額度）';
+    btn.classList.remove('hidden');
+  }
+}
+async function pullDriveTabletStatus(interactive){
+  const D=window.gyDrive;
+  if(!D)return false;
+  if(!interactive&&!D.hasToken()){updateDriveBanner();return false}
+  try{
+    const data=await D.pullTabletStatus({interactive});
+    updateDriveBanner(Date.now());
+    if(!data)return false;
+    if(data.live&&(!liveStatus||(data.live.lastSeen||0)>=(liveStatus.lastSeen||0))){
+      liveStatus=data.live;
+      if(metaPoints==null&&data.live.points!=null)metaPoints=data.live.points;
+      renderStatus();
+    }
+    if(data.day&&data.day.date===TODAY&&(!todayData||(data.day.upd||0)>(todayData.upd||0))){
+      todayData=data.day;
+      renderDay();
+    }
+    return true;
+  }catch(e){
+    updateDriveBanner();
+    if(interactive)toast('⚠️ '+((e&&e.message)||'雲端硬碟讀取失敗'));
+    return false;
+  }
+}
+async function manualDriveRefresh(){
+  const btn=$('#gdRefreshBtn');
+  btn.textContent='☁️ 更新中…';
+  const ok=await pullDriveTabletStatus(true);
+  btn.textContent='☁️ 雲端更新';
+  if(ok)toast('☁️ 已從 Google 雲端硬碟更新平板最新狀態');
+  else if(window.gyDrive&&window.gyDrive.hasToken())toast('雲端硬碟尚無平板狀態檔，請先讓平板端連線一次');
+}
+if($('#gdRefreshBtn'))$('#gdRefreshBtn').onclick=manualDriveRefresh;
+if($('#gdReconnectBtn'))$('#gdReconnectBtn').onclick=manualDriveRefresh;
+updateDriveBanner();
+// 家長開著監控頁時每 15 秒從雲端硬碟更新一次（背景隱藏時完全暫停，0 流量）
+gdPollTimer=setInterval(()=>{
+  if(document.visibilityState==='visible'&&!$('#dash').classList.contains('hidden')){
+    pullDriveTabletStatus(false);
+  }
+},15000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&!$('#dash').classList.contains('hidden')){
+    pullDriveTabletStatus(false);
+  }
+});
 
 window.addEventListener('gyfb-error',ev=>{
   const e=ev.detail||{}, code=e.code||e.message||'未知錯誤';

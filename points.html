@@ -49,6 +49,8 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
 .note{color:var(--soft);font-size:17px}
 .sync{font-size:17px;color:var(--soft);margin:2px 0 0}.sync.ok{color:#2f7d32}.sync.err{color:var(--bad)}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.acts button{min-height:150px;border-radius:22px;border:3px solid var(--gold);background:#fff6d6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.acts button.wide{grid-column:1/-1;min-height:116px;flex-direction:row;gap:16px;background:linear-gradient(135deg,#fff0f6,#fff9db);border-color:#ff8787}
+.acts button.wide .wt{text-align:left}
 .acts span{font-size:60px;line-height:1.1}.acts b{font-size:28px}.acts small{font-size:18px;color:var(--soft)}
 </style>
 </head>
@@ -72,7 +74,11 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
   <div>
     <section class="card" id="actCard">
       <h2>加分活動</h2>
-      <div class="acts"><button data-act="piano"><span>🎹</span><b>練鋼琴</b><small id="aPiano"></small></button><button data-act="sport"><span>🏃</span><b>運動</b><small id="aSport"></small></button></div>
+      <div class="acts">
+        <button data-act="piano"><span>🎹</span><b>練鋼琴</b><small id="aPiano"></small></button>
+        <button data-act="sport"><span>🏃</span><b>運動</b><small id="aSport"></small></button>
+        <button class="wide" id="bRevPaper" type="button"><span>📝</span><div class="wt"><b>(國+數)複習卷</b><br><small id="aRevPaper">完成得 +50 點獎勵</small></div></button>
+      </div>
       <ul class="log" id="actLog" style="max-height:200px;margin-top:8px"></ul>
     </section>
     <section class="card" id="shopCard" style="margin-top:18px">
@@ -93,13 +99,13 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
       <h3>獎勵清單</h3>
       <table id="rwT"></table>
       <div class="row"><button class="btn" id="rwAdd">＋ 新增獎勵</button><button class="btn main" id="parSave">儲存規則和獎勵</button><span class="note" id="parMsg"></span></div>
-      <h3>Google 雲端硬碟備份</h3>
+      <h3>Google 雲端硬碟點數自動同步（零流量消耗）</h3>
       <p id="syncState" class="note"></p>
-      <div id="syncClaude" class="hidden"><p class="note">在 Claude 裡打開時，會用你在 Claude 連接的 Google 雲端硬碟，自動把點數、兌換、喝水、上廁所、練琴、運動、錯字本和練習紀錄存到「作業監視器」資料夾。第一次會跳出授權視窗，按允許就好。</p>
+      <div id="syncClaude" class="hidden"><p class="note">在 Claude 裡打開時，會用你在 Claude 連接的 Google 雲端硬碟自動同步。</p>
         <div class="row"><button class="btn main" id="syncNow">立即備份</button><button class="btn" id="syncPull">從雲端讀回紀錄</button></div></div>
-      <div id="syncGis" class="hidden"><p class="note">從自己的網址（NAS）打開時，用 Google 帳號登入。需要先在 Google Cloud 建立「OAuth 用戶端 ID（網頁應用程式）」，並把這個網址加到「已授權的 JavaScript 來源」，網址必須是 https。</p>
-        <div class="row"><input id="gcid" placeholder="貼上 Client ID（xxxx.apps.googleusercontent.com）" style="flex:1;min-width:16em"><button class="btn main" id="gLogin">登入 Google</button><button class="btn" id="gOut">登出</button></div>
-        <div class="row"><button class="btn" id="syncNow2">立即備份</button><button class="btn" id="syncPull2">從雲端讀回紀錄</button></div></div>
+      <div id="syncGis" class="hidden"><p class="note">點數變更時會自動以極小檔案（約 2~10KB）備份到你的 Google 雲端硬碟「作業監視器 / points-sync.json」，平常待機 0 輪詢、不消耗 Firebase 額度。若要長時間背景靜默自動續期，可選填 Google OAuth Client ID。</p>
+        <div class="row"><input id="gcid" placeholder="選填：Google OAuth Client ID（xxxx.apps.googleusercontent.com）" style="flex:1;min-width:16em"><button class="btn main" id="gLogin">連線雲端硬碟</button><button class="btn" id="gOut">登出</button></div>
+        <div class="row"><button class="btn" id="syncNow2">立即備份點數</button><button class="btn" id="syncPull2">從雲端硬碟合併讀回</button></div></div>
       <h3>密碼</h3>
       <div class="row"><input id="pinNew" type="password" inputmode="numeric" maxlength="8" placeholder="新的家長密碼"><button class="btn" id="pinSet">更改密碼</button><button class="btn" id="parLock">鎖上家長專區</button></div>
       <p class="note">兌換獎勵時，如果有開「完成通知」，會寄信給爸爸媽媽。</p>
@@ -112,7 +118,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const P=()=>parent.gyPts;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=t=>{const d=new Date(t);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
-const RNAME=[['piano','練鋼琴（計時完成）'],['sport','運動（計時完成）'],['actMin','鋼琴、運動要做幾分鐘'],['actCap','鋼琴、運動每天各算幾次'],['done','完成一項作業'],['ontime','在時間內完成'],['photo','拍完成照片'],['all','今天作業全部完成'],['streak','連續全部完成（每天 × 天數）'],['water','喝水一次'],['waterCap','喝水每天最多算幾次'],['prac','練習一回合（答對六成以上）'],['perfect','練習全對再加'],['pracCap','練習每天最多得幾點'],['over','作業超時'],['wc','上廁所超過 15 分鐘']];
+const RNAME=[['revpaper','(國+數)複習卷'],['piano','練鋼琴（計時完成）'],['sport','運動（計時完成）'],['actMin','鋼琴、運動要做幾分鐘'],['actCap','鋼琴、運動每天各算幾次'],['done','完成一項作業'],['ontime','在時間內完成'],['photo','拍完成照片'],['all','今天作業全部完成'],['streak','連續全部完成（每天 × 天數）'],['water','喝水一次'],['waterCap','喝水每天最多算幾次'],['prac','練習一回合（答對六成以上）'],['perfect','練習全對再加'],['pracCap','練習每天最多得幾點'],['over','作業超時'],['wc','上廁所超過 15 分鐘']];
 const CAPS=new Set(['waterCap','pracCap','actMin','actCap']);
 function say(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}}
 function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),today=g.dk();
@@ -128,19 +134,49 @@ function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),to
   $('#shop').innerHTML=o.rewards.map((r,i)=>`<div class="rw"><div class="ic">${esc(r.icon||'🎁')}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${tot>=r.cost?`<button data-r="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}</div>`).join('')||'<p class="note">家長還沒設定獎勵。</p>';
   $$('#shop [data-r]').forEach(b=>b.onclick=()=>redeem(+b.dataset.r));
   const R=o.rules;$('#rules').innerHTML=RNAME.filter(([k])=>!CAPS.has(k)).map(([k,n])=>`<li class="${R[k]<0?'neg':''}"><span>${n}</span><b>${R[k]>0?'+':''}${R[k]}</b></li>`).join('')+`<li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li>`;
+  const rpPts=+(R.revpaper||50);
+  const rpToday=o.log.filter(r=>r.d===today&&r.kind==='revpaper').length;
+  if($('#aRevPaper'))$('#aRevPaper').textContent=rpToday?`今天已完成 ${rpToday} 次 ✓（每次 +${rpPts} 點）`:`完成得 +${rpPts} 點獎勵`;
   const A=parent.gyAct;if(A){const L=A.list();[['piano','#aPiano'],['sport','#aSport']].forEach(([k,id])=>{const n=A.count(k);$(id).textContent=A.running()===k?'計時中…':n>=R.actCap?`今天完成 ${n} 次 ✓`:`做 ${R.actMin} 分鐘得 ${R[k]} 點`});
     $('#actLog').innerHTML=L.length?L.slice().reverse().map(r=>`<li><time>${hm(r.s)}</time><span>${r.k==='piano'?'🎹 練鋼琴':'🏃 運動'} ${r.min} 分鐘</span><b>${r.ok?'完成':'沒做完'}</b></li>`).join(''):'<li class="note">今天還沒有活動紀錄。按上面的按鈕開始計時。</li>'}}
 window.renderPts=renderPts;
 function syncUI(st){const t=st.at?`（上次 ${new Date(st.at).toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}）`:'';
-  const l=$('#syncLine');l.textContent=(st.state==='ok'?'☁ ':st.state==='err'?'⚠ ':'☁ ')+st.msg+(st.state==='ok'?t:'');l.className='sync '+(st.state==='ok'?'ok':st.state==='err'?'err':'');
+  const ok=st.status==='ok'||st.state==='ok', err=st.status==='err'||st.state==='err';
+  const l=$('#syncLine');l.textContent=(ok?'☁️ ':err?'⚠️ ':'☁️ ')+st.msg+(ok?t:'');l.className='sync '+(ok?'ok':err?'err':'');
   $('#syncState').textContent=st.msg+t}
-try{const S=parent.gySync;S.on(syncUI);addEventListener('unload',()=>S.off(syncUI));
-  const inC=S.inClaude();$('#syncClaude').classList.toggle('hidden',!inC);$('#syncGis').classList.toggle('hidden',inC);$('#gcid').value=S.cid();
-  const busy=async(f)=>{try{await f()}catch(e){$('#syncState').textContent='失敗：'+(e&&e.message||e)}renderPts()};
-  $('#syncNow').onclick=$('#syncNow2').onclick=()=>busy(()=>S.now());
-  $('#syncPull').onclick=$('#syncPull2').onclick=()=>{if(confirm('把雲端的紀錄讀回來，和這台平板的紀錄合併？'))busy(()=>S.restore())};
-  $('#gLogin').onclick=()=>busy(()=>S.login($('#gcid').value));$('#gOut').onclick=()=>S.logout()}catch(e){$('#syncLine').textContent=''}
+try{const D=parent.gyDrive, S=parent.gySync;
+  if(D){
+    const off=D.onStatus(syncUI);addEventListener('unload',()=>off&&off());
+    $('#syncClaude').classList.add('hidden');$('#syncGis').classList.remove('hidden');
+    $('#gcid').value=D.getClientId();
+    const busy=async(f)=>{try{await f()}catch(e){$('#syncState').textContent='失敗：'+(e&&e.message||e)}renderPts()};
+    $('#syncNow').onclick=$('#syncNow2').onclick=()=>busy(()=>D.syncNow({interactive:true,force:true}));
+    $('#syncPull').onclick=$('#syncPull2').onclick=()=>{if(confirm('從 Google 雲端硬碟讀回點數紀錄，並和這台平板合併？'))busy(()=>D.pullAndMerge({interactive:true}))};
+    $('#gLogin').onclick=()=>busy(()=>D.connectDrive($('#gcid').value));
+    $('#gOut').onclick=()=>D.clearDriveToken();
+  }else if(S){
+    S.on(syncUI);addEventListener('unload',()=>S.off(syncUI));
+    const inC=S.inClaude();$('#syncClaude').classList.toggle('hidden',!inC);$('#syncGis').classList.toggle('hidden',inC);$('#gcid').value=S.cid();
+    const busy=async(f)=>{try{await f()}catch(e){$('#syncState').textContent='失敗：'+(e&&e.message||e)}renderPts()};
+    $('#syncNow').onclick=$('#syncNow2').onclick=()=>busy(()=>S.now());
+    $('#syncPull').onclick=$('#syncPull2').onclick=()=>{if(confirm('把雲端的紀錄讀回來，和這台平板的紀錄合併？'))busy(()=>S.restore())};
+    $('#gLogin').onclick=()=>busy(()=>S.login($('#gcid').value));$('#gOut').onclick=()=>S.logout();
+  }
+}catch(e){$('#syncLine').textContent=''}
 $$('[data-act]').forEach(b=>b.onclick=()=>{try{parent.gyAct.start(b.dataset.act)}catch(e){}});
+if($('#bRevPaper'))$('#bRevPaper').onclick=()=>{
+  const g=P();if(!g)return;
+  const pts=+(g.rules().revpaper||50);
+  dlg(`<div class="ic">📝</div><h3>完成 (國+數)複習卷了嗎？</h3><p>完成後可以獲得 <b>⭐ +${pts} 點</b>獎勵！</p><div class="row"><button class="btn" id="no">還沒</button><button class="btn main" id="yes">確定完成！+${pts}</button></div>`);
+  $('#no').onclick=close;
+  $('#yes').onclick=()=>{
+    g.add(pts,'(國+數)複習卷',null,'revpaper');
+    try{parent.gyPush&&parent.gyPush('act','📝 (國+數)複習卷完成',`獲得 +${pts} 點獎勵`,{tags:['white_check_mark','star']})}catch(e){}
+    close();
+    renderPts();
+    say(`好棒喔！完成國語和數學複習卷，得到 ${pts} 點獎勵！`);
+  };
+};
 function dlg(html){$('#dlg').innerHTML=html;$('#ov').classList.remove('hidden')}
 const close=()=>$('#ov').classList.add('hidden');
 function redeem(i){const g=P(),o=g.load(),r=o.rewards[i],tot=g.total(o);if(!r||tot<r.cost)return;
@@ -166,7 +202,7 @@ function drawRW(){$('#rwT').innerHTML='<tr><td style="width:5em">圖示</td><td>
   $$('#rwT [data-del]').forEach(b=>b.onclick=()=>{RW.splice(+b.dataset.del,1);drawRW()})}
 $('#rwAdd').onclick=()=>{RW.push({icon:'🎁',name:'新的獎勵',cost:50});drawRW()};
 $('#parSave').onclick=()=>{const g=P(),o=g.load();$$('#ruleT input').forEach(x=>{const v=+x.value;if(!isNaN(v))o.rules[x.dataset.k]=v});
-  o.rewards=RW.filter(r=>r.name&&r.cost>0);o.localAt=Date.now();g.keep(o);g.refresh();renderPts();$('#parMsg').textContent='已儲存（之後如果改了雲端試算表，會以比較新的那一次為準）'};
+  o.rewards=RW.filter(r=>r.name&&r.cost>0);o.localAt=Date.now();g.keep(o);g.refresh();try{parent.gyDrive&&parent.gyDrive.notifyPointsChanged()}catch(e){}renderPts();$('#parMsg').textContent='已儲存並排程同步到雲端硬碟（之後如果改了雲端試算表，會以比較新的那一次為準）'};
 $('#adjGo').onclick=()=>{const p=+$('#adjP').value,w=$('#adjW').value.trim();if(!p){$('#adjP').focus();return}
   P().add(p,'爸爸媽媽：'+(w||(p>0?'表現很好':'扣分')),null,'parent');$('#adjP').value='';$('#adjW').value='';renderPts()};
 $('#pinSet').onclick=()=>{const v=$('#pinNew').value.trim();if(!/^\d{4,8}$/.test(v)){$('#parMsg').textContent='密碼要 4 到 8 位數字';return}try{localStorage.setItem('hw-pts-pin',v)}catch(e){}$('#pinNew').value='';$('#parMsg').textContent='密碼已更改'};
