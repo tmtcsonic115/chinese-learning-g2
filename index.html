@@ -476,37 +476,42 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .tv iframe{flex:1;width:100%;border:0;background:#fff}
 
 /* ---------- 跨裝置響應式（電腦 / 平板橫放 / 手機） ---------- */
-@media (max-width:1680px){
+@media (max-width:1840px){
   .brk button i{display:none}
   .bar .brand{display:none}
 }
-@media (max-width:1460px){
+@media (max-width:1540px){
   .bar .gs a{display:none}
-  .bar .mode{padding:7px 12px 8px;font-size:17px;gap:5px}
+  .bar .gs input{width:120px}
+  .bar .mode{padding:7px 12px 8px;font-size:16px;gap:5px}
   .gdb .gd-t{display:none}
   .gdb{padding:0 9px}
 }
-@media (max-width:1280px){
-  .bar:has(#hwChip:not(.hidden)) .gs{display:none}
-  .bar .gs{display:none}
-  .bar .mode{padding:6px 11px 8px;font-size:16px}
-  .bar .mode .m-ic{font-size:18px}
+/* 筆電 / 平板橫放 / 窄螢幕：上方放工具按鈕，下方獨立一排完整顯示 6 個彩色分頁，絕不裁切 */
+@media (max-width:1400px){
+  .bar{flex-wrap:wrap;align-items:center;padding:8px 10px 0;gap:6px}
+  .bar .brand{display:inline-flex;margin-bottom:4px;font-size:17px;padding:3px 10px}
+  .backb,.gb,.gdb,.ptb,.brk,.vw,.chip{margin-bottom:4px;min-height:40px}
+  .vw{padding-bottom:4px}.vw button{height:40px;min-width:40px}
+  .brk{padding-bottom:4px}.brk button{min-height:40px;padding:0 9px}
+  .gs{padding-bottom:4px;margin-left:auto}.gs input{width:130px;min-height:38px}
+  .modes{order:10;flex:1 0 100%;width:100%;padding-top:2px;gap:6px}
+  .mode{min-height:44px;padding:6px 14px 7px;font-size:17px;border-radius:14px 14px 0 0}
 }
 @media (max-width:960px){
   .bar{gap:5px;padding:8px 8px 0}
+  .bar .brand{display:none}
+  .bar .gs{display:none}
   .backb{padding:0 10px 0 7px;font-size:15px}
   .gb{padding:0 9px 0 7px;font-size:14px}
   .ptb{padding:0 10px 0 8px;font-size:17px}
 }
 /* 手機直拿/窄螢幕：上方工具按鈕一排，彩色分頁獨立一排好滑動 */
 @media (max-width:680px){
-  .bar{flex-wrap:wrap;align-items:center;padding:8px 8px 0;gap:6px}
-  .backb,.gb,.gdb,.ptb,.brk,.vw,.chip{margin-bottom:4px;min-height:38px}
+  .backb,.gb,.gdb,.ptb,.brk,.vw,.chip{min-height:38px}
   .vw button{height:38px;min-width:38px}
-  .brk{padding-bottom:4px}
   .brk button{min-height:38px;padding:0 8px}
-  .modes{order:10;flex:1 0 100%;width:100%;padding-top:2px;gap:5px}
-  .mode{min-height:42px;padding:6px 12px 7px;font-size:15px;border-radius:14px 14px 0 0}
+  .mode{min-height:42px;padding:6px 12px 7px;font-size:15px}
   .backb span{display:none}
   .fab-talk{right:12px;bottom:12px;padding:10px 15px;font-size:16px}
   .ptpop{font-size:26px;padding:7px 18px}
@@ -514,11 +519,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 /* 矮橫向畫面（手機橫放或小平板） */
 @media (max-height:560px){
   .bar{padding-top:4px}
-  .mode{min-height:40px;font-size:16px;padding:4px 12px 6px}
-  .backb,.gb,.gdb,.ptb,.brk button,.vw button{min-height:36px;height:36px;margin-bottom:5px}
-  .brk,.vw,.gs{padding-bottom:5px}
+  .mode{min-height:38px;font-size:15px;padding:4px 11px 5px}
+  .backb,.gb,.gdb,.ptb,.brk button,.vw button{min-height:34px;height:34px;margin-bottom:3px}
+  .brk,.vw,.gs{padding-bottom:3px}
   .sub{padding:5px 10px}
-  .sm{min-height:38px;font-size:16px;padding:3px 14px}
+  .sm{min-height:36px;font-size:15px;padding:3px 13px}
 }
 </style>
 </head>
