@@ -259,6 +259,8 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
             <button type="button" class="chip" data-app="app://english" data-subj="英語" data-title="英語練習">🔤 英語練習</button>
             <button type="button" class="chip" data-app="app://act?k=piano" data-subj="其他" data-title="練鋼琴（計時）">🎹 練鋼琴</button>
             <button type="button" class="chip" data-app="app://act?k=sport" data-subj="其他" data-title="運動（計時）">🏃 運動</button>
+            <button type="button" class="chip" data-app="app://points" data-subj="其他" data-title="加分項目（練習題2張）">🌟 加分項目</button>
+            <button type="button" class="chip" data-app="app://shop" data-subj="其他" data-title="兌換獎勵">🎁 兌換獎勵</button>
           </div>
         </div>
         <p class="msg">或派送外部網站（YouTube 影片、Wordwall、因材網、Google 表單等）：</p>
@@ -301,6 +303,19 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     <!-- 4.5 點數管理與舊紀錄匯入 -->
     <section class="card">
       <h2>⭐ 點數管理與匯入舊備份</h2>
+      <div style="margin-bottom:10px">
+        <div style="font-size:14px;font-weight:700;color:var(--soft);margin-bottom:6px">⚡ 快速加／扣分項目（點一下直接加點並同步）：</div>
+        <div class="chips" id="ptsQuickChips">
+          <button type="button" class="chip" data-p="50" data-why="練習題2張">📝 練習題2張 +50</button>
+          <button type="button" class="chip" data-p="10" data-why="練鋼琴 30 分鐘">🎹 練鋼琴 +10</button>
+          <button type="button" class="chip" data-p="10" data-why="運動 30 分鐘">🏃 運動 +10</button>
+          <button type="button" class="chip" data-p="5" data-why="背誦唐詩">📜 背誦唐詩 +5</button>
+          <button type="button" class="chip" data-p="10" data-why="完成一項作業">✅ 完成作業 +10</button>
+          <button type="button" class="chip" data-p="10" data-why="主動整理書包">🎒 主動整理書包 +10</button>
+          <button type="button" class="chip" data-p="1" data-why="喝水">💧 喝水 +1</button>
+          <button type="button" class="chip" data-p="-5" data-why="作業超時" style="border-color:#fca5a5;color:#b91c1c">⏰ 作業超時 -5</button>
+        </div>
+      </div>
       <form class="form-row" id="ptsAdjForm" style="margin-bottom:12px">
         <input id="ptsDelta" type="number" placeholder="點數，例如 10 或 -10" style="flex:0 0 150px" required>
         <input id="ptsWhy" type="text" placeholder="原因，例如：彈鋼琴、主動整理書包" maxlength="40" required>
@@ -874,11 +889,10 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,over:-5,wc:-3};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
-$('#ptsAdjForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const p=Math.round(+$('#ptsDelta').value||0);
-  const why=$('#ptsWhy').value.trim();
-  if(!p||!why)return;
+async function applyPointAdjust(p, why){
+  p=Math.round(+p||0);
+  why=String(why||'').trim();
+  if(!p||!why)return false;
   const data=Object.assign({},(latestMeta&&latestMeta.data)||{});
   let o={log:[],rules:PTS_DEF,rewards:PTS_REW};
   try{if(data['hw-pts'])o=Object.assign(o,JSON.parse(data['hw-pts']))}catch(err){}
@@ -899,10 +913,26 @@ $('#ptsAdjForm').addEventListener('submit',async e=>{
     }
   }catch(err){}
   if(fbOk||gdOk){
+    toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點（${why}）並同步到平板！${gdOk?'（已存雲端硬碟）':''}`);
+    return true;
+  }
+  toast('點數更新失敗，請先點上方「☁️ 雲端更新」連線 Google 雲端硬碟再試');
+  return false;
+}
+
+$('#ptsQuickChips').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-p]');
+  if(!b)return;
+  const p=+b.dataset.p, why=b.dataset.why;
+  b.disabled=true;
+  await applyPointAdjust(p, why);
+  b.disabled=false;
+});
+
+$('#ptsAdjForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(await applyPointAdjust($('#ptsDelta').value, $('#ptsWhy').value)){
     $('#ptsDelta').value='';$('#ptsWhy').value='';
-    toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點並同步到平板！${gdOk?'（已存雲端硬碟）':''}`);
-  }else{
-    toast('點數更新失敗，請先點上方「☁️ 雲端更新」連線 Google 雲端硬碟再試');
   }
 });
 
