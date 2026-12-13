@@ -628,19 +628,30 @@ function renderPoem() {
   $('#pMeaning').textContent = p.meaning || '這是一首老師指派的唐詩作業，多念幾遍就會越來越熟悉喔！';
 }
 
+function hasPoemAwarded(poemId) {
+  try {
+    if (!parent.gyPts) return false;
+    const o = parent.gyPts.load();
+    return (o.log || []).some(r => r.key === 'tang-poem-' + poemId);
+  } catch (e) { return false; }
+}
+
 function renderReadPane() {
   const p = getPoem(state.curId);
   const rec = getRec(p.id);
   const target = p.target || 3;
+  const awarded = hasPoemAwarded(p.id);
   $('#readCnt').textContent = `${rec.reads} / ${target} 遍`;
   let dots = '';
   for (let i = 0; i < target; i++) {
     dots += `<span class="dot ${i < rec.reads ? 'on' : ''}">${i < rec.reads ? '✓' : (i + 1)}</span>`;
   }
   $('#readDots').innerHTML = dots;
-  $('#readHint').textContent = rec.reads >= target
-    ? '🎉 太棒了！今天這首唐詩已經達標囉！'
-    : `還差 ${target - rec.reads} 遍就完成，集滿可得 ⭐ +5 點！`;
+  $('#readHint').textContent = awarded
+    ? '🌟 這首唐詩已經領過點數囉（每首限領一次），歡迎繼續複習！'
+    : rec.reads >= target
+      ? '🎉 太棒了！今天這首唐詩已經達標囉！'
+      : `還差 ${target - rec.reads} 遍就完成，集滿可得 ⭐ +5 點（每首限領一次）！`;
 }
 
 function startQuiz() {
@@ -683,15 +694,17 @@ function renderQuizPane() {
     const pct = total ? quizState.right / total : 0;
     const rec = getRec(state.curId);
     let ptMsg = '';
-    if (pct >= 0.6 && !rec.quizDone) {
+    if (pct >= 0.6) {
       rec.quizDone = true;
       saveState(state);
       renderStrip();
       renderPoem();
       try {
         if (parent.gyPts) {
-          const got = parent.gyPts.practice(pct, '唐詩：' + getPoem(state.curId).title);
+          const p = getPoem(state.curId);
+          const got = parent.gyPts.add(5, `唐詩：${p.title}`, `tang-poem-${p.id}`, 'prac');
           if (got > 0) ptMsg = `<p style="font-size:22px;color:#d96200;font-weight:700">🌟 獲得 +${got} 點數獎勵！</p>`;
+          else ptMsg = `<p style="font-size:16px;color:var(--soft)">（這首唐詩已經領過點數囉，每首限領一次）</p>`;
         }
       } catch (e) {}
     }
@@ -789,14 +802,17 @@ $('#readOneBtn').onclick = () => {
   renderPoem();
   if (rec.reads === target) {
     try {
+      let got = 0;
       if (parent.gyPts) {
-        parent.gyPts.add(5, `唐詩朗讀：${p.title}`, `tang-read-${todayYmd()}-${p.id}`, 'prac');
+        got = parent.gyPts.add(5, `唐詩朗讀：${p.title}`, `tang-poem-${p.id}`, 'prac');
       }
       if (parent.gyPush) {
         parent.gyPush('act', `📜 唐詩完成：${p.title}`, `已經大聲念完 ${target} 遍囉！`, { tags: ['white_check_mark'] });
       }
+      renderReadPane();
+      if (got > 0) speakText(`太棒了！${p.title}已經念完${target}遍了，得到${got}點！`, 0.92);
+      else speakText(`太棒了！${p.title}已經念完${target}遍了，好厲害！`, 0.92);
     } catch (e) {}
-    speakText(`太棒了！${p.title}已經念完${target}遍了，給你拍拍手！`, 0.92);
   } else {
     speakText(`很棒，第${rec.reads}遍！`, 0.95);
   }

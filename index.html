@@ -1362,9 +1362,9 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     try{gySync.soon()}catch(e){}
     if(p>0&&kind==='earn')try{tone()}catch(e){}return p},
   rule(name,why,key){return API.add(load().rules[name],why,key)},
-  practice(pct,label){const o=load(),R=o.rules,d=dk();const got=o.log.filter(r=>r.d===d&&r.kind==='prac').reduce((a,r)=>a+r.p,0);
+  practice(pct,label,key){const o=load(),R=o.rules,d=dk();const got=o.log.filter(r=>r.d===d&&r.kind==='prac').reduce((a,r)=>a+r.p,0);
     let p=(pct>=.6?R.prac:0)+(pct>=1?R.perfect:0);p=Math.min(p,Math.max(0,R.pracCap-got));if(p<=0)return 0;
-    return API.add(p,`${label}${pct>=1?' 全對':' 練習完成'}`,null,'prac')},
+    return API.add(p,`${label}${pct>=1?' 全對':' 練習完成'}`,key||null,'prac')},
   refresh:show};
  window.gyPts=API;
  /* 練鋼琴、運動計時 */
