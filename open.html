@@ -584,11 +584,17 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <div class="pv-dlg">
     <div style="font-size:46px;line-height:1;margin-bottom:6px">🔐</div>
     <h3 id="gLoginT">連線 Google 即時同步 <small style="font-size:14px;color:var(--soft)">(v11)</small></h3>
-    <p id="gLoginMsg" style="font-size:17px;margin:6px 0 14px;color:var(--soft)">登入您自己的 Google 帳號後，所有資料會獨立儲存在您自己的 Google 雲端硬碟「作業監視器」資料夾，不會與他人混用（建議在 Chrome 開啟）。</p>
+    <p id="gLoginMsg" style="font-size:17px;margin:6px 0 14px;color:var(--soft)">請選擇登入方式（使用您自己的 Firebase 專案，資料不與他人混用）</p>
+    <div id="glCfgBox" class="hidden" style="text-align:left;margin-bottom:12px">
+      <p style="font-size:15px;margin:0 0 8px;color:#92400e;background:#fffbeb;padding:10px;border-radius:10px;border:1.5px solid #fcd34d">尚未綁定您自己的 Firebase！請先在 <a href="open-parent.html" style="color:var(--red);font-weight:700">家長監控台</a> 完成 3 分鐘引導設定並掃描 QR Code 一鍵匯入，或直接貼上您的 <code>firebaseConfig</code>：</p>
+      <textarea id="glCfgIn" rows="4" style="width:100%;font-family:monospace;font-size:13px;border:2px solid var(--line);border-radius:10px;padding:8px" placeholder="貼上 firebaseConfig = { apiKey: ..., projectId: ..., ... }"></textarea>
+      <button class="pv-ok" id="glCfgSaveBtn" type="button" style="width:100%;margin-top:8px">✅ 套用並儲存 Firebase 設定</button>
+    </div>
     <div class="pv-btns" style="flex-direction:column">
       <button class="pv-ok" id="glPopupBtn" type="button">🔵 Google 視窗登入</button>
       <button class="pv-play" id="glRedirBtn" type="button">🔄 改用整頁跳轉登入</button>
       <button class="pv-play" id="glResetBtn" type="button" style="background:var(--line);color:var(--ink);font-size:17px;min-height:46px">🧹 清除登入快取並重整</button>
+      <button class="pv-play" id="glCfgToggleBtn" type="button" style="background:#fff;border:2px solid var(--line);color:var(--soft);font-size:16px;min-height:42px">⚙️ 更換 / 清除 Firebase 設定</button>
       <button class="pv-play" id="glCloseBtn" type="button" style="background:transparent;border:2px solid var(--line);color:var(--ink);font-size:17px;min-height:46px">取消</button>
     </div>
   </div>
@@ -1247,8 +1253,30 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       return;
     }
     glMsg.style.color='var(--soft)';
-    glMsg.textContent='請選擇登入方式（若視窗沒跳出，請點「改用整頁跳轉登入」）';
+    if(window.gyFB&&window.gyFB.needsConfig){
+      $('#glCfgBox').classList.remove('hidden');
+      $('#glPopupBtn').classList.add('hidden');
+      $('#glRedirBtn').classList.add('hidden');
+      glMsg.textContent='請先完成 Firebase 專案綁定';
+    }else{
+      $('#glCfgBox').classList.add('hidden');
+      $('#glPopupBtn').classList.remove('hidden');
+      $('#glRedirBtn').classList.remove('hidden');
+      glMsg.textContent='請選擇登入方式（若視窗沒跳出，請點「改用整頁跳轉登入」）';
+    }
     glOv.classList.remove('hidden');
+  };
+  $('#glCfgSaveBtn').onclick=()=>{
+    try{
+      window.gyFB.saveCustomConfig($('#glCfgIn').value);
+      glMsg.style.color='#166534';glMsg.textContent='✅ 已儲存！正在重整套用…';
+      setTimeout(()=>location.reload(),600);
+    }catch(e){glMsg.style.color='#c62f2f';glMsg.textContent='⚠️ '+(e.message||e)}
+  };
+  $('#glCfgToggleBtn').onclick=()=>{
+    if(window.gyFB&&!window.gyFB.needsConfig&&confirm('要清除目前綁定的 Firebase 設定並重新設定嗎？')){
+      window.gyFB.clearCustomConfig();location.reload();
+    }else{$('#glCfgBox').classList.toggle('hidden')}
   };
   $('#glCloseBtn').onclick=()=>glOv.classList.add('hidden');
   $('#glPopupBtn').onclick=async()=>{

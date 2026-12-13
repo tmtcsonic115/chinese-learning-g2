@@ -110,12 +110,59 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
       <span class="pill" id="userBadge">尚未登入</span>
       <button class="btn main" id="loginBtn">登入 Google</button>
       <button class="btn soft hidden" id="logoutBtn">登出</button>
+      <button class="btn soft" id="fbSetupBtn">⚙️ Firebase 設定</button>
       <a class="btn soft" href="open.html">平板畫面</a>
     </div>
   </div>
 </header>
 
 <main class="wrap">
+  <section class="card hidden" id="fbSetupGate">
+    <h2><span>⚙️ 首次使用設定：綁定您自己的免費 Firebase</span><button class="btn soft hidden" id="fbCancelBtn" type="button">✕ 關閉</button></h2>
+    <p class="msg">每位家長使用自己建立的免費 Firebase 專案，資料完全獨立、即時同步，不共用作者資料庫。設定完成後可產生 QR Code 給平板一鍵匯入！</p>
+    <div style="display:grid;gap:12px;margin-top:12px;font-size:14px;line-height:1.6">
+      <div style="padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff">
+        <b>步驟 1：建立免費 Firebase 專案</b><br>
+        前往 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener" style="color:var(--red);font-weight:700">Firebase Console ↗</a> → 點「建立專案」（免費 Spark 方案即可，可關閉 Google Analytics）。
+      </div>
+      <div style="padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff">
+        <b>步驟 2：開啟 Google 登入</b><br>
+        左側選單 <b>Build → Authentication → 開始使用 → Sign-in method</b> → 啟用 <b>Google</b>。<br>
+        並到 <b>Authentication → Settings → Authorized domains</b> 新增網域：<code id="curHost" style="background:#fef3c7;padding:2px 6px;border-radius:6px"></code>
+      </div>
+      <div style="padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff">
+        <b>步驟 3：建立 Firestore 資料庫與安全規則</b><br>
+        左側選單 <b>Build → Firestore Database → 建立資料庫</b>（建議選 <code>asia-east1</code> 台灣機房，正式環境模式）→ 切換到「<b>規則 (Rules)</b>」分頁，填入您與平板共用的 Google 信箱後複製貼上並按「發布」：
+        <div class="row" style="margin:8px 0">
+          <input id="ruleEmail" type="email" placeholder="輸入您要登入的 Google 信箱，例如：mom@gmail.com" style="flex:1;min-width:220px">
+          <button class="btn soft" id="copyRuleBtn" type="button">📋 複製安全規則</button>
+        </div>
+        <pre id="rulePreview" style="margin:0;padding:10px;border-radius:10px;background:#faf5ee;border:1px solid var(--line);font-size:12px;overflow:auto"></pre>
+      </div>
+      <div style="padding:12px;border:1.5px solid var(--line);border-radius:14px;background:#fff">
+        <b>步驟 4：貼上您的 firebaseConfig（支援整段程式碼自動解析）</b><br>
+        在 Firebase 左上角 ⚙️ 專案設定 →「您的應用程式」→ 點 <code>&lt;/&gt;</code> 網頁圖示註冊 App → 複製整段 <code>firebaseConfig = { ... }</code> 貼到下方：
+        <textarea id="fbCfgInput" rows="5" style="margin-top:8px;font-family:monospace;font-size:13px" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;...&quot;,&#10;  authDomain: &quot;...&quot;,&#10;  projectId: &quot;...&quot;,&#10;  ...&#10;};"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="btn main" id="fbSaveBtn" type="button">✅ 解析並啟用我的 Firebase</button>
+          <button class="btn soft" id="fbResetBtn" type="button">🧹 清除重設</button>
+          <span class="msg" id="fbCfgMsg"></span>
+        </div>
+      </div>
+      <div id="fbShareBox" class="hidden" style="padding:14px;border:2px solid #86efac;border-radius:14px;background:#f0fdf4">
+        <b style="color:#166534">🎉 已綁定您的 Firebase 專案：<code id="fbProjId"></code></b>
+        <p class="msg" style="margin:6px 0">用孩子平板掃描下方 QR Code 或開啟專屬連結，即可<b>全自動完成設定</b>，不用再貼任何程式碼：</p>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:8px">
+          <img id="kidQrImg" alt="平板一鍵匯入 QR Code" style="width:150px;height:150px;border-radius:12px;border:2px solid #bbf7d0;background:#fff">
+          <div style="flex:1;min-width:220px;display:grid;gap:8px">
+            <div><small>📱 孩子平板專屬連結：</small><div class="row"><input id="kidShareUrl" readonly style="flex:1;font-size:12px"><button class="btn soft" id="copyKidUrlBtn" type="button">複製</button></div></div>
+            <div><small>🖥️ 家長手機／電腦連結：</small><div class="row"><input id="parShareUrl" readonly style="flex:1;font-size:12px"><button class="btn soft" id="copyParUrlBtn" type="button">複製</button></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="card login-gate" id="loginGate">
     <h2>請先登入 Google 帳號</h2>
     <p class="msg">登入您自己的 Google 帳號（平板與家長端登入同一個 Google 帳號），資料將獨立儲存在您自己的 Google 雲端硬碟「作業監視器」資料夾中，不會與其他人混用。</p>
@@ -1129,6 +1176,58 @@ window.addEventListener('gyfb-error',ev=>{
 });
 if(window.gyFB)boot();
 else window.addEventListener('gyfb-ready',boot,{once:true});
+
+/* ---------- Firebase 引導設定精靈 ---------- */
+(function initFbWizard(){
+  const gate=$('#fbSetupGate'), hostEl=$('#curHost'), emailEl=$('#ruleEmail'), ruleEl=$('#rulePreview');
+  const cfgIn=$('#fbCfgInput'), msgEl=$('#fbCfgMsg'), shareBox=$('#fbShareBox');
+  if(hostEl)hostEl.textContent=location.hostname||'tmtcsonic115.github.io';
+  const renderRule=()=>{
+    const em=(emailEl&&emailEl.value.trim())||'您的Google信箱@gmail.com';
+    if(ruleEl)ruleEl.textContent=`rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /family/main/{document=**} {\n      allow read, write: if request.auth != null\n        && request.auth.token.email == '${em}';\n    }\n  }\n}`;
+  };
+  if(emailEl){emailEl.oninput=renderRule;renderRule();}
+  if($('#copyRuleBtn'))$('#copyRuleBtn').onclick=async()=>{
+    renderRule();
+    try{await navigator.clipboard.writeText(ruleEl.textContent);msgEl.textContent='✅ 已複製安全規則！'}catch(e){msgEl.textContent='請手動全選上方規則複製'}
+  };
+  const refreshShare=()=>{
+    const fb=window.gyFB, cfg=fb&&fb.getCustomConfig&&fb.getCustomConfig();
+    if(cfg){
+      shareBox.classList.remove('hidden');
+      $('#fbProjId').textContent=cfg.projectId;
+      const ku=fb.buildShareUrl('open.html',cfg), pu=fb.buildShareUrl('open-parent.html',cfg);
+      $('#kidShareUrl').value=ku; $('#parShareUrl').value=pu;
+      $('#kidQrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=180x180&data='+encodeURIComponent(ku);
+      cfgIn.value=JSON.stringify(cfg,null,2);
+      $('#fbCancelBtn').classList.remove('hidden');
+    }else{
+      shareBox.classList.add('hidden');
+      $('#fbCancelBtn').classList.add('hidden');
+    }
+  };
+  const openWizard=()=>{gate.classList.remove('hidden');refreshShare();};
+  if($('#fbSetupBtn'))$('#fbSetupBtn').onclick=()=>gate.classList.contains('hidden')?openWizard():gate.classList.add('hidden');
+  if($('#fbCancelBtn'))$('#fbCancelBtn').onclick=()=>gate.classList.add('hidden');
+  if($('#fbSaveBtn'))$('#fbSaveBtn').onclick=()=>{
+    try{
+      const fb=window.gyFB;
+      fb.saveCustomConfig(cfgIn.value);
+      msgEl.style.color='#166534';
+      msgEl.textContent='✅ 已儲存！正在重新載入您的 Firebase…';
+      setTimeout(()=>location.reload(),700);
+    }catch(e){msgEl.style.color='#c62f2f';msgEl.textContent='⚠️ '+(e.message||e)}
+  };
+  if($('#fbResetBtn'))$('#fbResetBtn').onclick=()=>{
+    if(!confirm('確定要清除目前綁定的 Firebase 設定嗎？'))return;
+    window.gyFB&&window.gyFB.clearCustomConfig&&window.gyFB.clearCustomConfig();
+    location.reload();
+  };
+  if($('#copyKidUrlBtn'))$('#copyKidUrlBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('#kidShareUrl').value);msgEl.textContent='✅ 已複製孩子平板連結！'}catch(e){}};
+  if($('#copyParUrlBtn'))$('#copyParUrlBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('#parShareUrl').value);msgEl.textContent='✅ 已複製家長連結！'}catch(e){}};
+  const checkNeeds=()=>{if(window.gyFB&&window.gyFB.needsConfig){$('#loginGate').classList.add('hidden');openWizard()}else refreshShare()};
+  if(window.gyFB)checkNeeds();else window.addEventListener('gyfb-ready',checkNeeds,{once:true});
+})();
 </script>
 </body>
 </html>
