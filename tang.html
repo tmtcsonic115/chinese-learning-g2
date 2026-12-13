@@ -49,6 +49,24 @@ button:active:not(:disabled){transform:translateY(2px)}
 .btn[aria-pressed=true]{background:#4a2b1a;border-color:#4a2b1a;color:#fff;box-shadow:0 3px 0 #2a160c}
 .btn:disabled{opacity:.45;cursor:default}
 
+/* 選詩篩選與搜尋列 */
+.filter-row{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.filter-row input{
+  flex:1 1 180px;max-width:260px;min-height:42px;
+  padding:4px 14px;border-radius:999px;border:2px solid #ffd8a8;
+  background:#fffdf9;font-size:16px;
+}
+.f-btn{
+  min-height:40px;padding:4px 14px;border-radius:999px;
+  border:2px solid #ffd8a8;background:#fffdf9;
+  font-size:15px;font-weight:700;color:var(--soft);
+}
+.f-btn[aria-pressed=true]{
+  background:#ff922b;border-color:#ff7b3b;color:#fff;
+}
+
 /* 選詩橫向列 */
 .poem-strip{
   display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;
@@ -182,6 +200,14 @@ button:active:not(:disabled){transform:translateY(2px)}
     </div>
   </div>
 
+  <div class="filter-row" id="filterRow">
+    <button type="button" class="f-btn" data-g="all" aria-pressed="true">全部 (55首)</button>
+    <button type="button" class="f-btn" data-g="g1" aria-pressed="false">1~20 黃輯</button>
+    <button type="button" class="f-btn" data-g="g2" aria-pressed="false">21~40 綠輯</button>
+    <button type="button" class="f-btn" data-g="g3" aria-pressed="false">41~83 精選</button>
+    <input id="poemSearch" type="search" placeholder="🔍 搜尋編號或詩名（如 14 或 竹里館）" autocomplete="off">
+  </div>
+
   <div class="poem-strip" id="poemStrip" role="tablist" aria-label="選擇唐詩"></div>
 
   <div class="grid">
@@ -263,56 +289,176 @@ button:active:not(:disabled){transform:translateY(2px)}
 
 <script>
 const BUILTIN = [
-  {
-    id:'jingyesi', title:'靜夜思', author:'唐・李白', target:3,
-    lines:['床前明月光，','疑是地上霜。','舉頭望明月，','低頭思故鄉。'],
-    meaning:'夜晚時明亮的月光照在床前，看起來就像地上結了一層白白的霜。抬起頭看著天上的月亮，低頭就想起了自己的家鄉。'
-  },
-  {
-    id:'chunxiao', title:'春曉', author:'唐・孟浩然', target:3,
+  // 第一輯（1~20）
+  {no:1, id:'chunxiao', title:'春曉', author:'唐・孟浩然', target:3,
     lines:['春眠不覺曉，','處處聞啼鳥。','夜來風雨聲，','花落知多少。'],
-    meaning:'春天的早晨睡得好香甜，不知不覺天就亮了，到處都聽見小鳥啾啾叫。想起昨天晚上刮風又下雨，不知道吹落了多少朵花呢？'
-  },
-  {
-    id:'guanquelou', title:'登鸛雀樓', author:'唐・王之渙', target:3,
-    lines:['白日依山盡，','黃河入海流。','欲窮千里目，','更上一層樓。'],
-    meaning:'太陽靠著西邊的山慢慢落下去，黃河的水滾滾流向大海。想要看到更遠更美的風景，就要再往上面多爬一層樓喔！'
-  },
-  {
-    id:'yonge', title:'詠鵝', author:'唐・駱賓王', target:3,
-    lines:['鵝鵝鵝，','曲項向天歌。','白毛浮綠水，','紅掌撥清波。'],
-    meaning:'白鵝呀白鵝，彎著長長的脖子朝著天空快樂唱歌。雪白的羽毛浮在綠綠的水面上，紅紅的腳掌正輕輕撥動清澈的水波。'
-  },
-  {
-    id:'minnong', title:'憫農', author:'唐・李紳', target:3,
+    meaning:'春天的早晨睡得好香甜，不知不覺天就亮了，到處都聽見小鳥啾啾叫。想起昨天晚上刮風又下雨，不知道吹落了多少朵花呢？'},
+  {no:2, id:'xiangsi', title:'相思', author:'唐・王維', target:3,
+    lines:['紅豆生南國，','春來發幾枝。','願君多采擷，','此物最相思。'],
+    meaning:'紅豆樹長在溫暖的南方，春天來了又發出多少新枝條呢？希望你多採摘一些紅豆帶在身邊，因為它最能代表想念的心情喔！'},
+  {no:3, id:'xunyinzhe', title:'尋隱者不遇', author:'唐・賈島', target:3,
+    lines:['松下問童子，','言師採藥去。','只在此山中，','雲深不知處。'],
+    meaning:'在松樹下問小童：「你的師父呢？」小童說：「師父去採藥了！他就在這座山裡面，只是雲霧太深厚，我也不知道他在哪個地方。」'},
+  {no:4, id:'jingyesi', title:'靜夜思', author:'唐・李白', target:3,
+    lines:['床前明月光，','疑是地上霜。','舉頭望明月，','低頭思故鄉。'],
+    meaning:'夜晚時明亮的月光照在床前，看起來就像地上結了一層白白的霜。抬起頭看著天上的月亮，低頭就想起了自己的家鄉。'},
+  {no:5, id:'minnong', title:'憫農詩', author:'唐・李紳', target:3,
     lines:['鋤禾日當午，','汗滴禾下土。','誰知盤中飧，','粒粒皆辛苦。'],
-    meaning:'農夫在正中午的大太陽下辛苦耕種，汗水一滴滴掉進田裡的泥土。碗裡面每一顆白米飯，都是農夫很辛苦才種出來的，要好好珍惜喔！'
-  },
-  {
-    id:'jiangxue', title:'江雪', author:'唐・柳宗元', target:3,
+    meaning:'農夫在正中午的大太陽下辛苦耕種，汗水一滴滴掉進田裡的泥土。碗裡面每一顆白米飯，都是農夫很辛苦才種出來的，要好好珍惜喔！'},
+  {no:6, id:'guanquelou', title:'登鸛雀樓', author:'唐・王之渙', target:3,
+    lines:['白日依山盡，','黃河入海流。','欲窮千里目，','更上一層樓。'],
+    meaning:'太陽靠著西邊的山慢慢落下去，黃河的水滾滾流向大海。想要看到更遠更美的風景，就要再往上面多爬一層樓喔！'},
+  {no:7, id:'jingtingshan', title:'獨坐敬亭山', author:'唐・李白', target:3,
+    lines:['眾鳥高飛盡，','孤雲獨去閒。','相看兩不厭，','只有敬亭山。'],
+    meaning:'天上的小鳥都飛光了，唯一的一朵白雲也悠閒地飄走了。在這裡靜靜互相看著怎麼樣都不會覺得膩的，就只有面前的敬亭山了。'},
+  {no:8, id:'luzhai', title:'鹿柴', author:'唐・王維', target:3,
+    lines:['空山不見人，','但聞人語響。','返景入深林，','復照青苔上。'],
+    meaning:'安靜的山林裡看不見人影，只遠遠聽見有人說話的聲音。夕陽的光線斜斜照進深深的樹林裡，又剛好照在綠綠的青苔上。'},
+  {no:9, id:'zashi', title:'雜詩', author:'唐・王維', target:3,
+    lines:['君自故鄉來，','應知故鄉事。','來日綺窗前，','寒梅著花未？'],
+    meaning:'你是從我的家鄉來的，應該知道家鄉的消息吧！請問你來的那一天，我家雕花窗戶前面的那棵梅樹，開花了沒有呢？'},
+  {no:10, id:'xinjianiang', title:'新嫁娘詞', author:'唐・王建', target:3,
+    lines:['三日入廚下，','洗手作羹湯。','未諳姑食性，','先遣小姑嘗。'],
+    meaning:'新娘子結婚第三天走進廚房，洗乾淨雙手認真煮熱湯。因為還不知道婆婆喜歡什麼口味，先請小姑幫忙試吃看看。'},
+  {no:11, id:'leyouyuan', title:'登樂遊原', author:'唐・李商隱', target:3,
+    lines:['向晚意不適，','驅車登古原。','夕陽無限好，','只是近黃昏。'],
+    meaning:'傍晚的時候心情有點悶，就駕著車子爬上高高的樂遊原散心。哇，夕陽的晚霞真是美極了，可惜已經快要天黑了呢。'},
+  {no:12, id:'jiangxue', title:'江雪', author:'唐・柳宗元', target:3,
     lines:['千山鳥飛絕，','萬徑人蹤滅。','孤舟簑笠翁，','獨釣寒江雪。'],
-    meaning:'下大雪的時候，好多座山都看不到小鳥飛過，每條小路也沒有人走動。只有一位戴著斗笠、穿著蓑衣的老爺爺，獨自坐在小船上在冰冷的江邊釣魚。'
-  },
-  {
-    id:'baidicheng', title:'早發白帝城', author:'唐・李白', target:3,
-    lines:['朝辭白帝彩雲間，','千里江陵一日還。','兩岸猿聲啼不住，','輕舟已過萬重山。'],
-    meaning:'一大早離開被彩色雲霞圍繞的白帝城，順著水流一天就能回到好遠的江陵。耳邊還聽見兩岸猴子叫個不停，輕快的小船一下子就穿過了好多座山！'
-  },
-  {
-    id:'huixiang', title:'回鄉偶書', author:'唐・賀知章', target:3,
+    meaning:'下大雪的時候，好多座山都看不到小鳥飛過，每條小路也沒有人走動。只有一位戴著斗笠、穿著蓑衣的老爺爺，獨自坐在小船上在冰冷的江邊釣魚。'},
+  {no:13, id:'xiaosong', title:'小松', author:'唐・杜荀鶴', target:3,
+    lines:['自小刺頭深草裡，','而今漸覺出蓬蒿。','時人不識凌雲木，','直待凌雲始道高。'],
+    meaning:'小松樹小時候長在深深的草堆裡，現在慢慢長得比雜草高了。平常大家看不出來它會變成高大的神木，直到它長到雲端才稱讚它高大。'},
+  {no:14, id:'zhuliguan', title:'竹里館', author:'唐・王維', target:3,
+    lines:['獨坐幽篁裡，','彈琴復長嘯。','深林人不知，','明月來相照。'],
+    meaning:'自己一個人坐在安靜的竹林裡面，一邊彈琴一邊放聲長嘯。這麼深的樹林裡沒有別人知道我在這裡，只有天上明亮的月亮悄悄來照著我。'},
+  {no:15, id:'daren', title:'答人', author:'唐・太上隱者', target:3,
+    lines:['偶來松樹下，','高枕石頭眠。','山中無曆日，','寒盡不知年。'],
+    meaning:'偶爾走到大松樹下，拿石頭當作枕頭舒服地睡一覺。住在山裡面沒有日曆看，冬天過去了都不知道現在是哪一年呢！'},
+  {no:16, id:'saixiaqu', title:'塞下曲', author:'唐・盧綸', target:3,
+    lines:['月黑雁飛高，','單于夜遁逃。','欲將輕騎逐，','大雪滿弓刀。'],
+    meaning:'沒有月光的黑夜裡，大雁驚慌地往高處飛，敵軍首領趁著夜色逃跑了。將軍準備帶輕騎兵追上去，大雪已經落滿了弓箭和寶刀！'},
+  {no:17, id:'duhanjiang', title:'渡漢江', author:'唐・宋之問', target:3,
+    lines:['嶺外音書斷，','經冬復歷春。','近鄉情更怯，','不敢問來人。'],
+    meaning:'在遠方很久沒有收到家裡的信了，過完冬天又到了春天。現在好不容易快回到家鄉，心裡反而越來越緊張，不敢問迎面走來的人家鄉近況。'},
+  {no:18, id:'geshuge', title:'哥舒歌', author:'唐・西鄙人', target:3,
+    lines:['北斗七星高，','哥舒夜帶刀。','至今窺牧馬，','不敢過臨洮。'],
+    meaning:'夜晚北斗七星高掛在天空，哥舒翰將軍巡邏時腰間都帶著寶刀。敵人到現在只能遠遠偷看我們放馬，完全不敢越過臨洮這條邊界。'},
+  {no:19, id:'yujieyuan', title:'玉階怨', author:'唐・李白', target:3,
+    lines:['玉階生白露，','夜久侵羅襪。','卻下水晶簾，','玲瓏望秋月。'],
+    meaning:'夜深了，白石階上已經沾滿露水，涼涼的露水都浸濕了薄襪子。只好走進屋裡放下水晶門簾，隔著晶瑩的簾子望著秋天的月亮。'},
+  {no:20, id:'yongchan', title:'詠蟬', author:'唐・虞世南', target:3,
+    lines:['垂緌飲清露，','流響出疏桐。','居高聲自遠，','非是藉秋風。'],
+    meaning:'蟬兒喝著乾淨的露水，在稀疏的梧桐樹上發出響亮的叫聲。因為站在高高的樹枝上，聲音自然就能傳得很遠，並不是靠著秋風幫忙喔！'},
+
+  // 第二輯（21~40）
+  {no:21, id:'huixiang', title:'回鄉偶書', author:'唐・賀知章', target:3,
     lines:['少小離家老大回，','鄉音無改鬢毛衰。','兒童相見不相識，','笑問客從何處來。'],
-    meaning:'年輕時離開家鄉，到老了才回來；說話的家鄉口音沒有變，但頭髮已經白了。村裡的小朋友看到我不認識我，笑著問：「客人您是從哪裡來的呀？」'
-  },
-  {
-    id:'jueju', title:'絕句', author:'唐・杜甫', target:3,
+    meaning:'年輕時離開家鄉，到老了才回來；說話的家鄉口音沒有變，但頭髮已經白了。村裡的小朋友看到我不認識我，笑著問：「客人您是從哪裡來的呀？」'},
+  {no:22, id:'guanyouyu', title:'觀游魚', author:'唐・白居易', target:3,
+    lines:['繞池閒步看魚游，','正值兒童弄釣舟。','一種愛魚心各異，','我來施食爾垂鉤。'],
+    meaning:'繞著池塘散步看小魚游泳，剛好遇到小朋友在划小船釣魚。同樣都是喜歡魚兒，心情卻完全不一樣：我是來餵魚吃東西的，你卻是要拿魚鉤釣牠們！'},
+  {no:23, id:'yongliu', title:'詠柳', author:'唐・賀知章', target:3,
+    lines:['碧玉妝成一樹高，','萬條垂下綠絲條。','不知細葉誰裁出，','二月春風似剪刀。'],
+    meaning:'高高的柳樹像用碧玉打扮出來一樣，千萬條綠色的柳枝垂下來像絲帶。不知道這麼細緻的葉子是誰剪出來的？原來就是二月溫暖的春風像剪刀一樣啊！'},
+  {no:24, id:'chuzhouxijian', title:'滁州西澗', author:'唐・韋應物', target:3,
+    lines:['獨憐幽草澗邊生，','上有黃鸝深樹鳴。','春潮帶雨晚來急，','野渡無人舟自橫。'],
+    meaning:'特別喜歡溪邊靜靜生長的青草，頭頂上還有黃鶯在茂密的樹叢裡唱歌。傍晚下了春雨讓溪水變急了，郊外渡口沒有人，小船就自己橫在水中輕輕搖晃。'},
+  {no:25, id:'qiuxi', title:'秋夕', author:'唐・杜牧', target:3,
+    lines:['銀燭秋光冷畫屏，','輕羅小扇撲流螢。','天階夜色涼如水，','臥看牽牛織女星。'],
+    meaning:'秋夜的燭光照在畫屏上顯得有些清涼，拿著輕巧的小扇子追著飛來飛去的螢火蟲。露天的石階夜色涼爽得像水一樣，躺著看天空上的牛郎星和織女星。'},
+  {no:26, id:'change', title:'嫦娥', author:'唐・李商隱', target:3,
+    lines:['雲母屏風燭影深，','長河漸落曉星沉。','嫦娥應悔偷靈藥，','碧海青天夜夜心。'],
+    meaning:'屏風上的燭影慢慢變深，銀河與清晨的星星都漸漸落下去了。住在月宮裡的嫦娥應該後悔偷吃了長生不老藥吧，每天晚上只能孤單面對藍藍的天空與大海。'},
+  {no:27, id:'yueye', title:'月夜', author:'唐・劉方平', target:3,
+    lines:['更深月色半人家，','北斗闌干南斗斜。','今夜偏知春氣暖，','蟲聲新透綠窗紗。'],
+    meaning:'夜深了，月光照在房子的一半，天上的北斗星和南斗星都斜斜掛在夜空。今天晚上特別感覺到春天變暖和了，因為第一次聽見小蟲子的叫聲穿過綠色的窗紗傳進來。'},
+  {no:28, id:'jiuyuejiuri', title:'九月九日憶山東兄弟', author:'唐・王維', target:3,
+    lines:['獨在異鄉為異客，','每逢佳節倍思親。','遙知兄弟登高處，','遍插茱萸少一人。'],
+    meaning:'自己一個人在外地作客，每到過節的時候就特別想念家人。遠遠想像兄弟們今天去爬山登高、每個人頭上都插著茱萸草時，一定會發現少了我一個人。'},
+  {no:29, id:'jueju', title:'絕句', author:'唐・杜甫', target:3,
     lines:['兩個黃鸝鳴翠柳，','一行白鷺上青天。','窗含西嶺千秋雪，','門泊東吳萬里船。'],
-    meaning:'兩隻黃鶯在綠油油的柳樹上唱歌，一排白鷺飛上藍藍的天空。從窗戶看出去有雪白的高山，門口停著要開往遠方的船，風景真是熱鬧又美麗！'
-  },
-  {
-    id:'qingming', title:'清明', author:'唐・杜牧', target:3,
+    meaning:'兩隻黃鶯在綠油油的柳樹上唱歌，一排白鷺飛上藍藍的天空。從窗戶看出去有雪白的高山，門口停著要開往遠方的船，風景真是熱鬧又美麗！'},
+  {no:30, id:'fengqiaoyebo', title:'楓橋夜泊', author:'唐・張繼', target:3,
+    lines:['月落烏啼霜滿天，','江楓漁火對愁眠。','姑蘇城外寒山寺，','夜半鐘聲到客船。'],
+    meaning:'月亮落下、烏鴉啼叫，秋夜的寒霜佈滿天空，江邊的楓樹和漁船燈火陪著睡不著的我。蘇州城外寒山寺的鐘聲，在半夜裡一路傳到我的小客船上。'},
+  {no:31, id:'feng', title:'蜂', author:'唐・羅隱', target:3,
+    lines:['不論平地與山尖，','無限風光盡被占。','採得百花成蜜後，','為誰辛苦為誰甜？'],
+    meaning:'不管是在平地還是高高的山頂，只要有花開的風景小蜜蜂都會飛去。牠們辛辛苦苦採集百花釀成蜂蜜之後，到底是為了誰這麼忙碌、又是讓誰吃到甜甜的蜜呢？'},
+  {no:32, id:'songmenghaoran', title:'送孟浩然之廣陵', author:'唐・李白', target:3,
+    lines:['故人西辭黃鶴樓，','煙花三月下揚州。','孤帆遠影碧山盡，','唯見長江天際流。'],
+    meaning:'老朋友在黃鶴樓向我道別，趁著春天百花盛開的三月搭船去揚州。我站在岸邊看著他的小帆船越走越遠、消失在青山後面，眼前只剩下滾滾長江流向天邊。'},
+  {no:33, id:'baidicheng', title:'早發白帝城', author:'唐・李白', target:3,
+    lines:['朝辭白帝彩雲間，','千里江陵一日還。','兩岸猿聲啼不住，','輕舟已過萬重山。'],
+    meaning:'一大早離開被彩色雲霞圍繞的白帝城，順著水流一天就能回到好遠的江陵。耳邊還聽見兩岸猴子叫個不停，輕快的小船一下子就穿過了好多座山！'},
+  {no:34, id:'qingming', title:'清明', author:'唐・杜牧', target:3,
     lines:['清明時節雨紛紛，','路上行人欲斷魂。','借問酒家何處有，','牧童遙指杏花村。'],
-    meaning:'清明節的時候天上下著細細的雨，路上趕路的人心情都覺得有些傷感。問問旁邊的小牧童哪裡有可以休息的小店，他遠遠指著前面開滿杏花的村莊。'
-  }
+    meaning:'清明節的時候天上下著細細的雨，路上趕路的人心情都覺得有些傷感。問問旁邊的小牧童哪裡有可以休息的小店，他遠遠指著前面開滿杏花的村莊。'},
+  {no:35, id:'wuyixiang', title:'烏衣巷', author:'唐・劉禹錫', target:3,
+    lines:['朱雀橋邊野草花，','烏衣巷口夕陽斜。','舊時王謝堂前燕，','飛入尋常百姓家。'],
+    meaning:'朱雀橋邊長滿了野草和野花，烏衣巷口只有斜斜的夕陽照著。以前在有錢大家族屋簷下築巢的燕子，現在也飛進一般普通人家的屋子裡了。'},
+  {no:36, id:'liangzhouci', title:'涼州詞', author:'唐・王翰', target:3,
+    lines:['葡萄美酒夜光杯，','欲飲琵琶馬上催。','醉臥沙場君莫笑，','古來征戰幾人回？'],
+    meaning:'夜光杯裡倒滿香甜的葡萄酒，正要喝的時候馬背上的琵琶聲催著大家出發。如果我喝醉睡在沙場上請別笑我，自古以來上戰場的戰士有幾個人能平安回家呢？'},
+  {no:37, id:'yeyujibei', title:'夜雨寄北', author:'唐・李商隱', target:3,
+    lines:['君問歸期未有期，','巴山夜雨漲秋池。','何當共剪西窗燭，','卻話巴山夜雨時。'],
+    meaning:'你問我什麼時候回家，其實我自己也還不確定；現在巴山的夜晚正下著雨，把秋天的池塘都漲滿了。真希望趕快回家，一起在西窗下剪燭花聊天，再回頭說起今晚的雨夜。'},
+  {no:38, id:'zhonglizhi', title:'種荔枝', author:'唐・白居易', target:3,
+    lines:['紅顆珍珠誠可愛，','白鬚太守亦何癡。','十年結子知誰在，','自向庭中種荔枝。'],
+    meaning:'紅通通像珍珠一樣的荔枝真的很可愛，白鬍子的太守我真是傻得可愛啊！十年後樹長大結出果子時，不知道誰還會在這裡，我卻還是開心地在院子裡種荔枝。'},
+  {no:39, id:'hanshi', title:'寒食', author:'唐・韓翃', target:3,
+    lines:['春城無處不飛花，','寒食東風御柳斜。','日暮漢宮傳蠟燭，','輕煙散入五侯家。'],
+    meaning:'春天的長安城到處都是飄飛的花瓣，寒食節的東風把皇宮裡的柳枝吹得斜斜的。傍晚皇宮點起新火傳送蠟燭，淡淡的燭煙飄進了王公貴族的宅院裡。'},
+  {no:40, id:'furonglou', title:'芙蓉樓送辛漸', author:'唐・王昌齡', target:3,
+    lines:['寒雨連江夜入吳，','平明送客楚山孤。','洛陽親友如相問，','一片冰心在玉壺。'],
+    meaning:'冰涼的夜雨連著江水下了一整晚，天亮送走好朋友後，遠處的山顯得更加孤單。如果洛陽的親戚朋友問起我，請告訴他們我的心像玉壺裡的冰塊一樣純潔光明！'},
+
+  // 第三～五輯精選（47~83）
+  {no:47, id:'chibi', title:'赤壁', author:'唐・杜牧', target:3,
+    lines:['折戟沉沙鐵未銷，','自將磨洗認前朝。','東風不與周郎便，','銅雀春深鎖二喬。'],
+    meaning:'在沙子裡撿到一把斷掉的古代兵器還沒生鏽，磨洗乾淨後認出是三國時期留下來的。如果當時東風沒有幫忙周瑜火攻成功，可能大喬和小喬就要被抓去銅雀台了呢！'},
+  {no:49, id:'guogurenzhuang', title:'過故人莊', author:'唐・孟浩然', target:3,
+    lines:['故人具雞黍，','邀我至田家。','綠樹村邊合，','青山郭外斜。','開軒面場圃，','把酒話桑麻。','待到重陽日，','還來就菊花。'],
+    meaning:'老朋友準備了豐盛的飯菜請我到鄉下做客。村子旁邊綠樹環繞，城外有青山斜斜地展開。打開窗子面對穀場和菜園，大家聊著農事，約好重陽節還要再來賞菊花！'},
+  {no:50, id:'songyouren', title:'送友人', author:'唐・李白', target:3,
+    lines:['青山橫北郭，','白水繞東城。','此地一為別，','孤蓬萬里征。','浮雲遊子意，','落日故人情。','揮手自茲去，','蕭蕭班馬鳴。'],
+    meaning:'青翠的山橫在北門外，亮晶晶的河水繞過東城。在這裡道別之後，你就要像飛蓬草一樣去萬里遠行。天上的浮雲就像你的心意，夕陽代表我捨不得你的心情。'},
+  {no:52, id:'guyuancao', title:'賦得古原草送別', author:'唐・白居易', target:3,
+    lines:['離離原上草，','一歲一枯榮。','野火燒不盡，','春風吹又生。','遠芳侵古道，','晴翠接荒城。','又送王孫去，','萋萋滿別情。'],
+    meaning:'草原上茂盛的小草，每年都會枯萎一次、再長得綠油油一次。就算野火燒也燒不光，只要春風一吹，它又會充滿生命力地長出來了！'},
+  {no:53, id:'shanjuqiuming', title:'山居秋暝', author:'唐・王維', target:3,
+    lines:['空山新雨後，','天氣晚來秋。','明月松間照，','清泉石上流。','竹喧歸浣女，','蓮動下漁舟。','隨意春芳歇，','王孫自可留。'],
+    meaning:'空曠的山林剛下過一場雨，傍晚時感覺到秋天的涼爽。明亮的月亮照在松樹林間，清澈的泉水在石頭上流動；竹林傳來洗衣服姑娘的笑聲，蓮葉晃動是漁船正準備出發。'},
+  {no:54, id:'chunwang', title:'春望', author:'唐・杜甫', target:3,
+    lines:['國破山河在，','城春草木深。','感時花濺淚，','恨別鳥驚心。','烽火連三月，','家書抵萬金。','白頭搔更短，','渾欲不勝簪。'],
+    meaning:'國家經歷戰亂，只有山河還在，春天到了城裡卻長滿深深的雜草。看到花開會難過流淚，聽見鳥叫也會心驚；戰火一直不停，一封家裡報平安的信比萬兩黃金還珍貴。'},
+  {no:62, id:'huanghelou', title:'黃鶴樓', author:'唐・崔顥', target:3,
+    lines:['昔人已乘黃鶴去，','此地空餘黃鶴樓。','黃鶴一去不復返，','白雲千載空悠悠。','晴川歷歷漢陽樹，','芳草萋萋鸚鵡洲。','日暮鄉關何處是？','煙波江上使人愁。'],
+    meaning:'以前的仙人已經騎著黃鶴飛走了，只留下這座黃鶴樓和千百年來悠悠的白雲。晴天時可以清楚看見對岸的樹木和長滿青草的鸚鵡洲，到了傍晚看著江面不禁想問：我的家鄉在哪裡呢？'},
+  {no:68, id:'yonge', title:'詠鵝', author:'唐・駱賓王', target:3,
+    lines:['鵝鵝鵝，','曲項向天歌。','白毛浮綠水，','紅掌撥清波。'],
+    meaning:'白鵝呀白鵝，彎著長長的脖子朝著天空快樂唱歌。雪白的羽毛浮在綠綠的水面上，紅紅的腳掌正輕輕撥動清澈的水波。'},
+  {no:69, id:'youzhoutai', title:'登幽州臺歌', author:'唐・陳子昂', target:3,
+    lines:['前不見古人，','後不見來者。','念天地之悠悠，','獨愴然而涕下。'],
+    meaning:'往前看已經見不到古代的賢人，往後看也還看不到未來的知音。想到宇宙天地這麼遼闊長久，只有自己一個人站在這裡，忍不住難過地流下眼淚。'},
+  {no:72, id:'youziyin', title:'遊子吟', author:'唐・孟郊', target:3,
+    lines:['慈母手中線，','遊子身上衣。','臨行密密縫，','意恐遲遲歸。','誰言寸草心，','報得三春暉。'],
+    meaning:'慈愛的媽媽手裡拿著針線，為即將出遠門的孩子縫製衣服。臨走前針腳縫得特別密，怕孩子太久才回來衣服破了。小草般微小的心意，怎麼報答得完媽媽像春天陽光一樣的溫暖呢？'},
+  {no:75, id:'jinlvyi', title:'金縷衣', author:'唐・杜秋娘', target:3,
+    lines:['勸君莫惜金縷衣，','勸君惜取少年時。','花開堪折直須折，','莫待無花空折枝。'],
+    meaning:'勸你不要只捨不得華麗的衣服，真正該好好珍惜的是青春年少的時光！花朵盛開的時候就要好好把握，不要等到花謝了才去折空空的樹枝。'},
+  {no:76, id:'weichengqu', title:'渭城曲', author:'唐・王維', target:3,
+    lines:['渭城朝雨浥輕塵，','客舍青青柳色新。','勸君更盡一杯酒，','西出陽關無故人。'],
+    meaning:'渭城早晨的小雨把路上的灰塵都淋濕了，旅館旁的柳樹洗得青翠又新鮮。朋友啊，再乾一杯吧！往西邊走出陽關以後，就沒有像我這樣的老朋友陪伴你了。'},
+  {no:77, id:'chusai1', title:'出塞（王之渙）', author:'唐・王之渙', target:3,
+    lines:['黃河遠上白雲間，','一片孤城萬仞山。','羌笛何須怨楊柳，','春風不度玉門關。'],
+    meaning:'遠遠望去黃河像流進了白雲之間，高高的萬仞山旁邊矗立著一座孤單的城牆。羌笛不用再吹奏思鄉的曲子啦，因為溫暖的春風本來就吹不到遙遠的玉門關外。'},
+  {no:78, id:'chusai2', title:'出塞（王昌齡）', author:'唐・王昌齡', target:3,
+    lines:['秦時明月漢時關，','萬里長征人未還。','但使龍城飛將在，','不教胡馬度陰山。'],
+    meaning:'同樣是秦漢時期照耀著邊關的明月，去萬里之外打仗的士兵卻還沒能回家。只要像李廣一樣勇敢的大將軍還在，就絕對不會讓敵人的騎兵越過陰山！'},
+  {no:83, id:'wangyue', title:'望嶽', author:'唐・杜甫', target:3,
+    lines:['岱宗夫如何？','齊魯青未了。','造化鍾神秀，','陰陽割昏曉。','盪胸生層雲，','決眥入歸鳥。','會當凌絕頂，','一覽眾山小。'],
+    meaning:'泰山到底是什麼樣子呢？在齊國和魯國都看得到它連綿不絕的青翠山色。大自然把神奇秀麗都集中到這裡，山南山北好像切開了白天和黑夜。將來我一定要爬上最高峰，往下看所有山都變得小小的一片！'}
 ];
 
 const LS_KEY = 'gy2a.tang';
@@ -346,8 +492,22 @@ let masked = false;
 let sideMode = 'read';
 let quizState = null;
 let speakTimer = null;
+let filterGroup = 'all';
+let searchQ = '';
 
 const allPoems = () => [...state.custom, ...BUILTIN];
+function filteredPoems() {
+  const q = searchQ.trim();
+  return allPoems().filter(p => {
+    if (!q) {
+      if (filterGroup === 'g1') return p.no && p.no >= 1 && p.no <= 20;
+      if (filterGroup === 'g2') return p.no && p.no >= 21 && p.no <= 40;
+      if (filterGroup === 'g3') return p.no && p.no >= 41;
+      return true;
+    }
+    return String(p.no || '').includes(q) || (p.title || '').includes(q) || (p.author || '').includes(q);
+  });
+}
 function getPoem(id) {
   return allPoems().find(p => p.id === id) || allPoems()[0];
 }
@@ -402,19 +562,33 @@ function renderStrip() {
   const strip = $('#poemStrip');
   const today = todayYmd();
   const dayLog = state.log[today] || {};
-  strip.innerHTML = allPoems().map(p => {
+  const list = filteredPoems();
+  strip.innerHTML = list.length ? list.map(p => {
     const r = dayLog[p.id];
     const target = p.target || 3;
     const done = r && (r.reads >= target || r.quizDone);
     const isCustom = p.id.startsWith('c_');
-    return `<button type="button" class="p-chip ${done ? 'done' : ''}" data-id="${esc(p.id)}" aria-selected="${p.id === state.curId}">${done ? '✅ ' : (isCustom ? '⭐ ' : '')}${esc(p.title)} <small>${esc((p.author || '').replace(/^唐・/, ''))}</small></button>`;
-  }).join('');
+    const prefix = p.no ? `${p.no}. ` : (isCustom ? '⭐ ' : '');
+    return `<button type="button" class="p-chip ${done ? 'done' : ''}" data-id="${esc(p.id)}" aria-selected="${p.id === state.curId}">${done ? '✅ ' : ''}${prefix}${esc(p.title)} <small>${esc((p.author || '').replace(/^唐・/, ''))}</small></button>`;
+  }).join('') : '<div style="padding:10px;color:var(--soft)">找不到符合的唐詩，點右上角「＋ 新增這週唐詩」也可以自己加入喔！</div>';
   strip.querySelectorAll('.p-chip').forEach(b => {
     b.onclick = () => {
       state.curId = b.dataset.id;
       saveState(state);
       quizState = null;
-      renderAll();
+      $('#filterRow').addEventListener('click', e => {
+  const b = e.target.closest('.f-btn');
+  if (!b) return;
+  filterGroup = b.dataset.g;
+  document.querySelectorAll('#filterRow .f-btn').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderStrip();
+});
+$('#poemSearch').addEventListener('input', e => {
+  searchQ = e.target.value;
+  renderStrip();
+});
+
+renderAll();
     };
   });
 }
@@ -425,7 +599,7 @@ function renderPoem() {
   const target = p.target || 3;
   const done = rec.reads >= target || rec.quizDone;
 
-  $('#pTitle').textContent = p.title;
+  $('#pTitle').textContent = (p.no ? `${p.no}. ` : '') + p.title;
   $('#pAuthor').textContent = p.author || '唐詩作業';
   const badge = $('#pBadge');
   badge.textContent = done ? '🎉 今日已完成' : `📖 今日目標：念 ${target} 遍或完成測驗`;
@@ -649,6 +823,18 @@ $('#delCustomBtn').onclick = () => {
   quizState = null;
   renderAll();
 };
+
+$('#filterRow').addEventListener('click', e => {
+  const b = e.target.closest('.f-btn');
+  if (!b) return;
+  filterGroup = b.dataset.g;
+  document.querySelectorAll('#filterRow .f-btn').forEach(x => x.setAttribute('aria-pressed', x === b));
+  renderStrip();
+});
+$('#poemSearch').addEventListener('input', e => {
+  searchQ = e.target.value;
+  renderStrip();
+});
 
 renderAll();
 </script>
