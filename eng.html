@@ -58,15 +58,16 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
   <div class="top"><button id="back" class="hidden">← 回英語首頁</button><h2 id="ttl">英語練習</h2></div>
 
   <section id="home">
-    <p style="margin:0 0 6px">115 翰林二上《Hooray! 3》單元與單字主題</p>
+    <p style="margin:0 0 6px">115 翰林英語《Here We Go! 1》單元與單字主題</p>
     <div class="chips" id="topics"></div>
     <div class="cards">
-      <button class="card" data-go="abc"><span class="ic en">Aa</span><div><b>字母 ABC</b><span>點字母聽發音和例字</span></div></button>
+      <button class="card" data-go="abc"><span class="ic en">Aa</span><div><b>字母 ABC</b><span>點字母聽發音和課本例字</span></div></button>
       <button class="card" data-go="cards"><span class="ic">🃏</span><div><b>單字卡</b><span>看圖、聽發音、跟著念</span></div></button>
       <button class="card" data-go="listen"><span class="ic">👂</span><div><b>聽音選圖</b><span>聽到英文，點對的圖片</span></div></button>
       <button class="card" data-go="read"><span class="ic en">Hi</span><div><b>看字選圖</b><span>看英文單字，點對的圖片</span></div></button>
       <button class="card" data-go="spell"><span class="ic en">ab_</span><div><b>拼字練習</b><span>聽單字，把字母拼出來</span></div></button>
-      <button class="card" data-go="sent"><span class="ic">💬</span><div><b>二上課本句型</b><span>Unit 1–4 常用對話跟著唸</span></div></button>
+      <button class="card" data-go="sent"><span class="ic">💬</span><div><b>課本句型與對話</b><span>Starter–U4、萬聖節句子跟著唸</span></div></button>
+      <button class="card" data-go="sentquiz"><span class="ic">🗣️</span><div><b>句子問答測驗</b><span>聽問句或看情境，選出正確回答</span></div></button>
       <button class="card" data-go="mine"><span class="ic">✏️</span><div><b>家長自訂單字</b><span>輸入學校補充單字</span></div></button>
     </div>
   </section>
@@ -103,33 +104,63 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem('eng.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('eng.'+k,JSON.stringify(v))}catch(e){}}};
 const T={
- u1_food:['U1 健康食物',[['apple','蘋果','🍎'],['banana','香蕉','🍌'],['milk','牛奶','🥛'],['egg','蛋','🥚'],['bread','麵包','🍞'],['rice','米飯','🍚'],['fish','魚','🐟'],['salad','沙拉','🥗'],['juice','果汁','🧃'],['water','水','💧']]],
- u2_pets:['U2 愛護寵物',[['dog','狗','🐶'],['cat','貓','🐱'],['bird','鳥','🐦'],['fish','魚','🐟'],['rabbit','兔子','🐰'],['turtle','烏龜','🐢'],['hamster','倉鼠','🐹'],['frog','青蛙','🐸'],['pig','豬','🐷'],['duck','鴨子','🦆']]],
- u3_market:['U3 去市場購物',[['orange','柳橙','🍊'],['grape','葡萄','🍇'],['pear','梨子','🍐'],['peach','桃子','🍑'],['mango','芒果','🥭'],['tomato','番茄','🍅'],['carrot','紅蘿蔔','🥕'],['cake','蛋糕','🍰'],['cookie','餅乾','🍪'],['candy','糖果','🍬']]],
- u4_camp:['U4 冬季露營',[['coat','外套','🧥'],['hat','帽子','👒'],['scarf','圍巾','🧣'],['gloves','手套','🧤'],['socks','襪子','🧦'],['shoes','鞋子','👟'],['tent','帳篷','⛺'],['fire','營火','🔥'],['cold','冷的','🥶'],['warm','溫暖的','☀️']]],
- colors:['顏色',[['red','紅色','🔴'],['blue','藍色','🔵'],['yellow','黃色','🟡'],['green','綠色','🟢'],['orange','橘色','🟠'],['purple','紫色','🟣'],['black','黑色','⚫'],['white','白色','⚪'],['brown','咖啡色','🟤'],['pink','粉紅色','🩷']]],
- numbers:['數字 1-10',[['one','一','1️⃣'],['two','二','2️⃣'],['three','三','3️⃣'],['four','四','4️⃣'],['five','五','5️⃣'],['six','六','6️⃣'],['seven','七','7️⃣'],['eight','八','8️⃣'],['nine','九','9️⃣'],['ten','十','🔟']]],
- school:['學校用品',[['book','書','📕'],['pencil','鉛筆','✏️'],['ruler','尺','📏'],['bag','書包','🎒'],['eraser','橡皮擦','🧽'],['desk','書桌','🪑'],['scissors','剪刀','✂️'],['crayon','蠟筆','🖍️']]],
- body:['身體部位',[['eye','眼睛','👁️'],['ear','耳朵','👂'],['nose','鼻子','👃'],['mouth','嘴巴','👄'],['hand','手','✋'],['foot','腳','🦶'],['head','頭','🙂'],['leg','腿','🦵']]],
- family:['家人',[['father','爸爸','👨'],['mother','媽媽','👩'],['brother','哥哥／弟弟','👦'],['sister','姊姊／妹妹','👧'],['grandpa','爺爺','👴'],['grandma','奶奶','👵'],['baby','嬰兒','👶']]],
+ starter_num:['Starter 數字 1-5 與問候',[['one','數字 1','1️⃣'],['two','數字 2','2️⃣'],['three','數字 3','3️⃣'],['four','數字 4','4️⃣'],['five','數字 5','5️⃣'],['hi','嗨','👋'],['hello','哈囉','😊']]],
+ u1_greet:['U1 打招呼與名字',[['name','名字','🪪'],['good','很好','👍'],['fine','很好／不錯','😌'],['OK','還好／沒問題','👌'],['wave','揮手','👋'],['high five','擊掌','🙌'],['shake hands','握手','🤝'],['fist bump','碰拳','👊']]],
+ u2_age:['U2 年齡與數字 6-10',[['six','數字 6','6️⃣'],['seven','數字 7','7️⃣'],['eight','數字 8','8️⃣'],['nine','數字 9','9️⃣'],['ten','數字 10','🔟'],['birthday','生日','🎂'],['line up','排隊','🚶'],['thank you','謝謝','🙏']]],
+ u3_stat:['U3 文具用品',[['book','書','📘'],['pen','原子筆','🖊️'],['pencil','鉛筆','✏️'],['eraser','橡皮擦','🧽'],['ruler','尺','📏'],['marker','麥克筆','🖍️']]],
+ u4_color:['U4 顏色與問候',[['blue','藍色','🔵'],['green','綠色','🟢'],['red','紅色','🔴'],['yellow','黃色','🟡'],['black','黑色','⚫'],['white','白色','⚪'],['brown','棕色','🟤'],['bag','書包','🎒']]],
+ fest_hw:['Halloween 萬聖節',[['bat','蝙蝠','🦇'],['ghost','鬼','👻'],['pumpkin','南瓜','🎃'],['spider','蜘蛛','🕷️'],['witch','女巫','🧙‍♀️'],['vampire','吸血鬼','🧛']]]
 };
 const SENTS=[
-  ['Unit 1 健康食物','I like apples.','我喜歡蘋果。'],
-  ['Unit 1 健康食物','Do you like milk? — Yes, I do.','你喜歡牛奶嗎？— 是的，我喜歡。'],
-  ['Unit 2 愛護寵物',"What's this? — It's a dog.",'這是什麼？— 這是一隻狗。'],
-  ['Unit 2 愛護寵物','I have a cute rabbit.','我有一隻可愛的兔子。'],
-  ['Unit 3 去市場購物','How many oranges do you want?','你想要幾個柳橙？'],
-  ['Unit 3 去市場購物','I want two cakes, please.','請給我兩個蛋糕。'],
-  ['Unit 4 冬季露營','Put on your coat and hat.','穿上你的外套、戴上帽子。'],
-  ['Unit 4 冬季露營',"It's cold. Keep warm!",'天氣好冷，要注意保暖喔！']
+ ['Starter',"Hi, Abu! I'm Edison.",'嗨，Abu！我是 Edison。'],
+ ['Starter',"Hello! I'm Rocky.",'哈囉！我是 Rocky。'],
+ ['U1 認識名字',"What's your name?",'你叫什麼名字？'],
+ ['U1 認識名字','My name is Abu.','我的名字是 Abu。'],
+ ['U1 認識名字',"I'm Mia.",'我是 Mia。'],
+ ['U1 問候關懷','How are you?','你好嗎？'],
+ ['U1 問候關懷',"I'm good.",'我很好。'],
+ ['U1 問候關懷','Are you OK?','你還好嗎？'],
+ ['U1 問候關懷',"I'm fine. / I'm OK.",'我很好。／我沒事。'],
+ ['U2 年齡','How old are you?','你幾歲？'],
+ ['U2 年齡',"I'm ten years old.",'我十歲。'],
+ ['U2 年齡',"I'm eight.",'我八歲。'],
+ ['U2 教室用語','Line up, please.','請排隊。'],
+ ['U2 禮貌用語',"Thank you. — You're welcome.",'謝謝你。— 不客氣。'],
+ ['U2 祝賀','Happy birthday!','生日快樂！'],
+ ['U3 文具',"What's this?",'這是什麼？'],
+ ['U3 文具',"It's an eraser.",'它是一個橡皮擦。'],
+ ['U3 文具',"What's that?",'那是什麼？'],
+ ['U3 文具',"It's a pencil.",'它是一枝鉛筆。'],
+ ['U3 稱讚','Good job! — Thanks!','做得好！— 謝謝！'],
+ ['U4 顏色','What color is it?','它是什麼顏色的？'],
+ ['U4 顏色',"It's blue.",'它是藍色的。'],
+ ['U4 問候','Good morning. / Good afternoon.','早安。／午安。'],
+ ['U4 故事',"That's my bag! Thanks!",'那是我的書包！謝謝！'],
+ ['Halloween','Happy Halloween!','萬聖節快樂！'],
+ ['Halloween','Trick or treat!','不給糖就搗蛋！'],
+ ['Halloween',"Look, I'm a pumpkin!",'看，我是南瓜！']
 ];
-const ABC=[['apple','🍎'],['ball','⚽'],['cat','🐱'],['dog','🐶'],['egg','🥚'],['fish','🐟'],['goat','🐐'],['hat','👒'],['ink','🖋️'],['juice','🧃'],['kite','🪁'],['lion','🦁'],['monkey','🐵'],['nose','👃'],['octopus','🐙'],['pig','🐷'],['queen','👸'],['rabbit','🐰'],['sun','☀️'],['tiger','🐯'],['umbrella','☂️'],['van','🚐'],['watch','⌚'],['box','📦'],['yo-yo','🪀'],['zebra','🦓']];
-const S=Object.assign({topic:'u1_food'},store.get('set',{}));
-if(!T[S.topic]&&S.topic!=='mine'&&!String(S.topic).startsWith('r:'))S.topic='u1_food';
+const SENT_Q=[
+ ['U1',"What's your name?",'對方問你叫什麼名字，要怎麼回答？','My name is Abu.',['My name is Abu.',"I'm ten years old.","It's a book.",'Happy birthday!']],
+ ['U1','How are you?','朋友問「你好嗎？」，要怎麼回答？',"I'm good.",["I'm good.","It's red.",'My name is Mia.','Line up, please.']],
+ ['U1','Are you OK?','對方關心問「你還好嗎？」，要怎麼回答？',"I'm OK.",["I'm OK.","I'm eight.","It's an eraser.",'Trick or treat!']],
+ ['U2','How old are you?','對方問「你幾歲？」，要怎麼回答？',"I'm nine years old.",["I'm nine years old.","I'm fine.","It's blue.",'Good morning.']],
+ ['U2','Thank you.','聽到別人說「謝謝你」，要怎麼禮貌回答？',"You're welcome.",["You're welcome.","I'm Rocky.","What's this?",'Oh, no!']],
+ ['U2','Line up, please.','老師說「Line up, please.」是什麼意思？','請排隊。',['請排隊。','生日快樂！','這是什麼？','早安。']],
+ ['U3',"What's this? ✏️",'看到鉛筆，別人問「What\'s this?」，怎麼回答？',"It's a pencil.",["It's a pencil.","It's an eraser.","It's a ruler.","It's a book."]],
+ ['U3',"What's that? 🧽",'指著橡皮擦問「What\'s that?」，怎麼回答？',"It's an eraser.",["It's an eraser.","It's a pen.","It's a marker.","It's a pencil."]],
+ ['U3','Good job!','別人稱讚你「Good job!」，要怎麼回答？','Thanks!',['Thanks!',"I'm ten.",'Good afternoon.',"It's green."]],
+ ['U4','What color is it? 🔵','看到藍色，別人問「What color is it?」，怎麼回答？',"It's blue.",["It's blue.","It's yellow.","It's black.","It's white."]],
+ ['U4','Good morning.','早上遇到同學說「Good morning.」，要怎麼回答？','Good morning.',['Good morning.','Good afternoon.','Trick or treat!',"You're welcome."]],
+ ['Halloween',"Look, I'm a pumpkin! 🎃",'萬聖節要糖果時，大家會說哪一句？','Trick or treat!',['Trick or treat!','Line up, please.',"What's your name?",'Are you OK?']]
+];
+const ABC=[['ant','🐜','apple'],['bag','🎒','boy'],['cat','🐱','cup'],['dog','🐶','duck'],['egg','🥚','elephant'],['fish','🐟','fan'],['goat','🐐','girl'],['hand','✋','hat'],['ink','🖋️','insect'],['jet','✈️','jam'],['key','🔑','kite'],['lion','🦁','leg'],['monkey','🐒','milk'],['nose','👃','neck'],['ox','🐂','otter'],['pig','🐷','pink'],['queen','👑','quiz'],['red','🔴','rabbit'],['snake','🐍','sun'],['turtle','🐢','tiger'],['up','⬆️','umbrella'],['van','🚐','vest'],['watch','⌚','window'],['fox','🦊','box'],['yo-yo','🪀','yogurt'],['zoo','🦁','zebra']];
+const S=Object.assign({topic:'starter_num'},store.get('set',{}));
+if(!T[S.topic]&&S.topic!=='mine'&&!String(S.topic).startsWith('r:'))S.topic='starter_num';
 function mine(){return store.get('mine',[])}
 function remote(){let r=[];try{r=JSON.parse(localStorage.getItem('eng.remote')||'[]')||[]}catch(e){}const g={};r.forEach(w=>{if(!w||!w[0])return;const t=w[3]||'學校單字';(g[t]=g[t]||[]).push([w[0],w[1]||'',w[2]||''])});return g}
 function topics(){const t=Object.entries(T).map(([k,v])=>[k,v[0]]);if(mine().length)t.unshift(['mine','我的單字']);Object.keys(remote()).reverse().forEach(k=>t.unshift(['r:'+k,'⭐ '+k]));return t}
-function words(){if(S.topic.startsWith('r:')){const g=remote()[S.topic.slice(2)];if(g&&g.length)return g}if(S.topic==='mine'&&mine().length)return mine();return (T[S.topic]||T.u1_food)[1]}
+function words(){if(S.topic.startsWith('r:')){const g=remote()[S.topic.slice(2)];if(g&&g.length)return g}if(S.topic==='mine'&&mine().length)return mine();return (T[S.topic]||T.starter_num)[1]}
 let voice=null;function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/en-US/i.test(x.lang)&&/Google|Samantha|Female/i.test(x.name))||v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
 function sayEn(t,slow){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';if(voice)u.voice=voice;u.rate=slow?.55:.85;speechSynthesis.speak(u)}catch(e){}}
@@ -143,8 +174,8 @@ function renderHome(){const el=$('#topics');el.innerHTML=topics().map(([k,t])=>`
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;store.set('set',S);renderHome()})}
 const pic=w=>w[2]||'🔤';
 /* ABC */
-function abc(){show('abc','字母 ABC');$('#abcGrid').innerHTML=ABC.map(([w,e],i)=>{const L=String.fromCharCode(65+i);return `<button data-i="${i}" class="en">${L}${L.toLowerCase()}<small>${e} ${w}</small></button>`}).join('');
-  $$('#abcGrid button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,L=String.fromCharCode(65+i);sayEn(`${L}. ${L} is for ${ABC[i][0]}.`)})}
+function abc(){show('abc','字母 ABC');$('#abcGrid').innerHTML=ABC.map(([w,e,w2],i)=>{const L=String.fromCharCode(65+i);return `<button data-i="${i}" class="en">${L}${L.toLowerCase()}<small>${e} ${w}${w2?' / '+w2:''}</small></button>`}).join('');
+  $$('#abcGrid button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,L=String.fromCharCode(65+i),[w,,w2]=ABC[i];sayEn(L==='X'?`${L}. ${w}, ${w2}.`:`${L}. ${L} is for ${w}${w2?`, and ${w2}`:''}.`)})}
 /* cards */
 let fi=0,FL=[];
 function cards(){FL=words();fi=0;show('cards','單字卡');fc()}
@@ -163,8 +194,8 @@ function renderQ(){const q=Q.qs[Q.i];Q.tries=0;$('#fb').textContent='';$('#fb').
   $$('#opts button').forEach(b=>b.onclick=()=>pick(b));if(Q.mode==='listen')setTimeout(()=>sayEn(q[0]),250)}
 function pick(b){const q=Q.qs[Q.i];if(b.dataset.w===q[0]){tone(true);b.classList.add('right');if(!Q.tries)Q.ok++;$('#fb').textContent=`Great! ${q[0]} 是「${q[1]}」`;$('#fb').className='fb ok';sayEn(q[0]);$$('#opts button').forEach(x=>x.disabled=true);setTimeout(nextQ,1300)}
   else{tone(false);b.classList.add('wrongc');b.disabled=true;if(!Q.tries)Q.wrong.push(q[0]);Q.tries++;$('#fb').textContent='再聽一次，再試試看';$('#fb').className='fb no';sayEn(q[0])}}
-function nextQ(){Q.i++;if(Q.i<Q.qs.length)renderQ();else done(Q.ok,Q.qs.length,Q.wrong,()=>quiz(Q.mode))}
-function done(ok,n,wrong,again){const sc=Math.round(ok/n*100);try{parent.gyPts.practice(ok/n,'英語'+$('#ttl').textContent)}catch(e){}const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok,n,w:wrong});store.set('hist',H.slice(0,100));
+function nextQ(){Q.i++;if(Q.i<Q.qs.length)renderQ();else done(Q.ok,Q.qs.length,Q.wrong,()=>quiz(Q.mode),`${S.topic}-${Q.mode}`)}
+function done(ok,n,wrong,again,key){const sc=Math.round(ok/n*100);try{const dk=parent.gyPts&&parent.gyPts.dk?parent.gyPts.dk():'';parent.gyPts.practice(ok/n,'英語'+$('#ttl').textContent,dk&&key?`eng-${dk}-${key}`:undefined)}catch(e){}const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok,n,w:wrong});store.set('hist',H.slice(0,100));
   show('result','練習成績');$('#resBody').innerHTML=`<div class="big">${sc} 分</div><p>答對 ${ok} / ${n} 題</p>${wrong.length?`<p>再練習：<span class="en">${wrong.join(', ')}</span></p>`:'<p>全部第一次就答對！</p>'}<button class="go" id="again">再練一次</button>`;
   sayZh(sc===100?'全部答對，太棒了！':sc>=80?'很不錯喔！':'再練習一次會更好！');$('#again').onclick=again}
 /* spell */
@@ -175,17 +206,27 @@ function sq(){const q=SP.qs[SP.i];SP.in='';SP.miss=0;$('#sfb').textContent='';$(
   $('#keys').innerHTML=letters.map(l=>`<button data-l="${l}">${l}</button>`).join('');$$('#keys button').forEach(b=>b.onclick=()=>typeL(b.dataset.l));slots();setTimeout(()=>sayEn(q[0]),250)}
 function slots(){const q=SP.qs[SP.i][0].toLowerCase();$('#slots').innerHTML=[...q].map((c,i)=>`<span>${SP.in[i]||''}</span>`).join('')}
 function typeL(l){const q=SP.qs[SP.i][0].toLowerCase();if(SP.in.length>=q.length)return;
-  if(q[SP.in.length]===l){SP.in+=l;slots();if(SP.in===q){tone(true);if(!SP.miss)SP.ok++;else SP.wrong.push(q);$('#sfb').textContent='拼對了！';$('#sfb').className='fb ok';sayEn(q);setTimeout(()=>{SP.i++;SP.i<SP.qs.length?sq():done(SP.ok,SP.qs.length,SP.wrong,spell)},1300)}}
+  if(q[SP.in.length]===l){SP.in+=l;slots();if(SP.in===q){tone(true);if(!SP.miss)SP.ok++;else SP.wrong.push(q);$('#sfb').textContent='拼對了！';$('#sfb').className='fb ok';sayEn(q);setTimeout(()=>{SP.i++;SP.i<SP.qs.length?sq():done(SP.ok,SP.qs.length,SP.wrong,spell,`${S.topic}-spell`)},1300)}}
   else{tone(false);SP.miss++;$('#sfb').textContent=`不是「${l}」，再聽聽看`;$('#sfb').className='fb no'}}
 $('#sSay').onclick=()=>sayEn(SP.qs[SP.i][0],true);$('#sDel').onclick=()=>{SP.in=SP.in.slice(0,-1);slots()};
 $('#sHint').onclick=()=>{const q=SP.qs[SP.i][0].toLowerCase();SP.miss++;typeL(q[SP.in.length])};
 /* mine */
 function mineV(){show('mine','家長自訂單字');$('#mineT').value=mine().map(w=>w.filter(Boolean).join(', ')).join('\n')}
 $('#mineSave').onclick=()=>{const L=$('#mineT').value.split('\n').map(l=>l.split(/[,，]/).map(x=>x.trim())).filter(x=>x[0]).map(x=>[x[0],x[1]||'',x[2]||'']);store.set('mine',L);if(L.length){S.topic='mine';store.set('set',S)}$('#mineMsg').textContent=`已儲存 ${L.length} 個單字`};
-function sentV(){show('sent','二上課本句型');$('#sentBody').innerHTML=SENTS.map((s,i)=>`<div style="padding:12px 0;border-bottom:2px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><small style="color:var(--soft);font-size:16px">${s[0]}</small><div class="en" style="font-size:28px;font-weight:700">${s[1]}</div><div style="color:var(--soft);font-size:20px">${s[2]}</div></div><div style="display:flex;gap:8px"><button class="btn" data-say="${i}">🔊 唸</button><button class="btn" data-slow="${i}">🐢 慢速</button></div></div>`).join('');
+function sentV(){show('sent','課本句型與對話');$('#sentBody').innerHTML=SENTS.map((s,i)=>`<div style="padding:12px 0;border-bottom:2px dashed var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><small style="color:var(--soft);font-size:16px">${s[0]}</small><div class="en" style="font-size:28px;font-weight:700">${s[1]}</div><div style="color:var(--soft);font-size:20px">${s[2]}</div></div><div style="display:flex;gap:8px"><button class="btn" data-say="${i}">🔊 唸</button><button class="btn" data-slow="${i}">🐢 慢速</button></div></div>`).join('');
   $$('#sentBody [data-say]').forEach(b=>b.onclick=()=>sayEn(SENTS[+b.dataset.say][1]));
   $$('#sentBody [data-slow]').forEach(b=>b.onclick=()=>sayEn(SENTS[+b.dataset.slow][1],true))}
-$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='abc')abc();else if(g==='cards')cards();else if(g==='listen'||g==='read')quiz(g);else if(g==='spell')spell();else if(g==='sent')sentV();else if(g==='mine')mineV()});
+let SQ=null;
+function sentQuiz(){SQ={qs:shuffle(SENT_Q).slice(0,8),i:0,ok:0,wrong:[]};show('quiz','句子問答測驗');renderSQ()}
+function renderSQ(){const q=SQ.qs[SQ.i];SQ.tries=0;$('#fb').textContent='';$('#fb').className='fb';$('#prog').style.width=(SQ.i/SQ.qs.length*100)+'%';
+  const speak=q[1].replace(/[^\x00-\x7F]/g,'').trim();
+  $('#qhead').innerHTML=`<div style="width:100%"><small style="color:var(--soft);font-size:16px">${q[0]}・第 ${SQ.i+1} 題／共 ${SQ.qs.length} 題</small><div class="en" style="font-size:28px;font-weight:700;margin:4px 0">${q[1]}</div><div style="color:var(--soft);font-size:20px;margin-bottom:8px">${q[2]}</div><button class="btn" id="qs">🔊 聽句子</button></div>`;
+  $('#qs').onclick=()=>sayEn(speak);
+  $('#opts').innerHTML=shuffle(q[4]).map(o=>`<button class="en" style="font-size:22px;padding:18px 12px;line-height:1.35">${o}</button>`).join('');
+  $$('#opts button').forEach(b=>b.onclick=()=>pickSQ(b,speak));setTimeout(()=>sayEn(speak),250)}
+function pickSQ(b,speak){const q=SQ.qs[SQ.i],ans=q[3];if(b.textContent===ans){tone(true);b.classList.add('right');if(!SQ.tries)SQ.ok++;$('#fb').textContent=`答對了！${ans}`;$('#fb').className='fb ok';if(/[a-z]/i.test(ans))sayEn(ans);$$('#opts button').forEach(x=>x.disabled=true);setTimeout(()=>{SQ.i++;SQ.i<SQ.qs.length?renderSQ():done(SQ.ok,SQ.qs.length,SQ.wrong,sentQuiz,'sentquiz')},1300)}
+  else{tone(false);b.classList.add('wrongc');b.disabled=true;if(!SQ.tries)SQ.wrong.push(q[1]);SQ.tries++;$('#fb').textContent='再聽一次提示，再試試看';$('#fb').className='fb no';sayEn(speak)}}
+$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='abc')abc();else if(g==='cards')cards();else if(g==='listen'||g==='read')quiz(g);else if(g==='spell')spell();else if(g==='sent')sentV();else if(g==='sentquiz')sentQuiz();else if(g==='mine')mineV()});
 renderHome();
 </script>
 <style>/* 大字 */
