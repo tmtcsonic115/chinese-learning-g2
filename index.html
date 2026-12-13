@@ -820,6 +820,36 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
 
   window.gyOpenTaskUrl=function(title,url){
     if(!url)return;
+    if(url.startsWith('app://')){
+      try{
+        const u=new URL(url);
+        const target=u.hostname||u.pathname.replace(/^\/+/,'');
+        if(target==='act'){
+          const k=u.searchParams.get('k')||'piano';
+          if(window.gyAct)window.gyAct.start(k);
+          return;
+        }
+        if(target==='tang'){
+          const poem=u.searchParams.get('poem');
+          if(poem){
+            try{
+              const o=JSON.parse(localStorage.getItem('gy2a.tang')||'{}')||{};
+              o.curId=poem;
+              localStorage.setItem('gy2a.tang',JSON.stringify(o));
+            }catch(e){}
+            setTimeout(()=>{
+              try{
+                const w=$('#f-tang').contentWindow;
+                if(w&&w.gySelectPoem)w.gySelectPoem(poem);
+              }catch(e){}
+            },150);
+          }
+        }
+        setMode(target);
+        toast('🚀 已打開：'+(title||target));
+      }catch(e){}
+      return;
+    }
     $('#tvTitle').textContent=title||'派送任務';
     $('#tvExt').href=url;
     $('#tvFrame').src=toEmbedUrl(url);

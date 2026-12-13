@@ -186,10 +186,82 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
         </div>
       </section>
 
-      <!-- 3. 派送任務網址 -->
+      <!-- 3. 派送任務網址與作業監視器功能 -->
       <section class="card">
-        <h2>🚀 派送任務網址到平板</h2>
-        <p class="msg">可派送 YouTube 影片、Wordwall、因材網、Google 表單等連結。</p>
+        <h2>🚀 派送任務到平板</h2>
+        <div style="background:#fff9f0;border:1.5px solid #ffd8a8;border-radius:14px;padding:10px 12px;margin-bottom:12px">
+          <div style="font-size:14px;font-weight:700;color:#8c6751;margin-bottom:8px">⚡ 直接指派作業監視器功能：</div>
+          <div class="form-row" style="margin-bottom:8px">
+            <select id="appTangSel" style="flex:1 1 170px;min-height:40px;font-size:15px">
+              <option value="">📜 背誦唐詩（不指定篇目）</option>
+              <option value="chunxiao">1. 春曉（孟浩然）</option>
+              <option value="xiangsi">2. 相思（王維）</option>
+              <option value="xunyinzhe">3. 尋隱者不遇（賈島）</option>
+              <option value="jingyesi">4. 靜夜思（李白）</option>
+              <option value="minnong">5. 憫農詩（李紳）</option>
+              <option value="guanquelou">6. 登鸛雀樓（王之渙）</option>
+              <option value="jingtingshan">7. 獨坐敬亭山（李白）</option>
+              <option value="luzhai">8. 鹿柴（王維）</option>
+              <option value="zashi">9. 雜詩（王維）</option>
+              <option value="xinjianiang">10. 新嫁娘詞（王建）</option>
+              <option value="leyouyuan">11. 登樂遊原（李商隱）</option>
+              <option value="jiangxue">12. 江雪（柳宗元）</option>
+              <option value="xiaosong">13. 小松（杜荀鶴）</option>
+              <option value="zhuliguan">14. 竹里館（王維）</option>
+              <option value="daren">15. 答人（太上隱者）</option>
+              <option value="saixiaqu">16. 塞下曲（盧綸）</option>
+              <option value="duhanjiang">17. 渡漢江（宋之問）</option>
+              <option value="geshuge">18. 哥舒歌（西鄙人）</option>
+              <option value="yujieyuan">19. 玉階怨（李白）</option>
+              <option value="yongchan">20. 詠蟬（虞世南）</option>
+              <option value="huixiang">21. 回鄉偶書（賀知章）</option>
+              <option value="guanyouyu">22. 觀游魚（白居易）</option>
+              <option value="yongliu">23. 詠柳（賀知章）</option>
+              <option value="chuzhouxijian">24. 滁州西澗（韋應物）</option>
+              <option value="qiuxi">25. 秋夕（杜牧）</option>
+              <option value="change">26. 嫦娥（李商隱）</option>
+              <option value="yueye">27. 月夜（劉方平）</option>
+              <option value="jiuyuejiuri">28. 九月九日憶山東兄弟（王維）</option>
+              <option value="jueju">29. 絕句（杜甫）</option>
+              <option value="fengqiaoyebo">30. 楓橋夜泊（張繼）</option>
+              <option value="feng">31. 蜂（羅隱）</option>
+              <option value="songmenghaoran">32. 送孟浩然之廣陵（李白）</option>
+              <option value="baidicheng">33. 早發白帝城（李白）</option>
+              <option value="qingming">34. 清明（杜牧）</option>
+              <option value="wuyixiang">35. 烏衣巷（劉禹錫）</option>
+              <option value="liangzhouci">36. 涼州詞（王翰）</option>
+              <option value="yeyujibei">37. 夜雨寄北（李商隱）</option>
+              <option value="zhonglizhi">38. 種荔枝（白居易）</option>
+              <option value="hanshi">39. 寒食（韓翃）</option>
+              <option value="furonglou">40. 芙蓉樓送辛漸（王昌齡）</option>
+              <option value="chibi">47. 赤壁（杜牧）</option>
+              <option value="guogurenzhuang">49. 過故人莊（孟浩然）</option>
+              <option value="songyouren">50. 送友人（李白）</option>
+              <option value="guyuancao">52. 賦得古原草送別（白居易）</option>
+              <option value="shanjuqiuming">53. 山居秋暝（王維）</option>
+              <option value="chunwang">54. 春望（杜甫）</option>
+              <option value="huanghelou">62. 黃鶴樓（崔顥）</option>
+              <option value="yonge">68. 詠鵝（駱賓王）</option>
+              <option value="youzhoutai">69. 登幽州臺歌（陳子昂）</option>
+              <option value="youziyin">72. 遊子吟（孟郊）</option>
+              <option value="jinlvyi">75. 金縷衣（杜秋娘）</option>
+              <option value="weichengqu">76. 渭城曲（王維）</option>
+              <option value="chusai1">77. 出塞（王之渙）</option>
+              <option value="chusai2">78. 出塞（王昌齡）</option>
+              <option value="wangyue">83. 望嶽（杜甫）</option>
+            </select>
+            <button type="button" class="btn main" id="sendTangBtn" style="min-height:40px;padding:4px 14px;font-size:15px">📜 派送唐詩</button>
+          </div>
+          <div class="chips" id="appTaskChips">
+            <button type="button" class="chip" data-app="app://review" data-subj="國語" data-title="國語生字複習">✏️ 生字複習</button>
+            <button type="button" class="chip" data-app="app://homework" data-subj="國語" data-title="國語ㄋ本">📒 國語ㄋ本</button>
+            <button type="button" class="chip" data-app="app://math" data-subj="數學" data-title="數學練習">🔢 數學練習</button>
+            <button type="button" class="chip" data-app="app://english" data-subj="英語" data-title="英語練習">🔤 英語練習</button>
+            <button type="button" class="chip" data-app="app://act?k=piano" data-subj="其他" data-title="練鋼琴（計時）">🎹 練鋼琴</button>
+            <button type="button" class="chip" data-app="app://act?k=sport" data-subj="其他" data-title="運動（計時）">🏃 運動</button>
+          </div>
+        </div>
+        <p class="msg">或派送外部網站（YouTube 影片、Wordwall、因材網、Google 表單等）：</p>
         <form class="form-col" id="urlForm">
           <div class="form-row">
             <select id="urlSubj" style="flex:0 0 92px">
@@ -671,17 +743,11 @@ $('#sendTtsBtn').onclick=()=>sendTTS($('#ttsInput').value);
 $('#ttsInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendTTS($('#ttsInput').value)}});
 $('#ttsChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sendTTS(b.textContent)});
 
-// ---------- 派送任務網址 ----------
-$('#urlForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const title=$('#urlTitle').value.trim();
-  const url=$('#urlHref').value.trim();
-  const subject=$('#urlSubj').value;
+// ---------- 派送任務網址與作業監視器內部功能 ----------
+async function dispatchTask(title, url, subject){
   const addToToday=$('#urlAddToday').checked;
   const autoOpen=$('#urlAutoOpen').checked;
-  if(!title||!url)return;
   try{
-    // 若勾選加入今日聯絡簿，直接同步寫入 days/{TODAY}
     if(addToToday){
       const base=todayData?JSON.parse(JSON.stringify(todayData)):{date:TODAY,items:[],notes:[],upd:0};
       base.items=base.items||[];
@@ -692,10 +758,36 @@ $('#urlForm').addEventListener('submit',async e=>{
       }
     }
     await window.gyFB.sendCommand({type:'url',title,url,subject,addToToday,autoOpen});
-    toast('🚀 任務網址已派送到平板！');
-    $('#urlTitle').value='';$('#urlHref').value='';
+    toast(`🚀 已派送「${title}」到平板！`);
+    return true;
   }catch(err){
     toast('派送失敗：'+(err.message||err));
+    return false;
+  }
+}
+
+$('#sendTangBtn').onclick=()=>{
+  const sel=$('#appTangSel');
+  const poemId=sel.value;
+  const label=poemId?('背誦唐詩：'+sel.options[sel.selectedIndex].textContent.replace(/（.*）$/,'')):'背誦唐詩作業';
+  const url=poemId?('app://tang?poem='+encodeURIComponent(poemId)):'app://tang';
+  dispatchTask(label, url, '國語');
+};
+
+$('#appTaskChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-app]');
+  if(!b)return;
+  dispatchTask(b.dataset.title, b.dataset.app, b.dataset.subj||'其他');
+});
+
+$('#urlForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const title=$('#urlTitle').value.trim();
+  const url=$('#urlHref').value.trim();
+  const subject=$('#urlSubj').value;
+  if(!title||!url)return;
+  if(await dispatchTask(title,url,subject)){
+    $('#urlTitle').value='';$('#urlHref').value='';
   }
 });
 

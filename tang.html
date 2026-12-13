@@ -588,6 +588,14 @@ $('#poemSearch').addEventListener('input', e => {
   renderStrip();
 });
 
+window.gySelectPoem = function(id) {
+  state = loadState();
+  if (id) state.curId = id;
+  saveState(state);
+  quizState = null;
+  renderAll();
+};
+
 renderAll();
     };
   });
@@ -835,6 +843,14 @@ $('#poemSearch').addEventListener('input', e => {
   searchQ = e.target.value;
   renderStrip();
 });
+
+window.gySelectPoem = function(id) {
+  state = loadState();
+  if (id) state.curId = id;
+  saveState(state);
+  quizState = null;
+  renderAll();
+};
 
 renderAll();
 </script>
