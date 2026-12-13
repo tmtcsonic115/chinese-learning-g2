@@ -145,17 +145,19 @@ function check(){const q=Q.qs[Q.i];if(!inp)return;let val=+inp;
     else{$('#fb').textContent='再想一想，再試一次';$('#fb').className='fb no';inp='';if(q.clock){Q.part=0;$('#a1').textContent='　';$('#a2').textContent='　'}else cur().textContent='　'}}}
 function next(){Q.i++;if(Q.i<Q.qs.length)renderQ();else finish()}
 function finish(){const sec=Math.round((Date.now()-Q.t0)/1000),n=Q.qs.length,sc=Math.round(Q.ok/n*100);
-  let got=0,already=false;
+  let got=0,already=false,capped=false;
   try{
     if(parent.gyPts){
-      const key='math-'+parent.gyPts.dk()+'-'+Q.kind;
-      already=parent.gyPts.load().log.some(r=>r.key===key);
+      const dk=parent.gyPts.dk(),key='math-'+dk+'-'+Q.kind,o=parent.gyPts.load(),cap=o.rules.mathCap??10;
+      already=o.log.some(r=>r.key===key);
+      const mGot=o.log.filter(r=>r.d===dk&&r.kind==='prac'&&String(r.key||'').startsWith('math-')).reduce((a,r)=>a+r.p,0);
+      capped=mGot>=cap;
       got=parent.gyPts.practice(Q.ok/n,'數學'+$('#ttl').textContent,key);
     }
   }catch(e){}
   const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,n,ok:Q.ok,sec,w:Q.wrong});store.set('hist',H.slice(0,100));
   $('#prog').style.width='100%';show('result','練習成績');
-  const ptLine=got>0?`<p style="color:var(--ok);font-weight:700">🌟 獲得 +${got} 點數獎勵！</p>`:(already&&Q.ok/n>=.6?'<p class="note">（今天這項數學練習已經領過點數囉，每天每項限領一次）</p>':'');
+  const ptLine=got>0?`<p style="color:var(--ok);font-weight:700">🌟 獲得 +${got} 點數獎勵！</p>`:(Q.ok/n>=.6?(already?'<p class="note">（今天這項數學練習已經領過點數囉，每天每項限領一次）</p>':(capped?'<p class="note">（今天數學練習已達每日上限 10 分囉）</p>':'')):'');
   $('#resBody').innerHTML=`<div class="big">${sc} 分</div><p>答對 ${Q.ok} / ${n} 題，用了 ${Math.floor(sec/60)} 分 ${sec%60} 秒</p>${ptLine}${Q.wrong.length?`<p>要再練習的題目：</p><div class="wrong">${Q.wrong.map(w=>`<span>${w}</span>`).join('')}</div>`:'<p>全部第一次就答對，太棒了！</p>'}<button class="go" id="again">再練一次</button>`;
   say(sc===100?'全部答對，太棒了！':sc>=80?'很不錯喔，繼續加油！':'沒關係，再練習一次會更好！');const k=Q.kind;$('#again').onclick=()=>startPlay(k);Q=null}
 document.addEventListener('keydown',e=>{if(!Q||$('#play').classList.contains('hidden'))return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='Enter')key('ok')});
