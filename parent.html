@@ -287,7 +287,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     <section class="card">
       <h2>
         <span>📒 今日聯絡簿（即時同步）</span>
-        <span class="msg" id="dayDateTxt" style="margin:0"></span>
+        <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="cxl" id="fixDayBtn" style="border-color:#93c5fd;background:#eff6ff;color:#1d4ed8" title="用點數紀錄把被改回「還沒開始」的完成項目和照片找回來">🩹 復原完成紀錄</button><span class="msg" id="dayDateTxt" style="margin:0"></span></span>
       </h2>
       <form class="form-row" id="pAddForm">
         <select id="pSubj" style="flex:0 0 92px">
@@ -363,7 +363,7 @@ const $$=s=>Array.from(document.querySelectorAll(s));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-const mins=ms=>{const m=Math.max(1,Math.round((ms||0)/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
+const mins=ms=>{if(ms==null)return '時間不明';const m=Math.max(1,Math.round((ms||0)/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
 const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
 const MODE_NAME={today:'今天作業',review:'國語生字複習',homework:'國語ㄋ本',tang:'國語唐詩作業',math:'數學練習',english:'英語練習',points:'加分項目',shop:'兌換獎勵',task:'外部任務視窗'};
 
@@ -451,7 +451,7 @@ function renderDay(){
     return;
   }
   ul.innerHTML=items.map(x=>{
-    const st=x.status==='done'?`✅ ${hm(x.start)}–${hm(x.end)}（花了 ${mins(x.ms)}）`:x.status==='doing'?`${hm(x.start)} 開始計時`:'還沒開始';
+    const st=x.status==='done'?(x.restored?`✅ ${hm(x.end)} 完成（已復原，花費時間不明）`:`✅ ${hm(x.start)}–${hm(x.end)}（花了 ${mins(x.ms)}）`):x.status==='doing'?`${hm(x.start)} 開始計時`:'還沒開始';
     const urlPart=x.url?`<div><a href="${esc(x.url)}" target="_blank" rel="noopener">🔗 ${esc(x.url)}</a></div>`:'';
     let actions='';
     if(x.status==='todo'){
@@ -830,6 +830,30 @@ $('#urlForm').addEventListener('submit',async e=>{
     renderPick();
   }
 });
+
+/* 復原完成紀錄：點數紀錄裡有「完成」或「拍照」的項目，卻被改回還沒開始 → 改回完成並找回照片 */
+$('#fixDayBtn').onclick=async()=>{
+  if(!todayData||!(todayData.items||[]).length){toast('今天聯絡簿沒有項目');return}
+  let log=[];try{log=JSON.parse(((latestMeta&&latestMeta.data)||{})['hw-pts']||'{}').log||[]}catch(e){}
+  const byKey={};log.forEach(r=>{if(r&&r.key)byKey[r.key]=r});
+  const base=JSON.parse(JSON.stringify(todayData));
+  const fixed=[];
+  for(const x of base.items){
+    if(x.status==='done')continue;
+    const d=byKey['done-'+x.id],ph=byKey['photo-'+x.id];
+    if(!d&&!ph)continue;
+    x.status='done';x.end=(d||ph).at;x.restored=true;
+    if(x.start&&x.start<x.end)x.ms=x.end-x.start;else{delete x.start;x.ms=null}
+    delete x.cheers;
+    if(ph)x.hasProof=true;
+    else{try{if(await window.gyFB.loadProofPhoto(TODAY,x.id))x.hasProof=true}catch(e){}}
+    fixed.push(x.name);
+  }
+  if(!fixed.length){toast('點數紀錄裡找不到可以復原的完成項目（可能是平板還沒同步點數）');return}
+  if(!confirm(`找到 ${fixed.length} 項完成紀錄：\n${fixed.join('、')}\n\n要改回「完成」並找回照片嗎？`))return;
+  base.upd=Date.now();
+  try{await window.gyFB.saveDayCloud(base,'parent');toast(`🩹 已復原 ${fixed.length} 項完成紀錄`)}catch(e){toast('復原失敗：'+(e.message||e))}
+};
 
 /* 取消派送：從最近傳送紀錄按「取消派送」 */
 let recentCmds=[];

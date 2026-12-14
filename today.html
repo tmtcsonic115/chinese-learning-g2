@@ -368,7 +368,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const clk=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60)};
-const mins=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
+const mins=ms=>{if(ms==null)return '時間不明';const m=Math.max(1,Math.round(ms/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
 const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
 const CHEER=30*60*1000, WK='日一二三四五六';
 const TODAY=ymd(new Date());
@@ -438,6 +438,10 @@ window.gyApplyCloudDay=function(remote){
     day.notes=day.notes||[];
     save(true);
     render();
+  }else if((remote.upd||0)<(day.upd||0)&&day.items.length){
+    // 雲端是比較舊的版本（例如別的裝置用舊資料蓋過去），用平板上較新的把雲端修回來
+    const fb=getFB();
+    if(fb&&fb.getUser())fb.saveDayCloud(day,'tablet').catch(()=>{});
   }
 };
 

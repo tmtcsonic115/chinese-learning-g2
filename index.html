@@ -1148,7 +1148,12 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     });
     // 2. 雙向即時訂閱今日聯絡簿
     unsubDay=fb.watchDayCloud(fb.todayYmd(), remoteDay=>{
-      if(!remoteDay)return;
+      if(!remoteDay){
+        // 雲端還沒有今天的聯絡簿，才把平板上的上傳
+        try{const localDay=JSON.parse(localStorage.getItem('hw-day')||'null');
+          if(localDay&&localDay.date===fb.todayYmd()&&(localDay.items||[]).length)fb.saveDayCloud(localDay,'tablet').catch(()=>{})}catch(e){}
+        return;
+      }
       try{
         const w=$('#f-today').contentWindow;
         if(w&&w.gyApplyCloudDay)w.gyApplyCloudDay(remoteDay);
@@ -1179,10 +1184,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     // 4. 立刻推一次目前平板狀態與今日聯絡簿
     pushLiveStatus();
     try{
-      const localDay=JSON.parse(localStorage.getItem('hw-day')||'null');
-      if(localDay&&localDay.date===fb.todayYmd()&&(localDay.items||[]).length){
-        fb.saveDayCloud(localDay,'tablet').catch(()=>{});
-      }
+      // 不再無條件上傳本機聯絡簿（舊資料會蓋掉雲端較新的完成紀錄）；改由上面的監聽比對時間後再決定
     }catch(e){}
   }
 
