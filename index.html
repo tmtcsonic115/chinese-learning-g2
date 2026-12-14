@@ -434,6 +434,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   border:2px solid var(--line);font-weight:700;box-shadow:0 3px 0 var(--line);
 }
 
+.wcov.eye{background:radial-gradient(circle at 20% 20%,#ebfbee 0%,#d3f9d8 48%,#c5f6fa 100%)}
+.wcov button:disabled{background:#ced4da;box-shadow:0 6px 0 #adb5bd;cursor:default}
+
 /* 開場點一下開始 */
 .start{
   position:fixed;inset:0;z-index:60;display:grid;place-items:center;
@@ -575,6 +578,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 </div>
 <button class="start hidden" id="start"><div><div class="st-icons">🎒 ✨ ✏️ 🌟</div><b>作業監視器</b><span>🚀 點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
 <div class="wcov hidden" id="wcov" role="dialog" aria-modal="true" aria-labelledby="wcT"><div><div class="wci">🚽</div><h3 id="wcT">上廁所中</h3><p class="wct" id="wcTime">0:00</p><p id="wcMsg">上完廁所記得洗手喔！</p><button id="wcBack">✨ 我回來了</button><button id="wcOops" class="sm2">按錯了，取消</button></div></div>
+<div class="wcov eye hidden" id="eyeov" role="dialog" aria-modal="true" aria-labelledby="eyeT"><div><div class="wci">👀</div><h3 id="eyeT">休息一下眼睛</h3><p class="wct" id="eyeTime">0:20</p><p id="eyeMsg">已經看平板 30 分鐘了！<br>看看窗外或遠方的東西，眨眨眼睛。</p><button id="eyeOk" disabled>⏳ 看遠方 20 秒</button></div></div>
 <div class="wcov hidden" id="actov" role="dialog" aria-modal="true" aria-labelledby="actT"><div><div class="wci" id="actI">🎹</div><h3 id="actT">練鋼琴中</h3><p class="wct" id="actTime">30:00</p><div class="actbar"><i id="actBar"></i></div><p id="actMsg">再練 30 分鐘就可以得到點數！</p><button id="actPause">⏸ 暫停一下</button><button id="actStop" class="sm2">結束（不到時間沒有點數）</button></div></div>
 
 <button class="fab-talk" id="bTalk" type="button" title="傳語音給爸爸媽媽">🎙️ 找爸媽</button>
@@ -1460,6 +1464,27 @@ function usageTick(){const now=Date.now(),dt=Math.min(now-lastTick,15000);lastTi
   try{localStorage.setItem('hw-usage',JSON.stringify(u))}catch(e){}}
 setInterval(usageTick,5000);
 document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.visibilityState==='visible')usageTick()});
+/* 每看平板 30 分鐘提醒休息眼睛（看遠方 20 秒）；離開平板或閒置 5 分鐘以上就重新計算 */
+{const EK='hw-eye',GAP=30*60e3,REST=20,AWAY=5*60e3;
+ let E={used:0,at:Date.now()};try{const o=JSON.parse(localStorage.getItem(EK)||'null');if(o&&Date.now()-o.at<AWAY)E=o}catch(e){}
+ const keepE=()=>{try{localStorage.setItem(EK,JSON.stringify(E))}catch(e){}};
+ const shown=id=>{const el=$(id);return el&&!el.classList.contains('hidden')};
+ let last=Date.now(),eyeT=null;
+ function eyeTick(){const now=Date.now(),dt=Math.min(now-last,15000);last=now;
+   if(shown('#eyeov'))return;
+   if(document.visibilityState!=='visible'||shown('#wcov')||shown('#actov')){if(now-E.at>AWAY){E={used:0,at:now};keepE()}return}
+   if(now-E.at>AWAY||now-lastAct>AWAY)E.used=0;
+   if(now-lastAct<180000)E.used+=dt;
+   E.at=now;keepE();
+   if(E.used>=GAP)openEye()}
+ function openEye(){let left=REST;const b=$('#eyeOk');b.disabled=true;b.textContent='⏳ 看遠方 '+REST+' 秒';$('#eyeTime').textContent='0:'+String(REST).padStart(2,'0');
+   $('#eyeov').classList.remove('hidden');try{tone()}catch(e){}setTimeout(()=>say('已經看平板三十分鐘了，眼睛休息一下，看看窗外遠方二十秒喔！'),700);
+   clearInterval(eyeT);eyeT=setInterval(()=>{left--;$('#eyeTime').textContent='0:'+String(Math.max(0,left)).padStart(2,'0');
+     if(left<=0){clearInterval(eyeT);b.disabled=false;b.textContent='✨ 休息好了';say('休息好了，可以繼續囉！')}},1000)}
+ $('#eyeOk').onclick=()=>{if($('#eyeOk').disabled)return;$('#eyeov').classList.add('hidden');E={used:0,at:Date.now()};keepE();last=Date.now()};
+ setInterval(eyeTick,5000);
+ document.addEventListener('visibilitychange',()=>{last=Date.now()});
+ window.gyEye={left:()=>Math.max(0,GAP-E.used),test:openEye}}
 $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
 }
 </script>
