@@ -9,8 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="gdrive-sync.js?v=2"></script>
-<script type="module" src="fb-sync.js?v=14"></script>
+<script type="module" src="fb-sync.js?v=15"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -137,14 +136,9 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
       <h2>
         <span>👀 女兒目前狀態</span>
         <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <button type="button" class="pill" id="gdRefreshBtn" style="cursor:pointer;border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;font-weight:700" title="直接從 Google 雲端硬碟更新平板狀態（不消耗 Firebase 額度）">☁️ 雲端更新</button>
           <span class="pill" id="onlinePill"><span class="dot" id="onlineDot"></span><span id="onlineTxt">等待平板連線…</span></span>
         </span>
       </h2>
-      <div id="gdBanner" class="msg hidden" style="margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#fffbeb;border:1.5px solid #fcd34d;color:#92400e;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <span id="gdBannerTxt">☁️ 雲端硬碟監看尚未連線（每 1 小時需點一下重新授權，免 Firebase 額度）</span>
-        <button type="button" class="btn" id="gdReconnectBtn" style="min-height:36px;padding:4px 12px;font-size:14px;border-color:#f59e0b;background:#fef3c7;color:#92400e">🔑 一鍵連線雲端硬碟</button>
-      </div>
       <div class="doing-box idle" id="doingBox">
         <div>
           <div class="msg" id="curTabTxt" style="margin:0">目前分頁：—</div>
@@ -916,7 +910,7 @@ async function applyPointAdjust(p, why){
     toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點（${why}）並同步到平板！${gdOk?'（已存雲端硬碟）':''}`);
     return true;
   }
-  toast('點數更新失敗，請先點上方「☁️ 雲端更新」連線 Google 雲端硬碟再試');
+  toast('點數更新失敗，請確認已用 Google 登入（Firebase）再試');
   return false;
 }
 
