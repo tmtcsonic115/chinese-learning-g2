@@ -379,6 +379,27 @@ $('#date').textContent=TODAY.replace(/-/g,' / ')+'（星期'+WK[new Date().getDa
 let day={date:TODAY,items:[],notes:[],book:null,upd:0};
 let cfg={mail:'tmtcsonic@gmail.com',notify:true,limit:30};
 try{const s=JSON.parse(localStorage.getItem('hw-day')||'null');if(s&&s.date===TODAY)day=s}catch(e){}
+/* 每一項作業記住自己最後被改的時間（u），刪掉的記在 del；雲端和平板逐項合併，不會被舊資料整份蓋掉 */
+day.items=day.items||[];day.notes=day.notes||[];day.del=day.del||{};
+const itemSig=x=>{const c=Object.assign({},x);delete c.u;delete c.cheers;return JSON.stringify(c)};
+let SIG=new Map(day.items.map(x=>[x.id,itemSig(x)]));
+const resetSig=()=>{SIG=new Map(day.items.map(x=>[x.id,itemSig(x)]))};
+function stamp(){const now=Date.now(),ids=new Set();day.del=day.del||{};
+  day.items.forEach(x=>{ids.add(x.id);const g=itemSig(x);if(SIG.get(x.id)!==g){x.u=now;SIG.set(x.id,g)}});
+  [...SIG.keys()].forEach(id=>{if(!ids.has(id)){day.del[id]=now;SIG.delete(id)}})}
+const RANK={todo:0,doing:1,done:2};
+function mergeDay(a,b){/* a=平板, b=雲端 */
+  const del=Object.assign({},b.del||{});Object.entries(a.del||{}).forEach(([k,v])=>{del[k]=Math.max(del[k]||0,v)});
+  const rm=new Map((b.items||[]).map(x=>[x.id,x]));
+  const pick=(x,y)=>{if(!y)return x;if(!x)return y;const ux=x.u||0,uy=y.u||0;if(ux!==uy)return ux>uy?x:y;return (RANK[y.status]||0)>(RANK[x.status]||0)?y:x};
+  const out=[];(a.items||[]).forEach(x=>{out.push(pick(x,rm.get(x.id)));rm.delete(x.id)});rm.forEach(y=>out.push(y));
+  const items=out.filter(x=>!(del[x.id]&&del[x.id]>=(x.u||0)));
+  /* 同一時間只能有一項在計時：留最後開始的那一項 */
+  const doingL=items.filter(x=>x.status==='doing');
+  if(doingL.length>1){doingL.sort((p,q)=>(q.start||0)-(p.start||0));doingL.slice(1).forEach(x=>{x.status='todo';delete x.start})}
+  const newer=(b.upd||0)>(a.upd||0)?b:a;
+  return {date:a.date,items:JSON.parse(JSON.stringify(items)),notes:newer.notes||a.notes||[],del,upd:Math.max(a.upd||0,b.upd||0)};
+}
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('hw-cfg')||'{}'))}catch(e){}
 $('#nMail').value=cfg.mail;$('#nOn').checked=cfg.notify;
 
@@ -411,7 +432,7 @@ function stripHeavyPhotos(obj){
 
 function save(fromCloud){
   stripHeavyPhotos(day);
-  if(!fromCloud)day.upd=Date.now();
+  if(!fromCloud){stamp();day.upd=Date.now()}else resetSig();
   if(day.items.length){HIST[day.date]=sumDay(day);saveHist()}
   try{
     localStorage.setItem('hw-day',JSON.stringify(day));
@@ -432,16 +453,18 @@ function save(fromCloud){
 // 接收家長端或雲端的即時更新
 window.gyApplyCloudDay=function(remote){
   if(!remote||remote.date!==TODAY)return;
-  if((remote.upd||0)>(day.upd||0)){
-    day=JSON.parse(JSON.stringify(remote));
-    day.items=day.items||[];
-    day.notes=day.notes||[];
-    save(true);
-    render();
-  }else if((remote.upd||0)<(day.upd||0)&&day.items.length){
-    // 雲端是比較舊的版本（例如別的裝置用舊資料蓋過去），用平板上較新的把雲端修回來
+  const cmp=d=>JSON.stringify({i:(d.items||[]).map(x=>{const c=Object.assign({},x);delete c.cheers;return c}),n:d.notes||[],x:d.del||{}});
+  const merged=mergeDay(day,remote);
+  const localChanged=cmp(merged)!==cmp(day),cloudStale=cmp(merged)!==cmp(remote);
+  if(localChanged){
+    const keepCheers=new Map(day.items.map(x=>[x.id,x.cheers]));
+    day=merged;day.items.forEach(x=>{if(keepCheers.has(x.id)&&x.cheers==null)x.cheers=keepCheers.get(x.id)});
+    save(true);render();
+  }
+  if(cloudStale){
+    /* 雲端少了平板上比較新的變動（例如剛按開始／完成），把合併後的版本寫回雲端 */
     const fb=getFB();
-    if(fb&&fb.getUser())fb.saveDayCloud(day,'tablet').catch(()=>{});
+    if(fb&&fb.getUser()){day.upd=Math.max(Date.now(),(remote.upd||0)+1);try{localStorage.setItem('hw-day',JSON.stringify(day))}catch(e){}fb.saveDayCloud(day,'tablet').catch(()=>{})}
   }
 };
 
@@ -780,7 +803,7 @@ window.renderBreak=function(){const b=brkLine(TODAY);
   $('#brkList').innerHTML=b.list.length?b.list.slice().reverse().map((r,i)=>`<li>${r.t==='water'?'💧 喝水':'🚽 上廁所'}　${hm(r.s)}${r.t==='wc'?`–${hm(r.e)}（${msec(r.e-r.s)}）`:''} <button class="resend" data-bk="${b.list.length-1-i}" title="刪除這筆">刪除</button></li>`).join(''):'<li class="msg">今天還沒有登記。</li>';
   document.querySelectorAll('#brkList [data-bk]').forEach(x=>x.onclick=()=>{if(!confirm('刪除這筆登記？'))return;const o=BRK();(o[TODAY]||[]).splice(+x.dataset.bk,1);try{localStorage.setItem('hw-break',JSON.stringify(o))}catch(e){}renderBreak();try{parent.gyBreakCount&&parent.gyBreakCount()}catch(e){}})};
 renderBreak();setInterval(renderBreak,30000);
-{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水']];
+{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水'],['eye','平板休息時間']];
  const rnd=()=>'gy-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
  try{const c=P().get();if(!c.topic){c.topic=rnd();P().set(c)}
   const draw=()=>{const c=P().get();$('#pOn').checked=c.on;$('#pTopic').value=c.topic||'';$('#pEv').innerHTML=EVN.map(([k,n])=>`<label><input type="checkbox" data-ev="${k}" ${c.ev[k]?'checked':''}>${n}</label>`).join('');

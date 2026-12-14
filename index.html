@@ -569,7 +569,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <iframe id="f-homework" class="hidden" title="ㄋ本" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-tang" class="hidden" title="唐詩作業" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-math" class="hidden" title="數學" allow="fullscreen; autoplay"></iframe>
-  <iframe id="f-english" class="hidden" title="英語" allow="fullscreen; autoplay"></iframe>
+  <iframe id="f-english" class="hidden" title="英語" allow="fullscreen; autoplay; microphone"></iframe>
   <iframe id="f-points" class="hidden" title="點數" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-shop" class="hidden" title="兌換獎勵" allow="fullscreen; autoplay"></iframe>
   <div class="ptpop" id="ptPop"></div>
@@ -578,7 +578,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 </div>
 <button class="start hidden" id="start"><div><div class="st-icons">🎒 ✨ ✏️ 🌟</div><b>作業監視器</b><span>🚀 點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
 <div class="wcov hidden" id="wcov" role="dialog" aria-modal="true" aria-labelledby="wcT"><div><div class="wci">🚽</div><h3 id="wcT">上廁所中</h3><p class="wct" id="wcTime">0:00</p><p id="wcMsg">上完廁所記得洗手喔！</p><button id="wcBack">✨ 我回來了</button><button id="wcOops" class="sm2">按錯了，取消</button></div></div>
-<div class="wcov eye hidden" id="eyeov" role="dialog" aria-modal="true" aria-labelledby="eyeT"><div><div class="wci">👀</div><h3 id="eyeT">休息一下眼睛</h3><p class="wct" id="eyeTime">0:20</p><p id="eyeMsg">已經看平板 30 分鐘了！<br>看看窗外或遠方的東西，眨眨眼睛。</p><button id="eyeOk" disabled>⏳ 看遠方 20 秒</button></div></div>
+<div class="wcov eye hidden" id="eyeov" role="dialog" aria-modal="true" aria-labelledby="eyeT"><div><div class="wci">👀</div><h3 id="eyeT">平板休息時間</h3><p class="wct" id="eyeTime">15:00</p><p id="eyeMsg">已經用平板 30 分鐘了！</p><button id="eyeOk" disabled>⏳ 休息中</button></div></div>
 <div class="wcov hidden" id="actov" role="dialog" aria-modal="true" aria-labelledby="actT"><div><div class="wci" id="actI">🎹</div><h3 id="actT">練鋼琴中</h3><p class="wct" id="actTime">30:00</p><div class="actbar"><i id="actBar"></i></div><p id="actMsg">再練 30 分鐘就可以得到點數！</p><button id="actPause">⏸ 暫停一下</button><button id="actStop" class="sm2">結束（不到時間沒有點數）</button></div></div>
 
 <button class="fab-talk" id="bTalk" type="button" title="傳語音給爸爸媽媽">🎙️ 找爸媽</button>
@@ -724,7 +724,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   if(ch)P.refresh();
  }catch(e){}},1500);
 /* ---------- 手機即時推播（ntfy） ---------- */
-{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0};
+{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0,eye:1};
  const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}c.ev=Object.assign({},EV,c.ev||{});if(c.on===undefined)c.on=true;c.server=(c.server||'https://ntfy.sh').replace(/\/+$/,'');return c};
  const hm=t=>{const d=new Date(t||Date.now());return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
  window.gyPush=async function(ev,title,msg,o={}){const c=cfg();if(!c.on||!c.topic||(ev!=='test'&&!c.ev[ev]))return false;
@@ -1357,9 +1357,9 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
 }
 
 /* ---------- 積分點數 ---------- */
-{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:10,over:-5,wc:-3};
+{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,over:-5,wc:-3};
  const dk=(t=Date.now())=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
- const load=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}o.log=o.log||[];o.rules=Object.assign({},DEF,o.rules||{});o.rewards=o.rewards||[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];return o};
+ const load=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}o.log=o.log||[];o.rules=Object.assign({},DEF,o.rules||{});if((o.rulesV||0)<2){o.rules.mathCap=20;o.rules.engCap=20;o.rules.tangMax=5;o.rulesV=2;try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}}o.rewards=o.rewards||[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];return o};
  const keep=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
  const total=o=>(o||load()).log.reduce((a,r)=>a+r.p,0);
  const dayNet=(k,o)=>(o||load()).log.filter(r=>r.d===k&&r.kind!=='redeem').reduce((a,r)=>a+r.p,0);
@@ -1372,11 +1372,26 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     try{gySync.soon()}catch(e){}
     if(p>0&&kind==='earn')try{tone()}catch(e){}return p},
   rule(name,why,key){return API.add(load().rules[name],why,key)},
-  practice(pct,label,key){const o=load(),R=o.rules,d=dk();const got=o.log.filter(r=>r.d===d&&r.kind==='prac').reduce((a,r)=>a+r.p,0);
+  practice(pct,label,key){const o=load(),R=o.rules,d=dk(),K=String(key||'');
+    /* 英語：測驗只算小加分，每天英語最多 engCap 點 */
+    if(K.startsWith('eng-'))return API.eng(pct>=1?3:pct>=.6?2:0,`${label}${pct>=1?' 全對':' 測驗完成'}`,K);
+    /* 數學：不管練幾次，每天最多 mathCap 點，和其他練習分開算 */
+    if(K.startsWith('math-')){const mGot=API.capUsed('math',o,d);let p=(pct>=.6?R.prac:0)+(pct>=1?R.perfect:0);p=Math.min(p,Math.max(0,(R.mathCap??20)-mGot));
+      if(p<=0)return 0;return API.add(p,`${label}${pct>=1?' 全對':' 練習完成'}`,K,'math')}
+    const got=o.log.filter(r=>r.d===d&&r.kind==='prac'&&!/^(math|eng)-/.test(String(r.key||''))).reduce((a,r)=>a+r.p,0);
     let p=(pct>=.6?R.prac:0)+(pct>=1?R.perfect:0);p=Math.min(p,Math.max(0,R.pracCap-got));
-    if(String(key||'').startsWith('math-')){const mGot=o.log.filter(r=>r.d===d&&r.kind==='prac'&&String(r.key||'').startsWith('math-')).reduce((a,r)=>a+r.p,0);p=Math.min(p,Math.max(0,(R.mathCap??10)-mGot))}
     if(p<=0)return 0;
     return API.add(p,`${label}${pct>=1?' 全對':' 練習完成'}`,key||null,'prac')},
+  /* 今天某一類（math / eng）已經拿了幾點；舊紀錄用 key 開頭判斷 */
+  capUsed(kind,o,d){o=o||load();d=d||dk();return o.log.filter(r=>r.d===d&&r.p>0&&(r.kind===kind||(r.kind==='prac'&&String(r.key||'').startsWith(kind+'-')))).reduce((a,r)=>a+r.p,0)},
+  engLeft(){const o=load();return Math.max(0,(o.rules.engCap??20)-API.capUsed('eng',o))},
+  /* 英語加分：每個 key 只算一次，每天英語合計最多 engCap 點 */
+  eng(p,why,key){p=Math.round(+p||0);if(p<=0)return 0;const o=load();if(key&&o.log.some(r=>r.key===key))return 0;
+    p=Math.min(p,API.engLeft());if(p<=0)return 0;return API.add(p,why,key||null,'eng')},
+  /* 唐詩：每首最多 tangMax 點，領過就不再算（朗讀、測驗合計） */
+  tang(id,title,why){const o=load(),max=o.rules.tangMax??5;
+    const used=o.log.filter(r=>r.p>0&&(r.key===`tang-poem-${id}`||String(r.key||'').startsWith(`tang-poem-${id}-`)||(r.kind!=='parent'&&/^唐詩/.test(r.why||'')&&String(r.why).includes(title)))).reduce((a,r)=>a+r.p,0);
+    const p=Math.max(0,max-used);if(p<=0)return 0;return API.add(p,why,`tang-poem-${id}`,'tang')},
   refresh:show};
  window.gyPts=API;
  /* 練鋼琴、運動計時 */
@@ -1472,27 +1487,49 @@ function usageTick(){const now=Date.now(),dt=Math.min(now-lastTick,15000);lastTi
   try{localStorage.setItem('hw-usage',JSON.stringify(u))}catch(e){}}
 setInterval(usageTick,5000);
 document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(document.visibilityState==='visible')usageTick()});
-/* 每看平板 30 分鐘提醒休息眼睛（看遠方 20 秒）；離開平板或閒置 5 分鐘以上就重新計算 */
-{const EK='hw-eye',GAP=30*60e3,REST=20,AWAY=5*60e3;
- let E={used:0,at:Date.now()};try{const o=JSON.parse(localStorage.getItem(EK)||'null');if(o&&Date.now()-o.at<AWAY)E=o}catch(e){}
+/* 平板每用 30 分鐘，一定要停下來休息至少 15 分鐘（休息時畫面鎖住；關掉平板、離開超過 15 分鐘也算休息） */
+{const EK='hw-eye',GAP=30*60e3,REST=15*60e3;
+ let E={used:0,at:Date.now(),lockUntil:0};try{const o=JSON.parse(localStorage.getItem(EK)||'null');if(o)E=Object.assign(E,o)}catch(e){}
  const keepE=()=>{try{localStorage.setItem(EK,JSON.stringify(E))}catch(e){}};
  const shown=id=>{const el=$(id);return el&&!el.classList.contains('hidden')};
+ const mmss=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+ /* 打開時：如果離開平板已經超過 15 分鐘，算是休息過了 */
+ if(!E.lockUntil&&Date.now()-E.at>=REST)E.used=0;
  let last=Date.now(),eyeT=null;
  function eyeTick(){const now=Date.now(),dt=Math.min(now-last,15000);last=now;
-   if(shown('#eyeov'))return;
-   if(document.visibilityState!=='visible'||shown('#wcov')||shown('#actov')){if(now-E.at>AWAY){E={used:0,at:now};keepE()}return}
-   if(now-E.at>AWAY||now-lastAct>AWAY)E.used=0;
+   if(E.lockUntil){if(now>=E.lockUntil)endLock();else showLock();return}
+   if(document.visibilityState!=='visible'||shown('#wcov')||shown('#actov'))return;
+   if(now-E.at>=REST)E.used=0;
    if(now-lastAct<180000)E.used+=dt;
    E.at=now;keepE();
-   if(E.used>=GAP)openEye()}
- function openEye(){let left=REST;const b=$('#eyeOk');b.disabled=true;b.textContent='⏳ 看遠方 '+REST+' 秒';$('#eyeTime').textContent='0:'+String(REST).padStart(2,'0');
-   $('#eyeov').classList.remove('hidden');try{tone()}catch(e){}setTimeout(()=>say('已經看平板三十分鐘了，眼睛休息一下，看看窗外遠方二十秒喔！'),700);
-   clearInterval(eyeT);eyeT=setInterval(()=>{left--;$('#eyeTime').textContent='0:'+String(Math.max(0,left)).padStart(2,'0');
-     if(left<=0){clearInterval(eyeT);b.disabled=false;b.textContent='✨ 休息好了';say('休息好了，可以繼續囉！')}},1000)}
- $('#eyeOk').onclick=()=>{if($('#eyeOk').disabled)return;$('#eyeov').classList.add('hidden');E={used:0,at:Date.now()};keepE();last=Date.now()};
+   const left=GAP-E.used;
+   if(left<=60e3&&!E.warned){E.warned=1;keepE();try{say('再一分鐘就要休息十五分鐘囉，先把手邊的事情做完。')}catch(e){}}
+   if(left<=0)startLock()}
+ function startLock(){E.lockUntil=Date.now()+REST;E.used=0;E.warned=0;keepE();showLock(true);
+   try{gyPush('eye','👀 平板休息時間',`已經用了 30 分鐘，鎖住 15 分鐘（到 ${gyPushCfg.hm(E.lockUntil)}）`,{tags:['eyes'],pri:2})}catch(e){}}
+ function showLock(first){const ov=$('#eyeov');
+   $('#eyeT').textContent='平板休息時間';
+   $('#eyeMsg').innerHTML='已經用平板 30 分鐘了！<br>平板要休息 15 分鐘，起來走一走、看看窗外、喝口水。<br>時間到了才可以再用。';
+   $('#eyeTime').textContent=mmss(E.lockUntil-Date.now());
+   const b=$('#eyeOk');b.disabled=true;b.textContent='⏳ 休息中，時間到才能用';
+   if(ov.classList.contains('hidden')){ov.classList.remove('hidden');try{tone()}catch(e){}
+     if(first)setTimeout(()=>{try{say('已經用平板三十分鐘了，平板要休息十五分鐘。起來走一走，看看窗外，時間到了再回來。')}catch(e){}},700)}
+   clearInterval(eyeT);eyeT=setInterval(()=>{const l=E.lockUntil-Date.now();$('#eyeTime').textContent=mmss(l);if(l<=0){clearInterval(eyeT);endLock()}},1000)}
+ function endLock(){clearInterval(eyeT);E.lockUntil=0;E.used=0;E.at=Date.now();keepE();
+   const b=$('#eyeOk');b.disabled=false;b.textContent='✨ 休息好了，繼續';$('#eyeTime').textContent='0:00';
+   if(!shown('#eyeov'))return;try{say('休息時間到了，可以繼續用平板囉！')}catch(e){}}
+ $('#eyeOk').onclick=()=>{if($('#eyeOk').disabled)return;$('#eyeov').classList.add('hidden');last=Date.now()};
+ /* 家長可以輸入家長密碼提早解鎖 */
+ {const pb=document.createElement('button');pb.className='sm2';pb.type='button';pb.textContent='家長解鎖';
+  pb.onclick=()=>{let pin='';try{pin=localStorage.getItem('hw-pts-pin')||''}catch(e){}
+    if(!pin){alert('還沒設定家長密碼（在「點數」頁的家長專區設定）');return}
+    const v=prompt('輸入家長密碼，提早結束休息');if(v===null)return;if(v!==pin){alert('密碼不對');return}
+    E.lockUntil=0;E.used=0;E.at=Date.now();keepE();clearInterval(eyeT);$('#eyeov').classList.add('hidden')};
+  $('#eyeOk').after(pb)}
+ if(E.lockUntil&&Date.now()<E.lockUntil)showLock();else if(E.lockUntil)endLock();
  setInterval(eyeTick,5000);
- document.addEventListener('visibilitychange',()=>{last=Date.now()});
- window.gyEye={left:()=>Math.max(0,GAP-E.used),test:openEye}}
+ document.addEventListener('visibilitychange',()=>{last=Date.now();if(document.visibilityState==='visible')eyeTick()});
+ window.gyEye={left:()=>E.lockUntil?0:Math.max(0,GAP-E.used),locked:()=>E.lockUntil>Date.now(),test:startLock}}
 $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
 }
 </script>

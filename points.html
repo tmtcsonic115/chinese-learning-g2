@@ -122,8 +122,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const P=()=>parent.gyPts;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hm=t=>{const d=new Date(t);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
-const RNAME=[['revpaper','練習題2張'],['piano','練鋼琴（計時完成）'],['sport','運動（計時完成）'],['actMin','鋼琴、運動要做幾分鐘'],['actCap','鋼琴、運動每天各算幾次'],['done','完成一項作業'],['ontime','在時間內完成'],['photo','拍完成照片'],['all','今天作業全部完成'],['streak','連續全部完成（每天 × 天數）'],['water','喝水一次'],['waterCap','喝水每天最多算幾次'],['prac','練習一回合（答對六成以上）'],['perfect','練習全對再加'],['pracCap','練習每天最多得幾點'],['mathCap','數學練習每天最多得幾點'],['over','作業超時'],['wc','上廁所超過 15 分鐘']];
-const CAPS=new Set(['waterCap','pracCap','mathCap','actMin','actCap']);
+const RNAME=[['revpaper','練習題2張'],['piano','練鋼琴（計時完成）'],['sport','運動（計時完成）'],['actMin','鋼琴、運動要做幾分鐘'],['actCap','鋼琴、運動每天各算幾次'],['done','完成一項作業'],['ontime','在時間內完成'],['photo','拍完成照片'],['all','今天作業全部完成'],['streak','連續全部完成（每天 × 天數）'],['water','喝水一次'],['waterCap','喝水每天最多算幾次'],['prac','練習一回合（答對六成以上）'],['perfect','練習全對再加'],['pracCap','練習每天最多得幾點'],['mathCap','數學練習每天最多得幾點'],['engCap','英語每天最多得幾點'],['tangMax','每首唐詩最多得幾點（只算一次）'],['over','作業超時'],['wc','上廁所超過 15 分鐘']];
+const CAPS=new Set(['waterCap','pracCap','mathCap','engCap','tangMax','actMin','actCap']);
 function say(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}}
 function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),today=g.dk();
   $('#tot').textContent=tot;
@@ -139,7 +139,7 @@ function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),to
   $('#shop').innerHTML=SEA.map((r,i)=>`<div class="rw sea"><span class="tag">${esc(r.tag)}</span><div class="ic">${esc(r.icon)}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${seaDone(r)?`<button disabled>已經兌換過了</button>`:tot>=r.cost?`<button data-s="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}<div class="until">限定到 ${+r.to.slice(5,7)}/${+r.to.slice(8)}，只能換一次</div></div>`).join('')+o.rewards.map((r,i)=>`<div class="rw"><div class="ic">${esc(r.icon||'🎁')}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${tot>=r.cost?`<button data-r="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}</div>`).join('')||'<p class="note">家長還沒設定獎勵。</p>';
   $$('#shop [data-r]').forEach(b=>b.onclick=()=>redeem(+b.dataset.r));
   $$('#shop [data-s]').forEach(b=>b.onclick=()=>{const r=SEA[+b.dataset.s];if(r&&!seaDone(r))redeemR(r)});
-  const R=o.rules;$('#rules').innerHTML=RNAME.filter(([k])=>!CAPS.has(k)).map(([k,n])=>`<li class="${R[k]<0?'neg':''}"><span>${n}</span><b>${R[k]>0?'+':''}${R[k]}</b></li>`).join('')+`<li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li><li><span>數學練習每天最多</span><b>${R.mathCap??10} 點</b></li>`;
+  const R=o.rules;$('#rules').innerHTML=RNAME.filter(([k])=>!CAPS.has(k)).map(([k,n])=>`<li class="${R[k]<0?'neg':''}"><span>${n}</span><b>${R[k]>0?'+':''}${R[k]}</b></li>`).join('')+`<li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li><li><span>數學練習每天最多</span><b>${R.mathCap??20} 點</b></li><li><span>英語每天最多（手寫、口說最多分）</span><b>${R.engCap??20} 點</b></li><li><span>英語手寫單字：寫 3 次都看得懂</span><b>+1</b></li><li><span>英語手寫句子：每寫對 1 次（最多 3 次）</span><b>+1</b></li><li><span>英語口說：單字唸得清楚／句子唸得清楚</span><b>+1／+2</b></li><li><span>英語聽力和其他測驗</span><b>+2～3</b></li><li><span>每首唐詩最多（領過不再加）</span><b>${R.tangMax??5} 點</b></li><li><span>平板用 30 分鐘</span><b>休息 15 分</b></li>`;
   const rpPts=+(R.revpaper||50);
   const rpToday=o.log.filter(r=>r.d===today&&r.kind==='revpaper').length;
   if($('#aRevPaper'))$('#aRevPaper').textContent=rpToday?`今天已完成 ${rpToday} 次 ✓（每次 +${rpPts} 點）`:`完成得 +${rpPts} 點獎勵`;

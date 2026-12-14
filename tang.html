@@ -702,9 +702,9 @@ function renderQuizPane() {
       try {
         if (parent.gyPts) {
           const p = getPoem(state.curId);
-          const got = parent.gyPts.add(5, `唐詩：${p.title}`, `tang-poem-${p.id}`, 'prac');
+          const got = parent.gyPts.tang ? parent.gyPts.tang(p.id, p.title, `唐詩：${p.title}`) : parent.gyPts.add(5, `唐詩：${p.title}`, `tang-poem-${p.id}`, 'tang');
           if (got > 0) ptMsg = `<p style="font-size:22px;color:#d96200;font-weight:700">🌟 獲得 +${got} 點數獎勵！</p>`;
-          else ptMsg = `<p style="font-size:16px;color:var(--soft)">（這首唐詩已經領過點數囉，每首限領一次）</p>`;
+          else ptMsg = `<p style="font-size:16px;color:var(--soft)">（這首唐詩已經領過點數囉，每首最多 5 點，領過就不再加分）</p>`;
         }
       } catch (e) {}
     }
@@ -804,7 +804,7 @@ $('#readOneBtn').onclick = () => {
     try {
       let got = 0;
       if (parent.gyPts) {
-        got = parent.gyPts.add(5, `唐詩朗讀：${p.title}`, `tang-poem-${p.id}`, 'prac');
+        got = parent.gyPts.tang ? parent.gyPts.tang(p.id, p.title, `唐詩朗讀：${p.title}`) : parent.gyPts.add(5, `唐詩朗讀：${p.title}`, `tang-poem-${p.id}`, 'tang');
       }
       if (parent.gyPush) {
         parent.gyPush('act', `📜 唐詩完成：${p.title}`, `已經大聲念完 ${target} 遍囉！`, { tags: ['white_check_mark'] });

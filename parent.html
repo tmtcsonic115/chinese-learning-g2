@@ -804,7 +804,7 @@ async function dispatchTasks(L){
         const ex=base.items.find(x=>x.name===t.title&&x.url===t.url);
         if(ex){t.itemId=ex.id;return}
         t.itemId='h'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,5)+'p';
-        base.items.push({id:t.itemId,name:t.title,subject:t.subject,status:'todo',url:t.url});ch=true;
+        base.items.push({id:t.itemId,name:t.title,subject:t.subject,status:'todo',url:t.url,u:Date.now()});ch=true;
       });
       if(ch){base.upd=Date.now();await window.gyFB.saveDayCloud(base,'parent')}
     }
@@ -870,7 +870,7 @@ $('#fixDayBtn').onclick=async()=>{
     if(x.status==='done')continue;
     const d=byKey['done-'+x.id],ph=byKey['photo-'+x.id];
     if(!d&&!ph)continue;
-    x.status='done';x.end=(d||ph).at;x.restored=true;
+    x.status='done';x.end=(d||ph).at;x.restored=true;x.u=Date.now();
     if(x.start&&x.start<x.end)x.ms=x.end-x.start;else{delete x.start;x.ms=null}
     delete x.cheers;
     if(ph)x.hasProof=true;
@@ -893,7 +893,7 @@ async function cancelDispatch(c){
     const it=(base.items||[]).find(x=>c.itemId?x.id===c.itemId:(x.name===c.title&&x.url===c.url));
     if(it){
       if(it.status==='done')kept=true;
-      else{base.items=base.items.filter(x=>x!==it);base.upd=Date.now();await fb.saveDayCloud(base,'parent')}
+      else{base.items=base.items.filter(x=>x!==it);base.del=base.del||{};base.del[it.id]=Date.now();base.upd=Date.now();await fb.saveDayCloud(base,'parent')}
     }
   }
   await fb.cancelCommand(c.id);
@@ -918,7 +918,7 @@ $('#pAddForm').addEventListener('submit',async e=>{
   if(!name)return;
   const base=todayData?JSON.parse(JSON.stringify(todayData)):{date:TODAY,items:[],notes:[],upd:0};
   base.items=base.items||[];
-  base.items.push({id:'h'+Date.now().toString(36)+'p',name,subject,status:'todo'});
+  base.items.push({id:'h'+Date.now().toString(36)+'p',name,subject,status:'todo',u:Date.now()});
   base.upd=Date.now();
   try{
     await window.gyFB.saveDayCloud(base,'parent');
@@ -943,7 +943,7 @@ $('#itemsList').addEventListener('click',async e=>{
     if(!target)return;
     target.status='doing';
     target.start=Date.now();
-    target.cheers=0;
+    target.cheers=0;target.u=Date.now();
     base.upd=Date.now();
     await window.gyFB.saveDayCloud(base,'parent');
     toast(`⏱ 已開始計時「${target.name}」`);
@@ -956,7 +956,7 @@ $('#itemsList').addEventListener('click',async e=>{
     if(!target)return;
     target.end=Date.now();
     target.ms=Math.max(1000,target.end-(target.start||target.end));
-    target.status='done';
+    target.status='done';target.u=Date.now();
     base.upd=Date.now();
     await window.gyFB.saveDayCloud(base,'parent');
     toast(`✅ 完成「${target.name}」，花了 ${mins(target.ms)}`);
@@ -967,7 +967,7 @@ $('#itemsList').addEventListener('click',async e=>{
     const base=JSON.parse(JSON.stringify(todayData));
     const target=(base.items||[]).find(x=>x.id===undoBtn.dataset.undoId);
     if(!target)return;
-    target.status='todo';
+    target.status='todo';target.u=Date.now();
     delete target.start;delete target.cheers;delete target.overN;delete target.half;
     base.upd=Date.now();
     await window.gyFB.saveDayCloud(base,'parent');
@@ -978,7 +978,7 @@ $('#itemsList').addEventListener('click',async e=>{
   if(del&&todayData){
     if(!confirm('確定從聯絡簿刪除這項作業？'))return;
     const base=JSON.parse(JSON.stringify(todayData));
-    base.items=(base.items||[]).filter(x=>x.id!==del.dataset.del);
+    base.items=(base.items||[]).filter(x=>x.id!==del.dataset.del);base.del=base.del||{};base.del[del.dataset.del]=Date.now();
     base.upd=Date.now();
     await window.gyFB.saveDayCloud(base,'parent');
     toast('已刪除');
@@ -990,7 +990,7 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 
 
 // ---------- 家長加減點數 & 匯入舊備份 JSON ----------
-const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:10,over:-5,wc:-3};
+const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,over:-5,wc:-3};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
 async function applyPointAdjust(p, why){
