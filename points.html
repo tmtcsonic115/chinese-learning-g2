@@ -34,6 +34,10 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
 .rw button{min-height:54px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:22px;font-weight:700}
 .rw button:disabled{background:var(--line);color:var(--soft)}
 .rw .need{font-size:16px;color:var(--soft)}
+.rw.sea{position:relative;border-color:#2f9e44;background:linear-gradient(160deg,#fff5f5,#ebfbee);box-shadow:0 0 0 3px #ffc9c9 inset}
+.rw.sea .tag{position:absolute;top:-12px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#e03131;color:#fff;font-size:15px;font-weight:700;border-radius:999px;padding:2px 12px}
+.rw.sea .until{font-size:15px;color:#2b8a3e}
+.rw.sea .ic{margin-top:10px}
 .rules{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:19px}
 .rules li{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}.rules b{color:var(--ok)}.rules .neg b{color:var(--bad)}
 .btn{min-height:54px;padding:0 20px;border-radius:14px;border:3px solid var(--ink);background:var(--paper);font-size:20px}
@@ -131,8 +135,10 @@ function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),to
   const cheapest=Math.min(...o.rewards.map(r=>+r.cost||0).filter(Boolean));
   $('#msg').textContent=!o.log.length?'寫作業、喝水、做練習都可以得到點數！':tot>=cheapest?'可以去兌換獎勵囉！':`再 ${cheapest-tot} 點就可以換獎勵了，加油！`;
   $('#log').innerHTML=o.log.length?o.log.slice(-60).reverse().map(r=>`<li class="${r.kind==='redeem'?'rd':r.p<0?'neg':''}"><time>${r.d===today?hm(r.at):r.d.slice(5).replace('-','/')}</time><span>${esc(r.why)}</span><b>${r.p>0?'+':''}${r.p}</b></li>`).join(''):'<li class="note">還沒有點數紀錄。</li>';
-  $('#shop').innerHTML=o.rewards.map((r,i)=>`<div class="rw"><div class="ic">${esc(r.icon||'🎁')}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${tot>=r.cost?`<button data-r="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}</div>`).join('')||'<p class="note">家長還沒設定獎勵。</p>';
+  const SEA=seasonNow(),seaDone=r=>o.log.some(x=>x.kind==='redeem'&&x.why===`兌換：${r.name}`&&x.d>=r.from&&x.d<=r.to);
+  $('#shop').innerHTML=SEA.map((r,i)=>`<div class="rw sea"><span class="tag">${esc(r.tag)}</span><div class="ic">${esc(r.icon)}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${seaDone(r)?`<button disabled>已經兌換過了</button>`:tot>=r.cost?`<button data-s="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}<div class="until">限定到 ${+r.to.slice(5,7)}/${+r.to.slice(8)}，只能換一次</div></div>`).join('')+o.rewards.map((r,i)=>`<div class="rw"><div class="ic">${esc(r.icon||'🎁')}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${tot>=r.cost?`<button data-r="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}</div>`).join('')||'<p class="note">家長還沒設定獎勵。</p>';
   $$('#shop [data-r]').forEach(b=>b.onclick=()=>redeem(+b.dataset.r));
+  $$('#shop [data-s]').forEach(b=>b.onclick=()=>{const r=SEA[+b.dataset.s];if(r&&!seaDone(r))redeemR(r)});
   const R=o.rules;$('#rules').innerHTML=RNAME.filter(([k])=>!CAPS.has(k)).map(([k,n])=>`<li class="${R[k]<0?'neg':''}"><span>${n}</span><b>${R[k]>0?'+':''}${R[k]}</b></li>`).join('')+`<li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li><li><span>數學練習每天最多</span><b>${R.mathCap??10} 點</b></li>`;
   const rpPts=+(R.revpaper||50);
   const rpToday=o.log.filter(r=>r.d===today&&r.kind==='revpaper').length;
@@ -179,7 +185,11 @@ if($('#bRevPaper'))$('#bRevPaper').onclick=()=>{
 };
 function dlg(html){$('#dlg').innerHTML=html;$('#ov').classList.remove('hidden')}
 const close=()=>$('#ov').classList.add('hidden');
-function redeem(i){const g=P(),o=g.load(),r=o.rewards[i],tot=g.total(o);if(!r||tot<r.cost)return;
+/* ---------- 季節限定兌換（日期內才會出現，每季只能換一次） ---------- */
+const SEASON=[{tag:'🎄 季節限定',icon:'🎅',name:'聖誕神秘禮物',cost:500,from:'12-01',to:'12-31'}];
+function seasonNow(){const t=P().dk(),y=t.slice(0,4),md=t.slice(5);return SEASON.filter(r=>md>=r.from&&md<=r.to).map(r=>({...r,from:y+'-'+r.from,to:y+'-'+r.to}))}
+function redeem(i){const o=P().load();redeemR(o.rewards[i])}
+function redeemR(r){const g=P(),o=g.load(),tot=g.total(o);if(!r||tot<r.cost)return;
   dlg(`<div class="ic">${esc(r.icon||'🎁')}</div><h3>要兌換「${esc(r.name)}」嗎？</h3><p>會用掉 ⭐ ${r.cost} 點，剩下 ${tot-r.cost} 點。</p><div class="row"><button class="btn" id="no">再想想</button><button class="btn main" id="yes">確定兌換</button></div>`);
   $('#no').onclick=close;$('#yes').onclick=async()=>{g.add(-r.cost,`兌換：${r.name}`,null,'redeem');renderPts();say(`兌換成功！記得拿給爸爸媽媽看喔`);
     dlg(`<div class="ic">🎉</div><h3>兌換成功！</h3><p>「${esc(r.name)}」<br>把這個畫面給爸爸媽媽看。</p><p class="note" id="mailSt">通知爸爸媽媽中…</p><div class="row"><button class="btn main" id="ok">好</button></div>`);$('#ok').onclick=close;
