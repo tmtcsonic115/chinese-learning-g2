@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=15"></script>
+<script type="module" src="fb-sync.js?v=16"></script>
 <style>
 /* VOICE: 活潑、溫暖、童趣，像一本繽紛的繪本小書包
    IDEA: 上方是彩色分頁隔層，每科都有專屬代表色與可愛圖示；彈窗像立體貼紙卡片
@@ -1164,6 +1164,12 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
         fb.ackCommand(cmd.id).catch(()=>{});
         if(cmd.type==='voice'&&cmd.audio)playVoiceOverlay(cmd);
         else if(cmd.type==='tts'&&cmd.text)playTtsOverlay(cmd);
+        else if(cmd.type==='cancel'){
+          if(pendingTask&&pendingTask.id===cmd.ref&&!$('#pTaskOv').classList.contains('hidden'))$('#pTaskOv').classList.add('hidden');
+          if(!$('#taskViewer').classList.contains('hidden')&&$('#tvTitle').textContent===cmd.title)$('#tvClose').click();
+          toast(`🚫 爸爸媽媽取消了任務：${cmd.title}`);
+          try{say(`爸爸媽媽取消了任務，${cmd.title}`)}catch(e){}
+        }
         else if(cmd.type==='url'&&cmd.url){
           if(cmd.autoOpen!==false)showTaskOverlay(cmd);
           else toast(`📩 爸爸媽媽派了新任務：${cmd.title}`);

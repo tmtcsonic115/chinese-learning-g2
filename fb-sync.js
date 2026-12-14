@@ -298,6 +298,16 @@ export async function ackCommand(cmdId) {
   });
 }
 
+// 家長取消派送：標記已取消（尚未送達的平板就不會再收到）
+export async function cancelCommand(cmdId) {
+  if (!currentUser || !cmdId) return;
+  await updateDoc(commandDocRef(cmdId), {
+    canceled: true,
+    canceledAt: Date.now(),
+    ack: true
+  });
+}
+
 // 平板聽完語音後清除雲端音檔（僅保留紀錄與時間，釋放 Firestore 空間）
 export async function clearCommandAudio(cmdId) {
   if (!currentUser || !cmdId) return;
@@ -427,6 +437,7 @@ window.gyFB = {
   watchMetaCloud,
   sendCommand,
   ackCommand,
+  cancelCommand,
   clearCommandAudio,
   startWavRecorder,
   watchPendingCommands,

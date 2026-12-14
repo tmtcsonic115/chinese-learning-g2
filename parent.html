@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=15"></script>
+<script type="module" src="fb-sync.js?v=16"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -62,6 +62,11 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{padding:4px 10px;border-radius:99px;border:1.5px dashed var(--line);background:#fff;font-size:13px}
 .chip:hover{border-style:solid;border-color:var(--red)}
+.chip.on{border-style:solid;border-color:var(--red);background:#ffe3e3;color:#c92a2a;font-weight:700}
+.chip.on::before{content:'✓ '}
+#sendPick{font-size:14px;color:#8c6751;margin:2px 0 0;min-height:1.2em}
+.cxl{border:1.5px solid #ffa8a8;background:#fff5f5;color:#c92a2a;border-radius:99px;font-size:12px;padding:2px 10px;white-space:nowrap;cursor:pointer}
+.badge.no{background:#f1f3f5;color:#868e96}
 /* 派送網址 */
 .form-col{display:grid;gap:8px}
 .form-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -184,9 +189,10 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
       <section class="card">
         <h2>🚀 派送任務到平板</h2>
         <div style="background:#fff9f0;border:1.5px solid #ffd8a8;border-radius:14px;padding:10px 12px;margin-bottom:12px">
-          <div style="font-size:14px;font-weight:700;color:#8c6751;margin-bottom:8px">⚡ 直接指派作業監視器功能：</div>
+          <div style="font-size:14px;font-weight:700;color:#8c6751;margin-bottom:8px">⚡ 選擇要指派的作業監視器功能（可以選很多個）：</div>
           <div class="form-row" style="margin-bottom:8px">
             <select id="appTangSel" style="flex:1 1 170px;min-height:40px;font-size:15px">
+              <option value="none">📜 不派送唐詩</option>
               <option value="">📜 背誦唐詩（不指定篇目）</option>
               <option value="chunxiao">1. 春曉（孟浩然）</option>
               <option value="xiangsi">2. 相思（王維）</option>
@@ -244,7 +250,6 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
               <option value="chusai2">78. 出塞（王昌齡）</option>
               <option value="wangyue">83. 望嶽（杜甫）</option>
             </select>
-            <button type="button" class="btn main" id="sendTangBtn" style="min-height:40px;padding:4px 14px;font-size:15px">📜 派送唐詩</button>
           </div>
           <div class="chips" id="appTaskChips">
             <button type="button" class="chip" data-app="app://review" data-subj="國語" data-title="國語生字複習">✏️ 生字複習</button>
@@ -257,21 +262,22 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
             <button type="button" class="chip" data-app="app://shop" data-subj="其他" data-title="兌換獎勵">🎁 兌換獎勵</button>
           </div>
         </div>
-        <p class="msg">或派送外部網站（YouTube 影片、Wordwall、因材網、Google 表單等）：</p>
+        <p class="msg">也可以加派外部網站（YouTube 影片、Wordwall、因材網、Google 表單等，不用可以空白）：</p>
         <form class="form-col" id="urlForm">
           <div class="form-row">
             <select id="urlSubj" style="flex:0 0 92px">
               <option>國語</option><option>數學</option><option>英語</option><option>生活</option><option>其他</option>
             </select>
-            <input id="urlTitle" type="text" placeholder="任務名稱，例如：九九乘法練習" required maxlength="60">
+            <input id="urlTitle" type="text" placeholder="任務名稱，例如：九九乘法練習" maxlength="60">
           </div>
           <div class="form-row">
-            <input id="urlHref" type="url" placeholder="貼上網址 https://..." required>
+            <input id="urlHref" type="url" placeholder="貼上網址 https://...">
           </div>
           <div class="chkrow">
             <label><input type="checkbox" id="urlAddToday" checked>同時加入今日聯絡簿</label>
             <label><input type="checkbox" id="urlAutoOpen" checked>平板立即跳出提醒</label>
           </div>
+          <p id="sendPick">還沒有選擇要派送的項目</p>
           <button class="btn main" type="submit">🚀 派送任務到平板</button>
         </form>
       </section>
@@ -353,6 +359,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 
 <script>
 const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -640,6 +647,7 @@ function renderKidInbox(list){
 }
 
 function renderCommands(list){
+  recentCmds=list||[];
   renderKidInbox(list);
   const ul=$('#cmdList');
   if(!list||!list.length){
@@ -647,15 +655,18 @@ function renderCommands(list){
     return;
   }
   ul.innerHTML=list.slice(0,12).map(c=>{
-    const icon=c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
-    const label=c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
+    const icon=c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
+    const label=c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
     let badge;
     if(c.type==='kid_voice'||c.type==='kid_msg'){
       badge=c.audioCleared?`<span class="badge ok">✓ 家長已聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 家長已讀 ${hm(c.ackAt)}</span>`:`<span class="badge wait">🔔 待家長收聽</span>`;
+    }else if(c.type==='url'&&c.canceled){
+      badge=`<span class="badge no">🚫 已取消 ${hm(c.canceledAt)}</span>`;
     }else{
       badge=c.audioCleared?`<span class="badge ok">✓ 已收聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
     }
-    return `<li><span>${icon} ${esc(label)} <small style="color:var(--soft)">${hm(c.at)}</small></span>${badge}</li>`;
+    const cx=(c.type==='url'&&!c.canceled)?` <button type="button" class="cxl" data-cancel="${esc(c.id)}">✕ 取消派送</button>`:'';
+    return `<li><span>${icon} ${esc(label)} <small style="color:var(--soft)">${hm(c.at)}</small></span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${badge}${cx}</span></li>`;
   }).join('');
 }
 
@@ -753,21 +764,23 @@ $('#ttsInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefau
 $('#ttsChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)sendTTS(b.textContent)});
 
 // ---------- 派送任務網址與作業監視器內部功能 ----------
-async function dispatchTask(title, url, subject){
+async function dispatchTasks(L){
   const addToToday=$('#urlAddToday').checked;
   const autoOpen=$('#urlAutoOpen').checked;
   try{
     if(addToToday){
       const base=todayData?JSON.parse(JSON.stringify(todayData)):{date:TODAY,items:[],notes:[],upd:0};
       base.items=base.items||[];
-      if(!base.items.some(x=>x.name===title&&x.url===url)){
-        base.items.push({id:'h'+Date.now().toString(36)+'p',name:title,subject,status:'todo',url});
-        base.upd=Date.now();
-        await window.gyFB.saveDayCloud(base,'parent');
-      }
+      let ch=false;
+      L.forEach((t,i)=>{
+        const ex=base.items.find(x=>x.name===t.title&&x.url===t.url);
+        if(ex){t.itemId=ex.id;return}
+        t.itemId='h'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,5)+'p';
+        base.items.push({id:t.itemId,name:t.title,subject:t.subject,status:'todo',url:t.url});ch=true;
+      });
+      if(ch){base.upd=Date.now();await window.gyFB.saveDayCloud(base,'parent')}
     }
-    await window.gyFB.sendCommand({type:'url',title,url,subject,addToToday,autoOpen});
-    toast(`🚀 已派送「${title}」到平板！`);
+    for(const t of L)await window.gyFB.sendCommand({type:'url',title:t.title,url:t.url,subject:t.subject,addToToday,autoOpen,itemId:t.itemId||null});
     return true;
   }catch(err){
     toast('派送失敗：'+(err.message||err));
@@ -775,29 +788,74 @@ async function dispatchTask(title, url, subject){
   }
 }
 
-$('#sendTangBtn').onclick=()=>{
-  const sel=$('#appTangSel');
-  const poemId=sel.value;
-  const label=poemId?('背誦唐詩：'+sel.options[sel.selectedIndex].textContent.replace(/（.*）$/,'')):'背誦唐詩作業';
-  const url=poemId?('app://tang?poem='+encodeURIComponent(poemId)):'app://tang';
-  dispatchTask(label, url, '國語');
-};
-
+/* 先選好要派送的項目，按「派送任務到平板」才一次送出 */
+function pickedTasks(){
+  const L=[];
+  const sel=$('#appTangSel'),poemId=sel.value;
+  if(poemId!=='none'){
+    L.push({title:poemId?('背誦唐詩：'+sel.options[sel.selectedIndex].textContent.replace(/（.*）$/,'').replace(/^\d+\.\s*/,'')):'背誦唐詩作業',url:poemId?('app://tang?poem='+encodeURIComponent(poemId)):'app://tang',subject:'國語'});
+  }
+  $$('#appTaskChips .chip.on').forEach(b=>L.push({title:b.dataset.title,url:b.dataset.app,subject:b.dataset.subj||'其他'}));
+  const title=$('#urlTitle').value.trim(),url=$('#urlHref').value.trim();
+  if(title&&url)L.push({title,url,subject:$('#urlSubj').value});
+  return L;
+}
+function renderPick(){
+  const L=pickedTasks();
+  $('#sendPick').textContent=L.length?`已選 ${L.length} 項：`+L.map(x=>x.title).join('、'):'還沒有選擇要派送的項目';
+}
 $('#appTaskChips').addEventListener('click',e=>{
   const b=e.target.closest('[data-app]');
   if(!b)return;
-  dispatchTask(b.dataset.title, b.dataset.app, b.dataset.subj||'其他');
+  b.classList.toggle('on');
+  renderPick();
 });
-
+$('#appTangSel').addEventListener('change',renderPick);
+['#urlTitle','#urlHref'].forEach(id=>$(id).addEventListener('input',renderPick));
 $('#urlForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const title=$('#urlTitle').value.trim();
-  const url=$('#urlHref').value.trim();
-  const subject=$('#urlSubj').value;
-  if(!title||!url)return;
-  if(await dispatchTask(title,url,subject)){
+  const title=$('#urlTitle').value.trim(),url=$('#urlHref').value.trim();
+  if((title&&!url)||(!title&&url)){toast(title?'請貼上外部網站的網址':'請填寫外部網站的任務名稱');return}
+  if(url&&!/^https?:\/\//i.test(url)){toast('網址要用 http:// 或 https:// 開頭');return}
+  const L=pickedTasks();
+  if(!L.length){toast('請先選擇要派送的項目');return}
+  const btn=e.submitter||$('#urlForm button[type=submit]');btn.disabled=true;
+  const ok=await dispatchTasks(L);
+  btn.disabled=false;
+  if(ok){
+    toast(`🚀 已派送 ${L.length} 項任務到平板！`);
+    $$('#appTaskChips .chip.on').forEach(b=>b.classList.remove('on'));
+    $('#appTangSel').value='none';
     $('#urlTitle').value='';$('#urlHref').value='';
+    renderPick();
   }
+});
+
+/* 取消派送：從最近傳送紀錄按「取消派送」 */
+let recentCmds=[];
+async function cancelDispatch(c){
+  const fb=window.gyFB;
+  let kept=false;
+  if(c.addToToday&&todayData){
+    const base=JSON.parse(JSON.stringify(todayData));
+    const it=(base.items||[]).find(x=>c.itemId?x.id===c.itemId:(x.name===c.title&&x.url===c.url));
+    if(it){
+      if(it.status==='done')kept=true;
+      else{base.items=base.items.filter(x=>x!==it);base.upd=Date.now();await fb.saveDayCloud(base,'parent')}
+    }
+  }
+  await fb.cancelCommand(c.id);
+  if(c.ack)await fb.sendCommand({type:'cancel',ref:c.id,title:c.title});
+  toast(`🚫 已取消「${c.title}」`+(kept?'（她已經完成了，聯絡簿保留這一項）':''));
+}
+$('#cmdList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-cancel]');
+  if(!b)return;
+  const c=recentCmds.find(x=>x.id===b.dataset.cancel);
+  if(!c||c.canceled)return;
+  if(!confirm(`要取消派送「${c.title}」嗎？\n平板上的提醒會關掉，也會從今日聯絡簿移除（還沒完成的話）。`))return;
+  b.disabled=true;
+  try{await cancelDispatch(c)}catch(err){b.disabled=false;toast('取消失敗：'+(err.message||err))}
 });
 
 // ---------- 家長端直接新增／刪除聯絡簿作業 ----------
