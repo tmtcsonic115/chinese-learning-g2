@@ -65,6 +65,19 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .chip.on{border-style:solid;border-color:var(--red);background:#ffe3e3;color:#c92a2a;font-weight:700}
 .chip.on::before{content:'✓ '}
 #sendPick{font-size:14px;color:#8c6751;margin:2px 0 0;min-height:1.2em}
+.plog-wrap{border-top:1px dashed var(--line);padding-top:10px;margin-bottom:12px}
+.plog-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.plog-head h3{margin:0;font-size:17px}.plog-f{margin-top:0}
+.plog{max-height:440px;overflow:auto;margin-top:6px}
+.plog .pday{position:sticky;top:0;background:var(--paper);display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:var(--soft);padding:6px 2px 4px;border-bottom:1.5px solid var(--line)}
+.plog .pday b.pos{color:var(--ok)}.plog .pday b.neg{color:var(--red)}
+.plog .pr{display:flex;gap:10px;align-items:center;padding:6px 2px;border-bottom:1px dashed var(--line);font-size:15px}
+.plog .pr time{flex:none;width:3.2em;color:var(--soft);font-variant-numeric:tabular-nums}
+.plog .pr .why{flex:1;min-width:0;overflow-wrap:anywhere}
+.plog .pr .tag{flex:none;font-size:11px;border-radius:99px;padding:1px 7px;border:1px solid var(--line);color:var(--soft)}
+.plog .pr .tag.par{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff}.plog .pr .tag.rd{border-color:#f5c26b;color:#b45309;background:#fff7e6}
+.plog .pr b{flex:none;min-width:3.2em;text-align:right;font-size:17px;color:var(--ok);font-variant-numeric:tabular-nums}
+.plog .pr.neg b{color:var(--red)}.plog .pr.rd b{color:#b45309}
 .cxl{border:1.5px solid #ffa8a8;background:#fff5f5;color:#c92a2a;border-radius:99px;font-size:12px;padding:2px 10px;white-space:nowrap;cursor:pointer}
 .badge.no{background:#f1f3f5;color:#868e96}
 /* 派送網址 */
@@ -321,6 +334,21 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
         <input id="ptsWhy" type="text" placeholder="原因，例如：彈鋼琴、主動整理書包" maxlength="40" required>
         <button class="btn main" type="submit">送出加減點</button>
       </form>
+      <div class="plog-wrap">
+        <div class="plog-head">
+          <h3>📜 加減點數紀錄</h3>
+          <div class="chips plog-f" id="ptsLogF">
+            <button type="button" class="chip on" data-f="all">全部</button>
+            <button type="button" class="chip" data-f="plus">加點</button>
+            <button type="button" class="chip" data-f="minus">扣點</button>
+            <button type="button" class="chip" data-f="redeem">兌換</button>
+            <button type="button" class="chip" data-f="parent">爸爸媽媽給的</button>
+          </div>
+        </div>
+        <div class="msg" id="ptsLogSum">登入後會顯示平板同步上來的點數紀錄。</div>
+        <div class="plog" id="ptsLog"></div>
+        <button type="button" class="btn soft hidden" id="ptsLogMore" style="margin-top:8px">顯示更早的紀錄</button>
+      </div>
       <div style="border-top:1px dashed var(--line);padding-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px">
         <label class="btn soft" style="cursor:pointer">
           📥 匯入舊備份檔（作業監視器紀錄.json）
@@ -996,6 +1024,36 @@ async function applyPointAdjust(p, why){
   return false;
 }
 
+// ---------- 加減點數紀錄（讀 Firebase 同步上來的 hw-pts） ----------
+let ptsLogF='all',ptsLogDays=14;
+function renderPtsLog(){
+  const box=$('#ptsLog');if(!box)return;
+  let log=[];try{log=JSON.parse(((latestMeta&&latestMeta.data)||{})['hw-pts']||'{}').log||[]}catch(e){}
+  log=log.filter(r=>r&&(+r.p||0)!==0).map(r=>Object.assign({},r,{p:+r.p,d:r.d||(r.at?dkey(r.at):'')}));
+  if(!log.length){$('#ptsLogSum').textContent='還沒有點數紀錄（平板同步後就會出現）。';box.innerHTML='';$('#ptsLogMore').classList.add('hidden');return}
+  const isRd=r=>r.kind==='redeem',isPar=r=>r.kind==='parent'||/^爸爸媽媽：/.test(r.why||'');
+  const F={all:()=>true,plus:r=>r.p>0&&!isRd(r),minus:r=>r.p<0&&!isRd(r),redeem:isRd,parent:isPar}[ptsLogF];
+  const rows=log.filter(F).sort((a,b)=>(b.at||0)-(a.at||0));
+  const days=[...new Set(rows.map(r=>r.d))];
+  const shown=days.slice(0,ptsLogDays);
+  const plus=rows.filter(r=>r.p>0).reduce((a,r)=>a+r.p,0),minus=rows.filter(r=>r.p<0).reduce((a,r)=>a+r.p,0);
+  const total=log.reduce((a,r)=>a+r.p,0);
+  $('#ptsLogSum').textContent=`目前總點數 ${total} 點　｜　這個篩選共 ${rows.length} 筆：加 ${plus} 點、扣 ${-minus} 點`;
+  box.innerHTML=shown.length?shown.map(d=>{
+    const L=rows.filter(r=>r.d===d),net=L.reduce((a,r)=>a+r.p,0);
+    const lab=d===TODAY?'今天':(d?d.slice(5).replace('-','/'):'日期不明');
+    return `<div class="pday"><span>${esc(lab)}</span><b class="${net<0?'neg':'pos'}">${net>0?'+':''}${net}</b></div>`+
+      L.map(r=>{const rd=isRd(r),par=isPar(r);
+        const why=String(r.why||'').replace(/^爸爸媽媽：/,'');
+        return `<div class="pr ${rd?'rd':r.p<0?'neg':''}"><time>${r.at?esc(hhmm(r.at)):''}</time><span class="why">${esc(why)}</span>${rd?'<span class="tag rd">兌換</span>':par?'<span class="tag par">爸媽</span>':'<span class="tag">平板</span>'}<b>${r.p>0?'+':''}${r.p}</b></div>`}).join('')
+  }).join(''):'<div class="msg">這個篩選沒有紀錄。</div>';
+  $('#ptsLogMore').classList.toggle('hidden',days.length<=ptsLogDays);
+}
+function dkey(t){const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function hhmm(t){const d=new Date(t);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
+$('#ptsLogF').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;ptsLogF=b.dataset.f;ptsLogDays=14;$$('#ptsLogF .chip').forEach(x=>x.classList.toggle('on',x===b));renderPtsLog()});
+$('#ptsLogMore').addEventListener('click',()=>{ptsLogDays+=14;renderPtsLog()});
+
 $('#ptsQuickChips').addEventListener('click',async e=>{
   const b=e.target.closest('[data-p]');
   if(!b)return;
@@ -1106,6 +1164,7 @@ function boot(){
     unsubs.push(fb.watchRecentCommands(renderCommands));
     unsubs.push(fb.watchMetaCloud(m=>{
       latestMeta=m;
+      try{renderPtsLog()}catch(e){}
       try{
         if(m&&m.data&&m.data['hw-pts']){
           const o=JSON.parse(m.data['hw-pts']);
