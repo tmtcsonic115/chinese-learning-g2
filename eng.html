@@ -55,12 +55,13 @@ h2{font-size:30px;margin:4px 0 12px}
 .hwtarget{font-size:56px;font-weight:700;letter-spacing:.04em}.hwtarget.hide{color:transparent;text-shadow:0 0 18px rgba(0,0,0,.35)}
 .hwnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pad{position:relative;margin:10px 0;border:3px solid var(--line);border-radius:16px;background:#fff;touch-action:none}
-.pad canvas{display:block;width:100%;height:150px;touch-action:none}
+.pad canvas{display:block;width:100%;height:200px;touch-action:none}
 .pad .st{position:absolute;right:10px;top:8px;font-size:20px;font-weight:700}.pad .st.ok{color:#2b8a3e}.pad .st.no{color:var(--bad)}
 .pad .clr{position:absolute;right:10px;bottom:8px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 12px;font-size:18px}
 .pad .no1{position:absolute;left:10px;top:6px;font-size:16px;color:var(--soft)}
 .pad.ok{border-color:#40c057}.pad.no{border-color:var(--bad)}
-.row2{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.row2{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.zoom{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}.zoom span{color:var(--soft)}.zoom b{min-width:3.5em;text-align:center;font-size:20px}.zoom.ztop{margin:4px 0 0;justify-content:flex-end}
 .spnav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .sptarget{font-size:60px;font-weight:700;margin:6px 0}
 .mic{display:inline-flex;flex-direction:column;align-items:center;gap:4px;width:220px;height:220px;border-radius:50%;border:0;background:var(--red);color:#fff;margin:10px auto;box-shadow:0 8px 0 #b33b1d}
@@ -125,8 +126,10 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
       <p style="margin:6px 0"><button class="btn" id="hwSay">🔊 聽一次</button> <button class="btn" id="hwHide">🙈 遮起來默寫</button></p></div>
       <div class="hwnav"><span class="note" id="hwN"></span><button class="btn" id="hwPrev">← 上一個</button><button class="btn" id="hwNext">下一個 →</button></div></div>
     <p class="note" id="hwHow" style="margin:6px 0">在下面 3 條線上各寫一次，寫好按「檢查」。字太潦草、看不出來就不算分喔！</p>
+    <div class="zoom ztop" role="group" aria-label="格子大小"><span>格子大小</span><button class="btn" data-z="-1">－ 縮小</button><b class="zl">中</b><button class="btn" data-z="1">＋ 放大</button></div>
     <div id="pads"></div>
-    <div class="row2"><button class="go" id="hwCheck">✅ 檢查</button><button class="btn" id="hwClear">🧽 全部擦掉</button></div>
+    <div class="row2"><button class="go" id="hwCheck">✅ 檢查</button><button class="btn" id="hwClear">🧽 全部擦掉</button>
+      <div class="zoom" role="group" aria-label="格子大小"><span>格子大小</span><button class="btn" id="hwSmall" aria-label="縮小格子">－ 縮小</button><b id="hwSizeL">中</b><button class="btn" id="hwBig" aria-label="放大格子">＋ 放大</button></div></div>
     <div class="fb" id="hwFb"></div>
     <details class="note" id="hwPar" style="margin-top:10px"><summary>辨識服務連不上的時候（家長用）</summary><p>平板連不上手寫辨識時，家長看過寫得清楚，可以輸入家長密碼確認給分。<button class="btn" id="hwParOk">家長確認寫對了</button></p></details>
   </div></section>
@@ -288,6 +291,14 @@ function seq(list){try{speechSynthesis.cancel();list.forEach(([t,lang,rate])=>{c
 
 /* ---------- 手寫：Google 手寫辨識，寫得看不出來就不算 ---------- */
 let HW=null;
+const HW_SIZES=[[110,'很小'],[150,'小'],[200,'中'],[260,'大'],[330,'很大'],[420,'特大']];
+let hwSz=2;try{const s0=localStorage.getItem('eng.hwSize');const v=+s0;if(s0!==null&&s0!==''&&v>=0&&v<HW_SIZES.length)hwSz=v}catch(e){}
+function hwSetSize(d){const old=HW_SIZES[hwSz][0];hwSz=Math.max(0,Math.min(HW_SIZES.length-1,hwSz+d));try{localStorage.setItem('eng.hwSize',hwSz)}catch(e){}
+  const h=HW_SIZES[hwSz][0];document.querySelectorAll('#hw .zl,#hwSizeL').forEach(el=>el.textContent=HW_SIZES[hwSz][1]);
+  document.querySelectorAll('#hw [data-z="-1"],#hwSmall').forEach(b=>b.disabled=hwSz===0);document.querySelectorAll('#hw [data-z="1"],#hwBig').forEach(b=>b.disabled=hwSz===HW_SIZES.length-1);
+  if(!HW)return;const k=h/old;
+  HW.pads.forEach(p=>{if(k!==1)p.strokes=p.strokes.map(st=>st.map(([x,y,t])=>[x*k,y*k,t]));p.cv.style.height=h+'px'});
+  requestAnimationFrame(()=>HW.pads.forEach(p=>p.size()))}
 const HW_URL='https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8';
 async function recognize(strokes,w,h){
   const body={options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(w),writing_area_height:Math.round(h)},ink:strokes.map(s=>[s.map(p=>Math.round(p[0])),s.map(p=>Math.round(p[1])),s.map(p=>p[2])]),language:'en',max_num_results:8}]};
@@ -299,7 +310,7 @@ function makePad(i){const wrap=document.createElement('div');wrap.className='pad
   function draw(){const r=cv.getBoundingClientRect(),W=r.width,H=r.height;ctx.clearRect(0,0,W,H);
     const ys=[.2,.42,.68,.88].map(k=>k*H);ctx.lineWidth=1.5;
     ys.forEach((y,k)=>{ctx.beginPath();ctx.setLineDash(k===1?[8,8]:[]);ctx.strokeStyle=k===2?'#f08c8c':'#9fb6d6';ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()});ctx.setLineDash([]);
-    ctx.strokeStyle='#1b2a4a';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.strokeStyle='#1b2a4a';ctx.lineWidth=Math.max(4,Math.round(H*.03));ctx.lineCap='round';ctx.lineJoin='round';
     P.strokes.forEach(s=>{ctx.beginPath();s.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(s.length===1)ctx.lineTo(s[0][0]+.1,s[0][1]);ctx.stroke()})}
   const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,Date.now()-t0]};
   cv.addEventListener('pointerdown',e=>{e.preventDefault();if(!t0)t0=Date.now();cv.setPointerCapture(e.pointerId);cur=[pt(e)];P.strokes.push(cur);setState('');draw()});
@@ -317,7 +328,7 @@ function hwShow(){const it=HW.list[HW.i],word=HW.mode==='word';const t=word?it[0
   $('#hwPic').textContent=word?pic(it):'💬';$('#hwTarget').textContent=t;$('#hwTarget').classList.remove('hide');$('#hwZh').textContent=word?it[1]:it[2];
   $('#hwTarget').style.fontSize=word?'56px':'38px';$('#hwN').textContent=`${HW.i+1} / ${HW.list.length}`;
   $('#hwHow').textContent=word?'在下面 3 條線上，每條寫一次這個單字。3 次都寫得看得懂，就 +1 點。太潦草、看不出來就不算分喔！':'在下面 3 條線上，每條寫一次這個句子。每寫對一次 +1 點（最多 3 點）。太潦草、看不出來就不算分喔！';
-  $('#hwFb').textContent='';$('#hwFb').className='fb';HW.pads.forEach(p=>{p.clear();p.cv.style.height=word?'150px':'170px'});requestAnimationFrame(()=>HW.pads.forEach(p=>p.size()));
+  $('#hwFb').textContent='';$('#hwFb').className='fb';HW.pads.forEach(p=>{p.clear();p.cv.style.height=HW_SIZES[hwSz][0]+'px'});hwSetSize(0);
   const g=PT();let done=[];try{const log=g?g.load().log:[];done=[0,1,2].filter(i=>log.some(r=>r.key===hwKey(i)))}catch(e){}
   if(word&&done.length){$('#hwFb').textContent='今天這個單字已經拿過點數了，還是可以再練習。';$('#hwFb').className='fb'}
   if(!word&&done.length)$('#hwFb').textContent=`這個句子今天已經拿過 ${done.length} 點。`;
@@ -341,7 +352,8 @@ function hwAward(){const it=HW.list[HW.i],word=HW.mode==='word';const ok=HW.pads
   else{let got=0;HW.pads.forEach((p,i)=>{if(p.state==='ok'&&!p.paid){p.paid=true;got+=giveEng(1,`英語手寫句子：${it[1]}（第 ${i+1} 次）`,hwKey(i))}});
     if(got){tone(true);sayZh(`寫對了，加${got}點！`)}else if(bad){tone(false);sayZh('紅色的那一條看不清楚，擦掉再寫一次。')}
     $('#hwFb').textContent=`寫對 ${ok} 次${got?`，+${got} 點`:''}`+(bad?`；紅色的 ${bad} 條看不清楚，擦掉再寫。`:'');$('#hwFb').className=bad?'fb no':'fb ok'}}
-$('#hwCheck').onclick=hwCheck;$('#hwClear').onclick=()=>HW.pads.forEach(p=>p.clear());
+$('#hwCheck').onclick=hwCheck;$('#hwSmall').onclick=()=>hwSetSize(-1);$('#hwBig').onclick=()=>hwSetSize(1);
+document.querySelectorAll('#hw [data-z]').forEach(b=>b.onclick=()=>hwSetSize(+b.dataset.z));$('#hwClear').onclick=()=>HW.pads.forEach(p=>p.clear());
 $('#hwSay').onclick=()=>{const it=HW.list[HW.i];sayEn(HW.mode==='word'?it[0]:it[1],true)};
 $('#hwHide').onclick=()=>$('#hwTarget').classList.toggle('hide');
 $('#hwNext').onclick=()=>{HW.i=(HW.i+1)%HW.list.length;hwShow()};$('#hwPrev').onclick=()=>{HW.i=(HW.i-1+HW.list.length)%HW.list.length;hwShow()};
