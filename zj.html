@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>造句練習</title>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;--red:#e04e2b;--ok:#2f9e44;--sun:#ffc34d;--bad:#c62f2f;--blue:#1c7ed6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.5 "LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.hidden{display:none!important}
+main{padding:18px max(2.5vw,14px) 40px;max-width:1200px;margin:0 auto}
+h2{font-size:30px;margin:4px 0 12px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#back{min-height:52px;border-radius:14px;border:2px solid var(--ink);background:var(--paper);padding:0 18px;font-size:20px}
+.ptbar{margin-left:auto;background:#fff;border:2px solid var(--line);border-radius:999px;padding:6px 16px;font-size:18px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.card{background:var(--paper);border:3px solid var(--line);border-radius:22px;padding:18px 20px;text-align:left;display:flex;gap:16px;align-items:center;min-height:120px}
+.card b{display:block;font-size:27px}.card span{font-size:18px;color:var(--soft)}
+.card .ic{flex:none;width:76px;height:76px;border-radius:18px;background:var(--sun);display:grid;place-items:center;font-size:38px}
+.box{background:var(--paper);border:3px solid var(--line);border-radius:22px;padding:18px 20px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.chip{min-height:54px;min-width:64px;padding:6px 16px;border-radius:28px;border:3px solid var(--line);background:#fff;font-size:21px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.go{min-height:64px;padding:0 34px;border:0;border-radius:18px;background:var(--red);color:#fff;font-size:26px;font-weight:700}
+.btn{min-height:54px;padding:0 18px;border-radius:16px;border:3px solid var(--ink);background:var(--paper);font-size:21px}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.btn.soft{border-color:var(--line);background:#fff}
+.play{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.9fr);gap:18px;align-items:start}
+@media (max-width:860px){.play{grid-template-columns:1fr}}
+.q{background:var(--paper);border:3px solid var(--line);border-radius:24px;padding:18px 20px;text-align:center}
+.qn{font-size:18px;color:var(--soft)}
+.word{display:inline-flex;gap:4px;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.word .c{display:inline-flex;align-items:center;gap:2px}
+.word .c b{font-size:clamp(56px,8vw,84px);line-height:1.1}
+.word .c i{font-style:normal;writing-mode:vertical-rl;font-size:clamp(15px,2vw,19px);letter-spacing:-1px;color:var(--soft);line-height:1}
+.pat{font-size:clamp(40px,6vw,62px);font-weight:700;color:var(--red);line-height:1.2;margin:8px 0}
+.mean{font-size:19px;color:var(--soft);margin:4px 0 8px}
+.hint{background:#fff7e6;border:2px dashed #ffc078;border-radius:16px;padding:10px 14px;text-align:left;font-size:19px;margin-top:10px}
+.hint b{color:var(--red)}
+textarea#ta{width:100%;min-height:150px;border:3px solid var(--line);border-radius:18px;padding:12px 14px;font-size:32px;line-height:1.5;background:#fff;resize:vertical}
+textarea#ta:focus{outline:none;border-color:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.punc{display:flex;gap:6px;flex-wrap:wrap}
+.punc button{min-width:56px;min-height:54px;border-radius:14px;border:3px solid var(--line);background:#fff;font-size:30px;font-weight:700}
+.fb{border-radius:18px;padding:12px 16px;margin-top:12px;font-size:21px;text-align:left}
+.fb.ok{background:#ebfbee;border:3px solid #8ce99a}
+.fb.no{background:#fff5f5;border:3px solid #ffa8a8}
+.fb ul{margin:6px 0 0;padding-left:0;list-style:none}
+.fb li{margin:4px 0}
+.big{font-size:54px;font-weight:700;text-align:center}
+/* 手寫 */
+.hwbox{background:#fff;border:3px solid var(--line);border-radius:22px;padding:12px}
+.hwcv{width:100%;aspect-ratio:1/1;max-height:360px;touch-action:none;border-radius:14px;background:#fffdf8;display:block;margin:0 auto}
+.cands{display:flex;flex-wrap:wrap;gap:8px;min-height:62px;margin:8px 0}
+.cands button{min-width:62px;min-height:62px;border-radius:14px;border:3px solid var(--line);background:#fff7e6;font-size:36px;font-weight:700}
+.cands button:first-child{border-color:var(--red)}
+.hwrow{display:flex;gap:8px;flex-wrap:wrap}
+.book li{background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px 14px;margin:8px 0;list-style:none}
+.book{padding:0;margin:0}
+.book .t{font-size:24px}
+.book small{color:var(--soft)}
+.tag{display:inline-block;border-radius:999px;padding:0 10px;font-size:16px;font-weight:700;margin-right:6px}
+.tag.ok{background:#d3f9d8;color:#2b8a3e}.tag.fix{background:#fff3bf;color:#a15c00}.tag.wait{background:#e7f5ff;color:#1864ab}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3b2418;color:#fff;padding:10px 20px;border-radius:999px;font-size:19px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <button id="back" class="hidden" type="button">← 回造句選單</button>
+    <h2 id="ttl" style="margin:0">✍️ 造句練習</h2>
+    <span class="ptbar" id="ptbar">今天造句 ⭐ 0 / 10</span>
+  </div>
+
+  <!-- 首頁 -->
+  <section id="home">
+    <div class="cards">
+      <button class="card" type="button" id="cWord"><span class="ic">📘</span><span><b>用生字造句</b><span>從課本每一課的生字詞語，一次練 5 句</span></span></button>
+      <button class="card" type="button" id="cPat"><span class="ic">🧩</span><span><b>照樣造句</b><span>因為……所以……、一……就……等常考句型</span></span></button>
+      <button class="card" type="button" id="cBook"><span class="ic">📒</span><span><b>我的造句本</b><span>看寫過的句子、爸媽的批改，送給爸媽看</span></span></button>
+    </div>
+    <div class="box" style="margin-top:16px">
+      <b>怎麼得分？</b>
+      <p style="margin:6px 0 0;font-size:19px">每寫好一句通過檢查 <b>+1 點</b>（同一個詞一天只算一次），每天造句最多 <b id="capN">10</b> 點。寫完可以送給爸爸媽媽批改，寫得好爸媽還會加分喔！</p>
+    </div>
+  </section>
+
+  <!-- 選課 -->
+  <section id="setup" class="hidden">
+    <div class="box">
+      <b id="setupQ">要練哪一課的生字？</b>
+      <div class="chips" id="setupChips"></div>
+      <button class="go" id="setupGo" type="button">開始造句 ✍️</button>
+    </div>
+  </section>
+
+  <!-- 練習 -->
+  <section id="play" class="hidden">
+    <div class="play">
+      <div>
+        <div class="q">
+          <div class="qn" id="qn">第 1 / 5 題</div>
+          <div id="qTarget"></div>
+          <div class="mean" id="qMean"></div>
+          <div class="tools" style="justify-content:center;margin:4px 0 0">
+            <button class="btn soft" id="sayW" type="button">🔊 唸給我聽</button>
+            <button class="btn soft" id="hintBtn" type="button">💡 提示</button>
+          </div>
+          <div class="hint hidden" id="hint"></div>
+        </div>
+        <div class="box" style="margin-top:14px">
+          <textarea id="ta" placeholder="在這裡寫句子…（可以打字、用說的、或用右邊手寫）"></textarea>
+          <div class="tools">
+            <div class="punc">
+              <button type="button" data-p="，">，</button>
+              <button type="button" data-p="。">。</button>
+              <button type="button" data-p="！">！</button>
+              <button type="button" data-p="？">？</button>
+              <button type="button" data-p="「">「</button>
+              <button type="button" data-p="」">」</button>
+            </div>
+            <button class="btn soft" id="bs" type="button">⌫ 刪一字</button>
+            <button class="btn soft" id="clr" type="button">🗑 全部清掉</button>
+          </div>
+          <div class="tools">
+            <button class="btn blue" id="mic" type="button">🎤 用說的</button>
+            <button class="btn ok" id="chk" type="button" style="flex:1 1 200px">✅ 檢查我的句子</button>
+            <button class="btn soft" id="skip" type="button">跳過這題 →</button>
+          </div>
+          <div id="fb"></div>
+        </div>
+      </div>
+      <div class="hwbox">
+        <b>✍️ 手寫一個字</b> <small style="color:var(--soft)">寫完會自動找字，點正確的字放進句子</small>
+        <canvas class="hwcv" id="hwcv"></canvas>
+        <div class="cands" id="cands"></div>
+        <div class="hwrow">
+          <button class="btn soft" id="hwClr" type="button">擦掉重寫</button>
+          <button class="btn soft" id="hwUndo" type="button">↶ 上一筆</button>
+        </div>
+        <p id="hwMsg" style="font-size:16px;color:var(--soft);margin:8px 0 0"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="result" class="hidden">
+    <div class="box" id="resBody"></div>
+  </section>
+
+  <!-- 造句本 -->
+  <section id="bookSec" class="hidden">
+    <div class="box">
+      <div class="tools" style="margin-top:0">
+        <button class="btn main" id="sendAll" type="button">📤 把還沒給爸媽看的句子送去批改</button>
+      </div>
+      <ul class="book" id="bookList"></ul>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const P=()=>{try{return parent.gyPts||null}catch(e){return null}};
+const FB=()=>{try{return parent.gyFB||null}catch(e){return null}};
+function say(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2600)}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('zj.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('zj.'+k,JSON.stringify(v))}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const HAN=/[\u3400-\u9fff]/g;
+const hanCount=s=>(String(s).match(HAN)||[]).length;
+
+/* ---------- 句型 ---------- */
+const PATS=[
+ {p:'因為……所以……',k:[['因為'],['所以']],ex:'因為下雨了，所以我們沒有去公園。',h:'先說「為什麼」，再說「結果」。'},
+ {p:'一……就……',k:[['一'],['就']],ex:'放學鐘聲一響，同學們就跑出教室。',h:'前面的事情一發生，後面的事情馬上跟著發生。'},
+ {p:'雖然……但是……',k:[['雖然'],['但是','可是']],ex:'雖然外面很冷，但是爺爺還是早起運動。',h:'前後兩件事是「相反」的。'},
+ {p:'先……再……',k:[['先'],['再','然後']],ex:'我先寫完功課，再去公園玩。',h:'說出兩件事的順序。'},
+ {p:'一邊……一邊……',k:[['一邊'],['一邊']],ex:'妹妹一邊唱歌，一邊畫畫。',h:'同一個人同時做兩件事。'},
+ {p:'不但……而且……',k:[['不但'],['而且','還']],ex:'這顆蘋果不但很大，而且很甜。',h:'後面要比前面「更多一點」。'},
+ {p:'如果……就……',k:[['如果'],['就']],ex:'如果明天天氣好，我們就去爬山。',h:'前面是「假設」，後面是會發生的事。'},
+ {p:'明明……卻……',k:[['明明'],['卻']],ex:'弟弟明明吃飽了，卻還想吃蛋糕。',h:'後面的事和前面「想不到的相反」。'},
+ {p:'……越來越……',k:[['越來越']],ex:'天氣越來越冷了，我要多穿一件外套。',h:'說出慢慢改變的樣子。'},
+ {p:'……像……一樣',k:[['像'],['一樣']],ex:'天上的白雲像棉花糖一樣。',h:'把一樣東西比成另一樣東西。'},
+ {p:'有的……有的……',k:[['有的'],['有的']],ex:'公園裡的人有的在跑步，有的在散步。',h:'說出一群人或東西各自不一樣。'},
+ {p:'只要……就……',k:[['只要'],['就']],ex:'只要每天練習，就會越寫越好。',h:'做到前面的事，後面就會發生。'},
+ {p:'……終於……',k:[['終於']],ex:'努力了好久，我終於學會騎腳踏車了。',h:'等了很久或努力很久以後才做到。'},
+ {p:'……，因為……',k:[['因為']],ex:'我今天好開心，因為媽媽帶我去動物園。',h:'先說結果，再用「因為」說原因（「因為」不能放在最前面）。',notStart:'因為'},
+ {p:'……好像……',k:[['好像']],ex:'小狗趴在地上，好像睡著了。',h:'看起來像是怎麼樣。'},
+ {p:'又……又……',k:[['又'],['又']],ex:'這顆西瓜又大又甜。',h:'一樣東西有兩個特點。'},
+];
+
+/* ---------- 課本資料 ---------- */
+let DATA=null, ZY={}, CZ={};
+async function loadData(){
+  if(DATA)return DATA;
+  const r=await fetch('data.json');DATA=await r.json();
+  Object.entries(DATA.lex||{}).forEach(([ch,L])=>['s','e','i'].forEach(k=>(L[k]||[]).forEach(([w,z])=>{if(!ZY[w])ZY[w]=z;const zs=String(z).split(/\s+/);if(zs.length===w.length)[...w].forEach((c,i)=>{if(c===ch&&!CZ[c])CZ[c]=zs[i];else if(!CZ[c])CZ['~'+c]=CZ['~'+c]||zs[i]})})));
+  return DATA}
+let KNOWN=null;
+function lessonWords(n){
+  if(!KNOWN){KNOWN=new Set('我你他她它們的是在有和了很好大小天上下人家里裡去來說看要會就也都不一二三四五六七八九十個子日月水火山木花草爸媽哥姐弟妹學校老師同吃喝玩走跑跳開心快樂今明昨早晚中前後面東西想做寫字書');DATA.lessons.forEach(L=>[...L.chars].forEach(c=>KNOWN.add(c)));Object.values(DATA.book||{}).forEach(b=>(b.w||[]).forEach(w=>[...w].forEach(c=>KNOWN.add(c))))}
+  const L=DATA.lessons.find(x=>x.n===n);if(!L)return [];
+  const out=[],seen=new Set();
+  [...L.chars].forEach(ch=>{
+    const b=(DATA.book||{})[ch],lx=(DATA.lex||{})[ch]||{};
+    const easy=w=>[...w].every(c=>KNOWN.has(c));
+    const cand=[...(b&&b.w||[]),...[...(lx.s||[]),...(lx.e||[])].map(x=>x[0]).filter(easy).slice(0,3)].filter(w=>w&&w.length>=2&&w.length<=3&&w.includes(ch));
+    cand.forEach((w,i)=>{if(!seen.has(w)){seen.add(w);out.push({w,ch,book:!!(b&&b.w&&b.w.includes(w)),m:b&&b.m||''})}});
+  });
+  return out}
+
+/* ---------- 點數 ---------- */
+const CAP=()=>{const p=P();return p?(p.rules().zjCap??10):10};
+const dk=()=>{const p=P();if(p)return p.dk();const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function used(){const p=P();return p?p.capUsed('zj'):0}
+function renderPt(){$('#ptbar').textContent=`今天造句 ⭐ ${used()} / ${CAP()}`;$('#capN').textContent=CAP()}
+function award(it){
+  const p=P();if(!p)return 0;
+  const left=CAP()-used();if(left<=0)return -1;
+  const key=`zj-${dk()}-${it.kind}-${it.kind==='w'?it.w:it.p}`;
+  return p.add(1,`造句：${it.kind==='w'?it.w:it.p}`,key,'zj')||0}
+
+/* ---------- 畫面切換 ---------- */
+function show(id,title){['home','setup','play','result','bookSec'].forEach(k=>$('#'+k).classList.toggle('hidden',k!==id));
+  $('#ttl').textContent=title||'✍️ 造句練習';$('#back').classList.toggle('hidden',id==='home');renderPt();window.scrollTo(0,0)}
+$('#back').onclick=()=>{stopMic();show('home')};
+
+/* ---------- 選課／選句型 ---------- */
+let pickKind='w', pickLesson=store.get('lesson',12);
+$('#cWord').onclick=async()=>{
+  pickKind='w';show('setup','📘 用生字造句');$('#setupQ').textContent='要練哪一課的生字？';
+  try{await loadData()}catch(e){toast('課本資料載入失敗，請檢查網路');return}
+  $('#setupChips').innerHTML=DATA.lessons.map(L=>`<button class="chip" type="button" data-n="${L.n}" aria-pressed="${L.n===pickLesson}">第 ${L.n} 課 ${esc(L.title)}</button>`).join('');
+};
+$('#cPat').onclick=()=>{
+  pickKind='p';show('setup','🧩 照樣造句');$('#setupQ').textContent='選想練的句型（可以多選，不選就隨機 5 個）';
+  const sel=new Set(store.get('pats',[]));
+  $('#setupChips').innerHTML=PATS.map((x,i)=>`<button class="chip" type="button" data-i="${i}" aria-pressed="${sel.has(i)}">${esc(x.p)}</button>`).join('');
+};
+$('#setupChips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+  if(pickKind==='w'){$('#setupChips').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));pickLesson=+b.dataset.n;store.set('lesson',pickLesson)}
+  else{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')}};
+$('#setupGo').onclick=()=>{
+  let items;
+  if(pickKind==='w'){
+    const ws=lessonWords(pickLesson);if(!ws.length){toast('這一課沒有詞語資料');return}
+    const book=shuffle(ws.filter(x=>x.book)),rest=shuffle(ws.filter(x=>!x.book));
+    const chosen=[],chars=new Set();
+    [...book,...rest].forEach(x=>{if(chosen.length<5&&!chars.has(x.ch)){chosen.push(x);chars.add(x.ch)}});
+    items=chosen.map(x=>({kind:'w',w:x.w,m:x.m,lesson:pickLesson}));
+  }else{
+    const sel=[...$('#setupChips').querySelectorAll('.chip[aria-pressed=true]')].map(c=>+c.dataset.i);store.set('pats',sel);
+    const pool=sel.length?sel:shuffle(PATS.map((_,i)=>i)).slice(0,5);
+    items=pool.map(i=>({kind:'p',...PATS[i]}));
+  }
+  startPlay(items)};
+
+/* ---------- 練習 ---------- */
+let S=null;
+function startPlay(items){S={items,i:0,done:[]};show('play',items[0].kind==='w'?`📘 第 ${items[0].lesson} 課生字造句`:'🧩 照樣造句');renderQ();requestAnimationFrame(hwSize)}
+function zyOf(w){const z=ZY[w];if(z){const a=z.split(/\s+/);if(a.length===w.length)return a}return [...w].map(c=>CZ[c]||CZ['~'+c]||'')}
+function renderQ(){
+  const it=S.items[S.i];$('#qn').textContent=`第 ${S.i+1} / ${S.items.length} 題`;
+  if(it.kind==='w'){
+    const zs=zyOf(it.w);
+    $('#qTarget').innerHTML=`<div class="qn">用這個詞造一個句子</div><div class="word">${[...it.w].map((c,k)=>`<span class="c"><b>${esc(c)}</b>${zs[k]?`<i>${esc(zs[k])}</i>`:''}</span>`).join('')}</div>`;
+    $('#qMean').textContent=it.m?`課本說明：${it.m}`:'';
+  }else{
+    $('#qTarget').innerHTML=`<div class="qn">照著句型寫一個句子</div><div class="pat">${esc(it.p)}</div>`;
+    $('#qMean').textContent=it.h||'';
+  }
+  $('#hint').classList.add('hidden');$('#ta').value='';$('#fb').innerHTML='';$('#chk').disabled=false;hwClear();
+  setTimeout(()=>sayTarget(),300)}
+function sayTarget(){const it=S&&S.items[S.i];if(!it)return;say(it.kind==='w'?`用「${it.w}」造一個句子`:`照樣造句，${it.p.replace(/……/g,'，')}`)}
+$('#sayW').onclick=sayTarget;
+$('#hintBtn').onclick=()=>{const it=S.items[S.i],h=$('#hint');
+  if(it.kind==='w'){
+    const W=it.w;
+    h.innerHTML=`<b>可以這樣想：</b><br>① <b>誰</b>？（我、媽媽、小狗……）<br>② <b>在哪裡、什麼時候</b>？（在公園、今天早上……）<br>③ <b>做什麼、怎麼樣</b>？要用到「<b>${esc(W)}</b>」<br><span style="color:var(--soft)">例如：「我＋今天＋……${esc(W)}……。」</span>`;
+  }else h.innerHTML=`<b>範例：</b>${esc(it.ex)}<br><span style="color:var(--soft)">${esc(it.h||'')}</span>`;
+  h.classList.toggle('hidden');};
+document.querySelectorAll('.punc button').forEach(b=>b.onclick=()=>insert(b.dataset.p));
+function insert(t){const ta=$('#ta'),s=ta.selectionStart??ta.value.length,e=ta.selectionEnd??ta.value.length;ta.value=ta.value.slice(0,s)+t+ta.value.slice(e);const p=s+t.length;try{ta.setSelectionRange(p,p)}catch(err){}$('#fb').innerHTML=''}
+$('#bs').onclick=()=>{const ta=$('#ta'),s=ta.selectionStart??ta.value.length;if(s>0){const a=[...ta.value.slice(0,s)];a.pop();const left=a.join('');ta.value=left+ta.value.slice(s);try{ta.setSelectionRange(left.length,left.length)}catch(e){}}};
+$('#clr').onclick=()=>{if(!$('#ta').value||confirm('要把整個句子清掉嗎？')){$('#ta').value='';$('#fb').innerHTML=''}};
+$('#skip').onclick=()=>{stopMic();S.done.push({...S.items[S.i],text:'',ok:false,skip:true});next()};
+
+/* ---------- 檢查 ---------- */
+function findOrder(t,keys){let pos=0;const hits=[];
+  for(const alts of keys){let best=-1,len=0;for(const a of alts){const j=t.indexOf(a,pos);if(j>=0&&(best<0||j<best)){best=j;len=a.length}}
+    if(best<0)return {ok:false,miss:alts};hits.push([best,len]);pos=best+len}
+  return {ok:true,hits}}
+function check(it,raw){
+  const t=raw.replace(/\s+/g,'').trim(),n=hanCount(t),items=[];let ok=true;
+  const bad=(m)=>{items.push(['✗',m]);ok=false},good=m=>items.push(['✓',m]);
+  if(!t)return {ok:false,items:[['✗','還沒有寫句子喔！']]};
+  if(it.kind==='w'){
+    if(t.includes(it.w))good(`有用到「${it.w}」`);else bad(`句子裡要有「${it.w}」這個詞`);
+    const need=Math.max(6,it.w.length+4);
+    if(n>=need)good(`句子夠長（${n} 個字）`);else bad(`句子太短了，至少寫 ${need} 個字（現在 ${n} 個）`);
+    if(t.replace(/[，。！？「」、]/g,'')===it.w)bad('不能只寫這個詞，要寫成一句話');
+  }else{
+    const r=findOrder(t,it.k);
+    if(r.ok)good(`有用到「${it.k.map(a=>a[0]).join('……')}」，順序也對`);else bad(`句子裡要有「${r.miss.join('」或「')}」，而且順序要和句型一樣`);
+    if(it.notStart&&t.startsWith(it.notStart))bad(`「${it.notStart}」不能放在最前面，要先說結果喔`);
+    if(r.ok){const kw=it.k.reduce((a,x,i)=>a+x[0].length,0),rest=n-kw;
+      if(rest>=6)good('句型裡的空格都有填內容');else bad('句型中間要多寫一點內容喔');}
+    if(n<8)bad(`句子太短了，至少寫 8 個字（現在 ${n} 個）`);
+  }
+  if(/(.)\1\1\1/.test(t.replace(/[，。！？]/g,'')))bad('同一個字不要一直重複喔');
+  if(/[。！？]」?$/.test(t))good('最後有標點符號');else{bad('句子最後要加「。」「！」或「？」');}
+  if(it.kind==='p'&&it.k.length>1&&!/[，,]/.test(t)&&n>=10)items.push(['💡','長句子中間可以加一個「，」，讀起來更清楚']);
+  return {ok,items,t}}
+$('#chk').onclick=()=>{
+  stopMic();const it=S.items[S.i],r=check(it,$('#ta').value);
+  const list=`<ul>${r.items.map(([m,x])=>`<li>${m==='✓'?'✅':m==='✗'?'❌':'💡'} ${esc(x)}</li>`).join('')}</ul>`;
+  if(r.ok){
+    const got=award(it);
+    const ptMsg=got>0?`🌟 +${got} 點！`:got<0?`（今天造句已經拿到 ${CAP()} 點上限，還是很棒！）`:'（這個今天已經加過分囉）';
+    $('#fb').innerHTML=`<div class="fb ok"><div style="font-size:30px;font-weight:700">🎉 寫得很好！${ptMsg}</div>${list}<div class="tools"><button class="btn ok" id="nextQ" type="button">下一題 →</button><button class="btn soft" id="sayMine" type="button">🔊 唸我的句子</button></div></div>`;
+    S.done.push({...it,text:r.t,ok:true});saveBook(it,r.t);
+    $('#chk').disabled=true;
+    say('寫得很好！你的句子是，'+r.t);
+    $('#nextQ').onclick=next;$('#sayMine').onclick=()=>say(r.t);renderPt();
+  }else{
+    const fix=!/[。！？]」?$/.test(r.t||'')&&r.t;
+    $('#fb').innerHTML=`<div class="fb no"><b>再改一下就好了：</b>${list}${fix?'<div class="tools"><button class="btn soft" id="addDot" type="button">幫我在最後加上「。」</button></div>':''}</div>`;
+    if(fix)$('#addDot').onclick=()=>{$('#ta').value=$('#ta').value.replace(/\s+$/,'')+'。';$('#chk').click()};
+    const first=r.items.find(x=>x[0]==='✗');if(first)say(first[1]);
+  }};
+function next(){stopMic();S.i++;if(S.i<S.items.length)renderQ();else finish()}
+function finish(){
+  const ok=S.done.filter(x=>x.ok);
+  show('result','完成了！');
+  $('#resBody').innerHTML=`<div class="big">${ok.length} / ${S.items.length} 句</div>
+   <p style="text-align:center">今天造句已經拿到 ⭐ ${used()} / ${CAP()} 點</p>
+   ${ok.length?`<ul class="book">${ok.map(x=>`<li><span class="tag wait">${esc(x.kind==='w'?x.w:x.p)}</span><span class="t">${esc(x.text)}</span></li>`).join('')}</ul>`:''}
+   <div class="tools" style="justify-content:center">
+     ${ok.length?'<button class="btn main" id="resSend" type="button">📤 送給爸媽批改</button>':''}
+     <button class="btn ok" id="resAgain" type="button">再練 5 句</button>
+     <button class="btn soft" id="resBook" type="button">📒 看造句本</button>
+   </div>`;
+  say(ok.length===S.items.length?'全部寫完了，太棒了！要不要送給爸爸媽媽看？':'寫完了，繼續加油！');
+  const again=S.items[0].kind==='w'?()=>{$('#cWord').click();setTimeout(()=>$('#setupGo').click(),400)}:()=>{$('#cPat').click();$('#setupGo').click()};
+  if($('#resSend'))$('#resSend').onclick=()=>sendToParent();
+  $('#resAgain').onclick=again;$('#resBook').onclick=openBook}
+
+/* ---------- 造句本 & 給爸媽批改 ---------- */
+function saveBook(it,text){const B=store.get('book',[]);B.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),kind:it.kind,target:it.kind==='w'?it.w:it.p,text,sent:false,rv:null});store.set('book',B.slice(0,200))}
+async function sendToParent(){
+  const fb=FB();if(!fb||!fb.getUser||!fb.getUser()){toast('請先在最上面按「登入」，才能送給爸爸媽媽');return}
+  const B=store.get('book',[]),todo=B.filter(x=>!x.sent).slice(0,15);
+  if(!todo.length){toast('句子都已經送給爸媽了');return}
+  try{
+    await fb.sendCommand({type:'kid_zj',label:'女兒造句',items:todo.map(x=>({id:x.id,target:x.target,text:x.text,kind:x.kind}))});
+    todo.forEach(x=>x.sent=Date.now());store.set('book',B);
+    toast(`📤 已經把 ${todo.length} 句送給爸爸媽媽批改囉！`);say('送給爸爸媽媽了，等一下就會看到批改喔');
+    if(!$('#bookSec').classList.contains('hidden'))renderBook();
+  }catch(e){toast('傳送失敗：'+(e.message||e))}}
+function renderBook(){
+  const B=store.get('book',[]);
+  $('#bookList').innerHTML=B.length?B.map(x=>{
+    const tag=x.rv?(x.rv.ok?'<span class="tag ok">✓ 爸媽說很好</span>':'<span class="tag fix">✏️ 爸媽有建議</span>'):x.sent?'<span class="tag wait">已送出，等批改</span>':'<span class="tag wait">還沒給爸媽看</span>';
+    const d=new Date(x.at);
+    return `<li><div><span class="tag" style="background:#fff0d9">${esc(x.target)}</span>${tag}<small>${d.getMonth()+1}/${d.getDate()}</small></div>
+      <div class="t">${esc(x.text)}</div>${x.rv&&x.rv.fix?`<div style="color:#a15c00">👉 爸媽建議：${esc(x.rv.fix)}</div>`:''}</li>`}).join(''):'<li>還沒有寫過句子，快去練習吧！</li>'}
+function openBook(){show('bookSec','📒 我的造句本');renderBook()}
+$('#cBook').onclick=openBook;$('#sendAll').onclick=sendToParent;
+/* 平板主畫面收到爸媽批改後呼叫 */
+window.zjApplyReview=function(marks){const B=store.get('book',[]);(marks||[]).forEach(m=>{const x=B.find(b=>b.id===m.id);if(x)x.rv={ok:!!m.ok,fix:m.fix||'',at:Date.now()}});store.set('book',B);if(!$('#bookSec').classList.contains('hidden'))renderBook()};
+
+/* ---------- 用說的 ---------- */
+let rec=null;
+function stopMic(){if(rec){try{rec.stop()}catch(e){}rec=null}$('#mic').textContent='🎤 用說的'}
+$('#mic').onclick=()=>{
+  if(rec){stopMic();return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('這台平板不支援語音輸入，可以用手寫或打字');return}
+  rec=new SR();rec.lang='zh-TW';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=e=>{let t=e.results[0][0].transcript.replace(/\s+/g,'');if(t&&!/[。！？]$/.test(t))t+='。';const ta=$('#ta');ta.value=ta.value.replace(/[。]$/,'')+t;$('#fb').innerHTML='';toast('聽到了：'+t)};
+  rec.onerror=e=>{toast(e.error==='not-allowed'?'請允許使用麥克風':'沒有聽清楚，再說一次')};
+  rec.onend=()=>{rec=null;$('#mic').textContent='🎤 用說的'};
+  try{rec.start();$('#mic').textContent='⏹ 說完了';toast('請說出你的句子…')}catch(e){rec=null}};
+
+/* ---------- 手寫一個字 ---------- */
+const cv=$('#hwcv'),ctx=cv.getContext('2d');let strokes=[],cur=null,t0=0,hwTimer=null,hwSeq=0;
+function hwSize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);hwDraw()}
+addEventListener('resize',hwSize);
+function hwDraw(){const r=cv.getBoundingClientRect(),W=r.width,H=r.height;ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='#f3b5a5';ctx.lineWidth=2;ctx.strokeRect(4,4,W-8,H-8);
+  ctx.setLineDash([8,8]);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(W/2,4);ctx.lineTo(W/2,H-4);ctx.moveTo(4,H/2);ctx.lineTo(W-4,H/2);ctx.moveTo(4,4);ctx.lineTo(W-4,H-4);ctx.moveTo(W-4,4);ctx.lineTo(4,H-4);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#1b2a4a';ctx.lineWidth=Math.max(5,W*.025);ctx.lineCap='round';ctx.lineJoin='round';
+  strokes.forEach(s=>{ctx.beginPath();s.forEach((p,j)=>j?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));if(s.length===1)ctx.lineTo(s[0][0]+.1,s[0][1]);ctx.stroke()})}
+const pt=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,Date.now()-t0]};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(hwTimer);if(!t0)t0=Date.now();cv.setPointerCapture(e.pointerId);cur=[pt(e)];strokes.push(cur);hwDraw()});
+cv.addEventListener('pointermove',e=>{if(!cur)return;e.preventDefault();cur.push(pt(e));hwDraw()});
+const up=()=>{if(!cur)return;cur=null;clearTimeout(hwTimer);hwTimer=setTimeout(hwRecog,650)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function hwClear(){strokes=[];t0=0;clearTimeout(hwTimer);$('#cands').innerHTML='';$('#hwMsg').textContent='';hwDraw()}
+$('#hwClr').onclick=hwClear;
+$('#hwUndo').onclick=()=>{strokes.pop();hwDraw();if(strokes.length){clearTimeout(hwTimer);hwTimer=setTimeout(hwRecog,300)}else $('#cands').innerHTML=''};
+const HW_URL='https://inputtools.google.com/request?ime=handwriting&app=mobilesearch&cs=1&oe=UTF-8';
+async function hwRecog(){
+  if(!strokes.length)return;const seq=++hwSeq,r=cv.getBoundingClientRect();
+  const body={options:'enable_pre_space',requests:[{writing_guide:{writing_area_width:Math.round(r.width),writing_area_height:Math.round(r.height)},ink:strokes.map(s=>[s.map(p=>Math.round(p[0])),s.map(p=>Math.round(p[1])),s.map(p=>p[2])]),language:'zh_TW',max_num_results:10}]};
+  try{
+    const res=await fetch(HW_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await res.json();if(seq!==hwSeq)return;
+    const list=(j&&j[0]==='SUCCESS'&&j[1]&&j[1][0]&&j[1][0][1])||[];
+    const one=[...new Set(list.map(x=>[...x][0]).filter(c=>c&&/[\u3400-\u9fff，。！？]/.test(c)))].slice(0,8);
+    $('#cands').innerHTML=one.map(c=>`<button type="button">${esc(c)}</button>`).join('');
+    $('#hwMsg').textContent=one.length?'點正確的字放進句子；找不到就擦掉再寫一次':'看不出來是什麼字，寫大一點、工整一點再試試';
+  }catch(e){if(seq===hwSeq)$('#hwMsg').textContent='手寫辨識需要網路，現在連不上，可以先用打字或用說的'}}
+$('#cands').onclick=e=>{const b=e.target.closest('button');if(!b)return;insert(b.textContent);hwClear()};
+
+renderPt();
+</script>
+</body>
+</html>

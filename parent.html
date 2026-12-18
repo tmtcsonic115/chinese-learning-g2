@@ -121,6 +121,13 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .kq-reply textarea{width:100%;min-height:70px;border:1.5px solid #cbd5c0;border-radius:10px;padding:8px;font:inherit;font-size:17px;resize:vertical;box-sizing:border-box}
 .kq-reply .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .kq-reply img.att{max-width:160px;max-height:120px;border-radius:8px;border:1.5px solid #cbd5c0}
+.zj-it{background:#fffaf3;border:1.5px solid #fde3c4;border-radius:10px;padding:8px 10px;display:grid;gap:6px}
+.zj-it .s{font-size:19px}.zj-it .tg{display:inline-block;background:#ffedd5;color:#9a3412;border-radius:999px;padding:0 8px;font-size:14px;font-weight:700;margin-right:6px}
+.zj-it .ch{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.zj-it .ch button{min-height:40px;border-radius:10px;border:2px solid #d6c3ae;background:#fff;padding:0 12px;font:inherit;font-size:16px}
+.zj-it .ch button[aria-pressed=true].g{background:#16a34a;border-color:#16a34a;color:#fff}
+.zj-it .ch button[aria-pressed=true].f{background:#d97706;border-color:#d97706;color:#fff}
+.zj-it input{width:100%;border:1.5px solid #e5c9a8;border-radius:8px;padding:6px 8px;font:inherit;font-size:16px;box-sizing:border-box}
 .kq-qimg{max-width:100%;max-height:320px;border-radius:12px;border:2px solid #fdba74;cursor:zoom-in;justify-self:start}
 </style>
 </head>
@@ -399,7 +406,7 @@ const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const mins=ms=>{if(ms==null)return '時間不明';const m=Math.max(1,Math.round((ms||0)/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
 const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
-const MODE_NAME={today:'今天作業',review:'國語生字複習',homework:'國語ㄋ本',tang:'國語唐詩作業',math:'數學練習',english:'英語練習',points:'加分項目',shop:'兌換獎勵',task:'外部任務視窗'};
+const MODE_NAME={today:'今天作業',review:'國語生字複習',homework:'國語ㄋ本',tang:'國語唐詩作業',zaoju:'國語造句練習',math:'數學練習',english:'英語練習',points:'加分項目',shop:'兌換獎勵',task:'外部任務視窗'};
 
 function toast(t){
   const el=$('#toast');el.textContent=t;el.classList.add('on');
@@ -601,6 +608,13 @@ function openKidPopup(c){
     if(!c.audio)pBtn.classList.add('hidden');
     dBtn.textContent='✍️ 去回答';
     dBtn.onclick=()=>{closeKidPopup();markKidRead(c.id);const r=document.querySelector(`[data-kid-row="${c.id}"]`);if(r){r.scrollIntoView({behavior:'smooth',block:'center'});const t=r.querySelector('textarea');if(t)setTimeout(()=>t.focus(),400)}};
+  }else if(c.type==='kid_zj'){
+    $('#kpTitle').textContent=`✍️ 女兒寫了 ${(c.items||[]).length} 句造句，請你批改！`;
+    $('#kpBody').textContent=(c.items||[]).slice(0,3).map(x=>'・'+x.text).join('\n')+((c.items||[]).length>3?'\n…':'');
+    $('#kpBody').style.whiteSpace='pre-line';
+    au.classList.add('hidden');pBtn.classList.add('hidden');
+    dBtn.textContent='✍️ 去批改';
+    dBtn.onclick=()=>{closeKidPopup();markKidRead(c.id);const r=document.querySelector(`[data-kid-row="${c.id}"]`);if(r)r.scrollIntoView({behavior:'smooth',block:'center'})};
   }else if(c.type==='kid_voice'){
     dBtn.textContent='✓ 聽完了（清除音檔）';
     dBtn.onclick=()=>{closeKidPopup();markKidDone(c.id,true)};
@@ -743,6 +757,39 @@ function buildReplyBox(c,row){
   };
   row.appendChild(box);
 }
+function buildZjReview(c,row){
+  const marks=(c.items||[]).map(x=>({id:x.id,text:x.text,ok:true,fix:''}));
+  (c.items||[]).forEach((x,i)=>{
+    const d=document.createElement('div');d.className='zj-it';
+    d.innerHTML=`<div class="s"><span class="tg">${esc(x.target)}</span>${esc(x.text)}</div>
+      <div class="ch"><button type="button" class="g" aria-pressed="true">✓ 很好</button><button type="button" class="f" aria-pressed="false">✏️ 要改</button><button type="button" data-say style="margin-left:auto">🔊</button></div>
+      <input class="hidden" placeholder="寫給她的建議，例如：可以寫成「我在公園裡開心的盪鞦韆。」">`;
+    const [g,f]=d.querySelectorAll('.ch button'),inp=d.querySelector('input');
+    g.onclick=()=>{marks[i].ok=true;g.setAttribute('aria-pressed','true');f.setAttribute('aria-pressed','false');inp.classList.add('hidden')};
+    f.onclick=()=>{marks[i].ok=false;f.setAttribute('aria-pressed','true');g.setAttribute('aria-pressed','false');inp.classList.remove('hidden');inp.focus()};
+    inp.oninput=()=>{marks[i].fix=inp.value.trim()};
+    d.querySelector('[data-say]').onclick=()=>sayParent(x.text);
+    row.appendChild(d);
+  });
+  const foot=document.createElement('div');foot.className='kq-reply';
+  foot.innerHTML=`<input type="text" data-a="cm" placeholder="給她一句鼓勵（可不填），例如：今天的句子都寫得很完整！" style="width:100%;border:1.5px solid #cbd5c0;border-radius:10px;padding:8px;font:inherit;font-size:17px;box-sizing:border-box">
+    <div class="row"><span>寫得好再加分：</span>${[0,1,2,3,5].map(n=>`<button type="button" class="btn soft" data-b="${n}" aria-pressed="${n===0}" style="min-width:52px">${n?'+'+n:'不加'}</button>`).join('')}</div>
+    <div class="row"><button type="button" class="btn ok" data-a="send" style="min-height:46px;font-size:17px">📤 送出批改到平板</button></div>`;
+  let bonus=0;
+  foot.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{bonus=+b.dataset.b;foot.querySelectorAll('[data-b]').forEach(x=>{const on=x===b;x.setAttribute('aria-pressed',on);x.style.background=on?'#16a34a':'';x.style.color=on?'#fff':''})});
+  foot.querySelector('[data-b="0"]').click();
+  foot.querySelector('[data-a=send]').onclick=async ev=>{
+    const btn=ev.currentTarget,fb=window.gyFB;if(!fb){toast('同步模組載入中');return}
+    btn.disabled=true;
+    try{
+      await fb.sendCommand({type:'zj_review',ref:c.id,label:'爸媽批改造句',marks,comment:foot.querySelector('[data-a=cm]').value.trim(),bonus});
+      const okN=marks.filter(m=>m.ok).length;
+      await fb.updateCommand(c.id,{ack:true,ackAt:c.ackAt||Date.now(),answered:true,answeredAt:Date.now(),answerText:`${okN}/${marks.length} 句很好${bonus?`，加 ${bonus} 點`:''}`});
+      toast('✅ 批改已送到平板');
+    }catch(e){toast('送出失敗：'+(e.message||e));btn.disabled=false}
+  };
+  row.appendChild(foot);
+}
 function kidRowSig(c){return [c.type,!!c.audio,!!c.audioCleared,!!c.ack,!!c.answered].join('|')}
 function buildKidRow(c){
   const row=document.createElement('div');
@@ -755,6 +802,11 @@ function buildKidRow(c){
     head.innerHTML=`<b style="font-size:18px">${newTag}📷 女兒問題目${c.audio?`（附 ${c.duration||'?'} 秒語音）`:''}</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
     row.appendChild(head);
     if(c.image){const im=document.createElement('img');im.className='kq-qimg';im.src=c.image;im.alt='女兒拍的題目';im.onclick=()=>openLightbox(c.image);row.appendChild(im)}
+  }else if(c.type==='kid_zj'){
+    head.innerHTML=`<b style="font-size:18px">${newTag}✍️ 女兒的造句（${(c.items||[]).length} 句）</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
+    row.appendChild(head);
+    buildZjReview(c,row);
+    return row;
   }else if(c.type==='kid_voice'){
     head.innerHTML=`<b>${newTag}🎙️ 女兒語音（${c.duration||'?'} 秒）</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
     row.appendChild(head);
@@ -809,7 +861,8 @@ function renderKidInbox(list){
     (c.type==='kid_voice'&&c.audio&&!c.audioCleared)||
     (c.type==='kid_voice'&&!c.ack)||
     (c.type==='kid_msg'&&!c.ack)||
-    (c.type==='kid_q'&&!c.answered)
+    (c.type==='kid_q'&&!c.answered)||
+    (c.type==='kid_zj'&&!c.answered)
   ).sort((a,b)=>(b.at||0)-(a.at||0));
   const unread=show.filter(c=>!c.ack);
   let newestUnseen=null;
@@ -830,7 +883,7 @@ function renderKidInbox(list){
     const sig=kidRowSig(c);
     let r=kidRows.get(c.id);
     if(r&&r.sig!==sig){
-      if(c.type==='kid_q'){ // 只更新標題的未讀標記，不重建回答框
+      if(c.type==='kid_q'||c.type==='kid_zj'){ // 只更新標題的未讀標記，不重建回答框
         const b=r.el.querySelector('b'); if(b)b.innerHTML=b.innerHTML.replace(/<span class="badge wait">🆕 未讀<\/span> /,'');
         r.sig=sig;
       }else{const n=buildKidRow(c);r.el.replaceWith(n);r={el:n,sig};kidRows.set(c.id,r)}
@@ -849,10 +902,10 @@ function renderCommands(list){
     return;
   }
   ul.innerHTML=list.slice(0,12).map(c=>{
-    const icon=c.type==='kid_q'?'👧📷':c.type==='answer'?'💡':c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
-    const label=c.type==='kid_q'?`女兒問題目${c.answered?`（已回答：${c.answerText||''}）`:''}`:c.type==='answer'?`回答題目：${c.text||(c.audio?'語音回答':'圖片回答')}`:c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
+    const icon=c.type==='kid_zj'?'👧✍️':c.type==='zj_review'?'📝':c.type==='kid_q'?'👧📷':c.type==='answer'?'💡':c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
+    const label=c.type==='kid_zj'?`女兒造句 ${(c.items||[]).length} 句${c.answered?`（已批改：${c.answerText||''}）`:''}`:c.type==='zj_review'?`批改造句${c.bonus?`（加 ${c.bonus} 點）`:''}`:c.type==='kid_q'?`女兒問題目${c.answered?`（已回答：${c.answerText||''}）`:''}`:c.type==='answer'?`回答題目：${c.text||(c.audio?'語音回答':'圖片回答')}`:c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
     let badge;
-    if(c.type==='kid_q'){
+    if(c.type==='kid_q'||c.type==='kid_zj'){
       badge=c.answered?`<span class="badge ok">✓ 已回答 ${hm(c.answeredAt)}</span>`:`<span class="badge wait">✍️ 待回答</span>`;
     }else if(c.type==='kid_voice'||c.type==='kid_msg'){
       badge=c.audioCleared?`<span class="badge ok">✓ 家長已聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 家長已讀 ${hm(c.ackAt)}</span>`:`<span class="badge wait">🔔 待家長收聽</span>`;
@@ -1169,7 +1222,7 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 
 
 // ---------- 家長加減點數 & 匯入舊備份 JSON ----------
-const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,over:-5,wc:-3};
+const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
 async function applyPointAdjust(p, why){

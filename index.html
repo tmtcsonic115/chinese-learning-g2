@@ -561,6 +561,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <button class="sm" data-m="review">✏️ 生字複習</button>
   <button class="sm" data-m="homework">📒 ㄋ本</button>
   <button class="sm" data-m="tang">📜 唐詩作業</button>
+  <button class="sm" data-m="zaoju">💬 造句練習</button>
 </div>
 <div class="stage">
   <div class="toast" id="toast" role="status"></div>
@@ -568,6 +569,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <iframe id="f-review" class="hidden" title="生字複習" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-homework" class="hidden" title="ㄋ本" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-tang" class="hidden" title="唐詩作業" allow="fullscreen; autoplay"></iframe>
+  <iframe id="f-zaoju" class="hidden" title="造句練習" allow="fullscreen; autoplay; microphone"></iframe>
   <iframe id="f-math" class="hidden" title="數學" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-english" class="hidden" title="英語" allow="fullscreen; autoplay; microphone"></iframe>
   <iframe id="f-points" class="hidden" title="點數" allow="fullscreen; autoplay"></iframe>
@@ -695,8 +697,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <script>
 {
 const $=s=>document.querySelector(s);
-const MODES=['today','review','homework','tang','math','english','points','shop'],SRC={shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',tang:'tang.html',math:'math.html',english:'eng.html',points:'points.html'};
-const GROUP={review:'chinese',homework:'chinese',tang:'chinese'};let lastZh='review';try{lastZh=localStorage.getItem('gyall.zh')||'review'}catch(e){}
+const MODES=['today','review','homework','tang','zaoju','math','english','points','shop'],SRC={shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',tang:'tang.html',zaoju:'zj.html',math:'math.html',english:'eng.html',points:'points.html'};
+const GROUP={review:'chinese',homework:'chinese',tang:'chinese',zaoju:'chinese'};let lastZh='review';try{lastZh=localStorage.getItem('gyall.zh')||'review'}catch(e){}
 let cur=null;const hist=[];
 function setMode(m,fromBack){if(m==='chinese')m=lastZh;if(!MODES.includes(m))m='today';
   if(GROUP[m]==='chinese'){lastZh=m;try{localStorage.setItem('gyall.zh',m)}catch(e){}}
@@ -1181,7 +1183,8 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   let curAns=null, ansAudioUrl=null;
   function showAnswer(a){
     curAns=a;
-    $('#ansT').textContent=a.seen?'爸爸媽媽的回答':'爸爸媽媽回答你了！';
+    $('#ansT').textContent=a.title||(a.seen?'爸爸媽媽的回答':'爸爸媽媽回答你了！');
+    $('#ansText').style.fontSize=(a.text||'').length>60?'20px':'24px';
     if(a.qThumb){$('#ansQImg').src=a.qThumb;$('#ansQWrap').classList.remove('hidden')}else $('#ansQWrap').classList.add('hidden');
     $('#ansText').textContent=a.text||'';
     $('#ansText').classList.toggle('hidden',!a.text);
@@ -1248,7 +1251,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   function receiveAnswer(cmd){
     const list=ansLoad();
     if(list.some(a=>a.id===cmd.id))return;
-    const a={id:cmd.id,ref:cmd.ref||null,at:cmd.at||Date.now(),text:cmd.text||'',qThumb:cmd.qThumb||null,image:cmd.image||null,audio:cmd.audio||null,mime:cmd.mime||null};
+    const a={id:cmd.id,ref:cmd.ref||null,title:cmd.title||null,at:cmd.at||Date.now(),text:cmd.text||'',qThumb:cmd.qThumb||null,image:cmd.image||null,audio:cmd.audio||null,mime:cmd.mime||null};
     list.unshift(a); ansSave(list); ansBadge();
     showAnswer(a);
   }
@@ -1363,11 +1366,18 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     // 3. 監聽家長即時指令（語音／文字播報／派送網址）
     unsubCmd=fb.watchPendingCommands(cmds=>{
       cmds.forEach(cmd=>{
-        if(cmd.type==='kid_voice'||cmd.type==='kid_msg'||cmd.type==='kid_q')return;
+        if(cmd.type==='kid_voice'||cmd.type==='kid_msg'||cmd.type==='kid_q'||cmd.type==='kid_zj')return;
         if(handledCmds.has(cmd.id))return;
         handledCmds.add(cmd.id);
         fb.ackCommand(cmd.id).catch(()=>{});
-        if(cmd.type==='answer')receiveAnswer(cmd);
+        if(cmd.type==='zj_review'){
+          try{const w=$('#f-zaoju').contentWindow;if(w&&w.zjApplyReview)w.zjApplyReview(cmd.marks)}catch(e){}
+          try{const B=JSON.parse(localStorage.getItem('zj.book')||'[]');(cmd.marks||[]).forEach(m=>{const x=B.find(b=>b.id===m.id);if(x)x.rv={ok:!!m.ok,fix:m.fix||'',at:Date.now()}});localStorage.setItem('zj.book',JSON.stringify(B))}catch(e){}
+          if(cmd.bonus>0)try{window.gyPts.add(cmd.bonus,'爸媽批改造句加分',`zjr-${cmd.id}`,'parent')}catch(e){}
+          const lines=(cmd.marks||[]).map(m=>(m.ok?'✅ ':'✏️ ')+m.text+(m.fix?`\n　👉 ${m.fix}`:'')).join('\n');
+          receiveAnswer({id:cmd.id,at:cmd.at,title:'爸爸媽媽批改你的造句了！',text:(cmd.comment?cmd.comment+'\n\n':'')+lines+(cmd.bonus>0?`\n\n🌟 爸媽加你 ${cmd.bonus} 點！`:''),audio:cmd.audio||null,mime:cmd.mime||null});
+        }
+        else if(cmd.type==='answer')receiveAnswer(cmd);
         else if(cmd.type==='voice'&&cmd.audio)playVoiceOverlay(cmd);
         else if(cmd.type==='tts'&&cmd.text)playTtsOverlay(cmd);
         else if(cmd.type==='cancel'){
@@ -1558,7 +1568,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
 }
 
 /* ---------- 積分點數 ---------- */
-{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,over:-5,wc:-3};
+{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3};
  const dk=(t=Date.now())=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const load=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}o.log=o.log||[];o.rules=Object.assign({},DEF,o.rules||{});if((o.rulesV||0)<2){o.rules.mathCap=20;o.rules.engCap=20;o.rules.tangMax=5;o.rulesV=2;try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}}o.rewards=o.rewards||[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];return o};
  const keep=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
