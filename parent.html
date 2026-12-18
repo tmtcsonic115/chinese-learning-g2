@@ -74,6 +74,15 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .plog .pr{display:flex;gap:10px;align-items:center;padding:6px 2px;border-bottom:1px dashed var(--line);font-size:15px}
 .plog .pr time{flex:none;width:3.2em;color:var(--soft);font-variant-numeric:tabular-nums}
 .plog .pr .why{flex:1;min-width:0;overflow-wrap:anywhere}
+.plog details.pg{border-bottom:1px dashed var(--line)}
+.plog details.pg summary{display:flex;gap:10px;align-items:center;padding:6px 2px;font-size:15px;cursor:pointer;list-style:none}
+.plog details.pg summary::-webkit-details-marker{display:none}
+.plog details.pg summary .why{flex:1;min-width:0}
+.plog details.pg summary .n{color:var(--soft);font-size:13px;margin-left:4px}
+.plog details.pg summary::after{content:'▾';color:var(--soft);font-size:12px}
+.plog details.pg[open] summary::after{content:'▴'}
+.plog details.pg summary b{color:var(--ok)}.plog details.pg.neg summary b{color:var(--red)}
+.plog details.pg .pr{padding-left:1.2em;font-size:13px;color:var(--soft);border-bottom:0}
 .plog .pr .tag{flex:none;font-size:11px;border-radius:99px;padding:1px 7px;border:1px solid var(--line);color:var(--soft)}
 .plog .pr .tag.par{border-color:#93c5fd;color:#1d4ed8;background:#eff6ff}.plog .pr .tag.rd{border-color:#f5c26b;color:#b45309;background:#fff7e6}
 .plog .pr b{flex:none;min-width:3.2em;text-align:right;font-size:17px;color:var(--ok);font-variant-numeric:tabular-nums}
@@ -1257,6 +1266,31 @@ async function applyPointAdjust(p, why){
 }
 
 // ---------- 加減點數紀錄（讀 Firebase 同步上來的 hw-pts） ----------
+/* 把同一類的點數合併成一行（例如：英語練習 ×12 +18），點開才看明細；爸媽加減分、兌換獎勵仍然一筆一筆列出 */
+function ptCat(r){
+  const k=String(r.key||''),w=String(r.why||''),kd=r.kind||'';
+  if(kd==='redeem'||kd==='parent'||/^爸爸媽媽/.test(w))return null;
+  if(kd==='zj'||k.startsWith('zj-'))return '✍️ 國語造句';
+  if(kd==='eng'||k.startsWith('eng-'))return '🔤 英語練習';
+  if(kd==='math'||k.startsWith('math-'))return '🔢 數學練習';
+  if(kd==='tang'||/唐詩/.test(w))return '📜 唐詩';
+  if(/喝水/.test(w))return '💧 喝水';
+  if(/廁所/.test(w))return '🚽 上廁所太久';
+  if(/超時/.test(w))return '⏰ 作業超時';
+  if(/鋼琴/.test(w))return '🎹 練鋼琴';
+  if(/運動/.test(w))return '🏃 運動';
+  if(kd==='prac')return '✏️ 國語練習';
+  if(/完成|準時|時間內|拍|照片|全部|連續/.test(w))return '📅 寫作業';
+  return null}
+function ptGroup(rows){ /* rows：同一天、由新到舊 */
+  const out=[],idx=new Map();
+  rows.forEach(r=>{const c=ptCat(r);
+    if(!c){out.push({one:r});return}
+    const g=c+(r.p<0?'-':'+');
+    if(!idx.has(g)){const o={cat:c,items:[],p:0};idx.set(g,o);out.push(o)}
+    const o=idx.get(g);o.items.push(r);o.p+=r.p});
+  return out.map(x=>x.items&&x.items.length===1?{one:x.items[0]}:x)}
+
 let ptsLogF='all',ptsLogDays=14;
 function renderPtsLog(){
   const box=$('#ptsLog');if(!box)return;
@@ -1270,14 +1304,17 @@ function renderPtsLog(){
   const shown=days.slice(0,ptsLogDays);
   const plus=rows.filter(r=>r.p>0).reduce((a,r)=>a+r.p,0),minus=rows.filter(r=>r.p<0).reduce((a,r)=>a+r.p,0);
   const total=log.reduce((a,r)=>a+r.p,0);
-  $('#ptsLogSum').textContent=`目前總點數 ${total} 點　｜　這個篩選共 ${rows.length} 筆：加 ${plus} 點、扣 ${-minus} 點`;
+  $('#ptsLogSum').textContent=`目前總點數 ${total} 點　｜　這個篩選共 ${rows.length} 筆：加 ${plus} 點、扣 ${-minus} 點（同類合併成一行，點一下看明細）`;
   box.innerHTML=shown.length?shown.map(d=>{
     const L=rows.filter(r=>r.d===d),net=L.reduce((a,r)=>a+r.p,0);
     const lab=d===TODAY?'今天':(d?d.slice(5).replace('-','/'):'日期不明');
     return `<div class="pday"><span>${esc(lab)}</span><b class="${net<0?'neg':'pos'}">${net>0?'+':''}${net}</b></div>`+
-      L.map(r=>{const rd=isRd(r),par=isPar(r);
-        const why=String(r.why||'').replace(/^爸爸媽媽：/,'');
-        return `<div class="pr ${rd?'rd':r.p<0?'neg':''}"><time>${r.at?esc(hhmm(r.at)):''}</time><span class="why">${esc(why)}</span>${rd?'<span class="tag rd">兌換</span>':par?'<span class="tag par">爸媽</span>':'<span class="tag">平板</span>'}<b>${r.p>0?'+':''}${r.p}</b></div>`}).join('')
+      ptGroup(L).map(x=>{
+        const one=r=>{const rd=isRd(r),par=isPar(r);
+          const why=String(r.why||'').replace(/^爸爸媽媽：/,'');
+          return `<div class="pr ${rd?'rd':r.p<0?'neg':''}"><time>${r.at?esc(hhmm(r.at)):''}</time><span class="why">${esc(why)}</span>${rd?'<span class="tag rd">兌換</span>':par?'<span class="tag par">爸媽</span>':'<span class="tag">平板</span>'}<b>${r.p>0?'+':''}${r.p}</b></div>`};
+        if(x.one)return one(x.one);
+        return `<details class="pg ${x.p<0?'neg':''}"><summary><time>${x.items[0].at?esc(hhmm(x.items[0].at)):''}</time><span class="why">${esc(x.cat)}<span class="n">×${x.items.length} 筆</span></span><b>${x.p>0?'+':''}${x.p}</b></summary>${x.items.map(one).join('')}</details>`}).join('')
   }).join(''):'<div class="msg">這個篩選沒有紀錄。</div>';
   $('#ptsLogMore').classList.toggle('hidden',days.length<=ptsLogDays);
 }
