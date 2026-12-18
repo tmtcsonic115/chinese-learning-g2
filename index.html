@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=16"></script>
+<script type="module" src="fb-sync.js?v=17"></script>
 <style>
 /* VOICE: 活潑、溫暖、童趣，像一本繽紛的繪本小書包
    IDEA: 上方是彩色分頁隔層，每科都有專屬代表色與可愛圖示；彈窗像立體貼紙卡片
@@ -638,9 +638,48 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
       <button type="button" class="kv-chip">🤔 這題我不會，可以教我嗎？</button>
       <button type="button" class="kv-chip">☕ 我可以休息一下嗎？</button>
     </div>
+    <div id="kqBox" style="border-top:2px dashed #f5c38b;padding-top:12px;margin:4px 0 14px">
+      <div style="font-size:22px;font-weight:900;color:var(--ink);margin-bottom:4px">📷 不會的題目，拍照問爸媽</div>
+      <p style="font-size:16px;margin:0 0 10px">拍下不會的那一題。想說哪裡不懂，可以先按上面紅色按鈕錄音，會一起送出喔！</p>
+      <input type="file" accept="image/*" capture="environment" id="kqFile" hidden>
+      <div class="pv-btns">
+        <button class="pv-ok" id="kqShot" type="button" style="background:linear-gradient(135deg,#4dabf7,#1c7ed6);box-shadow:0 4px 0 #1864ab">📷 拍題目</button>
+        <button class="pv-play" id="kqAnsBtn" type="button">📬 爸媽的回答<span id="kqAnsN"></span></button>
+      </div>
+      <div id="kqPrev" class="hidden" style="margin-top:10px">
+        <img id="kqImg" alt="不會的題目" style="max-width:100%;max-height:260px;border-radius:14px;border:3px solid #ffd8a8">
+        <p id="kqNote" style="font-size:16px;margin:6px 0 10px"></p>
+        <div class="pv-btns">
+          <button class="pv-play" id="kqSend" type="button" style="background:#16a34a;color:#fff;box-shadow:0 4px 0 #0f7a35">📤 送出問題</button>
+          <button class="pv-play" id="kqRetake" type="button">🔄 重拍</button>
+        </div>
+      </div>
+    </div>
     <div class="pv-btns">
       <button class="pv-play" id="kvCloseBtn" type="button" style="background:var(--line);color:var(--ink)">✕ 關閉</button>
     </div>
+  </div>
+</div>
+<div class="ov hidden" id="ansOv" role="dialog" aria-modal="true" aria-labelledby="ansT" style="z-index:69">
+  <div class="pv-dlg" style="border-color:#69db7c">
+    <div style="font-size:50px;line-height:1;margin-bottom:4px">👨‍👩‍👧💡</div>
+    <h3 id="ansT">爸爸媽媽回答你了！</h3>
+    <div id="ansQWrap" class="hidden" style="margin:4px 0 8px"><small style="color:var(--soft);font-size:15px">你問的題目：</small><br><img id="ansQImg" alt="你問的題目" style="max-width:100%;max-height:150px;border-radius:10px;border:2px solid var(--line)"></div>
+    <p id="ansText" style="font-size:24px;font-weight:800;color:var(--ink);white-space:pre-wrap;text-align:left"></p>
+    <img id="ansImg" class="hidden" alt="爸爸媽媽寫的說明" style="max-width:100%;border-radius:14px;border:3px solid #b2f2bb;margin-bottom:10px">
+    <audio id="ansAudio" class="hidden" controls playsinline preload="auto" style="width:100%;margin-bottom:10px"></audio>
+    <div class="pv-btns">
+      <button class="pv-play" id="ansReplay" type="button">🔊 再聽一次</button>
+      <button class="pv-ok" id="ansOk" type="button" style="background:linear-gradient(135deg,#51cf66,#2f9e44);box-shadow:0 4px 0 #237032">✓ 我懂了！</button>
+      <button class="pv-play" id="ansStill" type="button" style="background:#fff0d9">🤔 還是不懂</button>
+    </div>
+  </div>
+</div>
+<div class="ov hidden" id="ansListOv" role="dialog" aria-modal="true" style="z-index:68">
+  <div class="pv-dlg" style="border-color:#69db7c;text-align:left">
+    <h3 style="text-align:center">📬 爸媽的回答</h3>
+    <div id="ansList" style="display:grid;gap:10px;margin-bottom:14px"></div>
+    <div class="pv-btns"><button class="pv-play" id="ansListClose" type="button" style="background:var(--line);color:var(--ink)">✕ 關閉</button></div>
   </div>
 </div>
 <div class="tv hidden" id="taskViewer">
@@ -970,6 +1009,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       kvDataUrl=reader.result;
       $('#kvPreview').classList.remove('hidden');
       $('#kvTimer').textContent=`錄好了（${kvDur} 秒）！可以試聽或按綠色按鈕傳給爸媽`;
+      try{if(kqDataUrl)kqNote()}catch(e){}
     };
     reader.readAsDataURL(res.blob);
   }
@@ -989,7 +1029,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     $('#kidVoiceOv').classList.remove('hidden');
   };
   $('#kvCloseBtn').onclick=()=>{
-    kvReset();
+    kvReset(); try{kqClear()}catch(e){}
     $('#kidVoiceOv').classList.add('hidden');
   };
   $('#kvCancelBtn').onclick=()=>kvReset();
@@ -1053,6 +1093,166 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       btn.disabled=false;
     };
   });
+
+  // ---------- 拍題目問爸媽 ----------
+  let kqDataUrl=null;
+  function loadImgFile(file){
+    return new Promise((res,rej)=>{
+      const url=URL.createObjectURL(file), im=new Image();
+      im.onload=()=>{URL.revokeObjectURL(url);res(im)};
+      im.onerror=e=>{URL.revokeObjectURL(url);rej(e)};
+      im.src=url;
+    });
+  }
+  function imgToJpeg(im,maxSide,q){
+    const k=Math.min(1,maxSide/Math.max(im.naturalWidth||im.width,im.naturalHeight||im.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round((im.naturalWidth||im.width)*k); c.height=Math.round((im.naturalHeight||im.height)*k);
+    const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+    return c.toDataURL('image/jpeg',q);
+  }
+  async function shrinkPhoto(file,budget){
+    const im=await loadImgFile(file);
+    for(const [side,q] of [[1600,.8],[1400,.72],[1200,.65],[1000,.6],[850,.55],[700,.5]]){
+      const d=imgToJpeg(im,side,q);
+      if(d.length<=budget)return d;
+    }
+    return imgToJpeg(im,600,.45);
+  }
+  function kqClear(){
+    kqDataUrl=null;
+    $('#kqPrev').classList.add('hidden');
+    $('#kqImg').removeAttribute('src');
+    $('#kqFile').value='';
+  }
+  function kqNote(){
+    $('#kqNote').textContent=kvDataUrl?`🎙️ 會連同你錄的 ${kvDur} 秒語音一起送出`:'想說哪裡不懂，可以先按上面紅色按鈕錄音（不錄也可以）';
+  }
+  $('#kqShot').onclick=()=>{unlockAll&&unlockAll();$('#kqFile').click()};
+  $('#kqRetake').onclick=()=>{kqClear();$('#kqFile').click()};
+  $('#kqFile').onchange=async e=>{
+    const f=e.target.files&&e.target.files[0];
+    if(!f)return;
+    try{
+      kqDataUrl=await shrinkPhoto(f,560000);
+      $('#kqImg').src=kqDataUrl;
+      $('#kqPrev').classList.remove('hidden');
+      kqNote();
+    }catch(err){toast('照片讀取失敗，請再拍一次')}
+  };
+  $('#kqSend').onclick=async()=>{
+    const fb=window.gyFB;
+    if(!fb||!fb.getUser()){toast('請先按右上角「登入」再傳給爸爸媽媽');return}
+    if(!kqDataUrl)return;
+    let img=kqDataUrl;
+    const au=kvDataUrl&&!kvRec?kvDataUrl:null;
+    if(au&&img.length+au.length>950000){
+      try{img=await shrinkPhoto(await (await fetch(kqDataUrl)).blob(),Math.max(150000,950000-au.length))}catch(e){}
+      if(img.length+au.length>950000){toast('語音太長了，請重錄短一點（10 秒內）再送');return}
+    }
+    $('#kqSend').disabled=true;
+    try{
+      const cmd={type:'kid_q',image:img,label:'女兒問題目',text:'這題我不會，可以教我嗎？'};
+      if(au){cmd.audio=au;cmd.mime=kvMime;cmd.duration=kvDur}
+      await fb.sendCommand(cmd);
+      toast('📷 題目已經傳給爸爸媽媽，等一下回答會跳出來喔！');
+      try{say('題目傳給爸爸媽媽了，等一下喔')}catch(e){}
+      kqClear(); kvReset();
+      $('#kidVoiceOv').classList.add('hidden');
+    }catch(e){toast('傳送失敗：'+(e.message||e))}
+    $('#kqSend').disabled=false;
+  };
+
+  // 爸媽的回答：存在平板本機（最近 8 則），可以一直重聽
+  const ANS_KEY='gyans';
+  function ansLoad(){try{return JSON.parse(localStorage.getItem(ANS_KEY)||'[]')}catch(e){return []}}
+  function ansSave(list){
+    list=list.slice(0,8);
+    for(let n=list.length;n>0;n--){
+      try{localStorage.setItem(ANS_KEY,JSON.stringify(list.slice(0,n)));return}catch(e){
+        list.forEach((a,i)=>{if(i>=2){delete a.audio;delete a.image}});
+      }
+    }
+  }
+  function ansBadge(){
+    const n=ansLoad().filter(a=>!a.seen).length;
+    $('#kqAnsN').textContent=n?`（${n} 則新的）`:'';
+  }
+  let curAns=null, ansAudioUrl=null;
+  function showAnswer(a){
+    curAns=a;
+    $('#ansT').textContent=a.seen?'爸爸媽媽的回答':'爸爸媽媽回答你了！';
+    if(a.qThumb){$('#ansQImg').src=a.qThumb;$('#ansQWrap').classList.remove('hidden')}else $('#ansQWrap').classList.add('hidden');
+    $('#ansText').textContent=a.text||'';
+    $('#ansText').classList.toggle('hidden',!a.text);
+    if(a.image){$('#ansImg').src=a.image;$('#ansImg').classList.remove('hidden')}else $('#ansImg').classList.add('hidden');
+    const au=$('#ansAudio');
+    if(ansAudioUrl){try{URL.revokeObjectURL(ansAudioUrl)}catch(e){} ansAudioUrl=null}
+    if(a.audio){ansAudioUrl=dataUrlToBlobUrl(a.audio,a.mime);au.src=ansAudioUrl;au.load();au.classList.remove('hidden')}
+    else{au.removeAttribute('src');au.classList.add('hidden')}
+    $('#ansReplay').classList.toggle('hidden',!a.audio&&!a.text);
+    $('#kidVoiceOv').classList.add('hidden');
+    $('#ansListOv').classList.add('hidden');
+    $('#ansOv').classList.remove('hidden');
+    try{tone()}catch(e){}
+    setTimeout(()=>ansPlay(),600);
+  }
+  function ansPlay(){
+    if(!curAns)return;
+    const au=$('#ansAudio');
+    if(curAns.audio){
+      au.currentTime=0;
+      const pr=au.play();
+      if(pr&&pr.catch)pr.catch(()=>{try{say('爸爸媽媽回答你了，點一下再聽一次喔')}catch(e){}});
+    }else if(curAns.text){try{say(curAns.text)}catch(e){}}
+  }
+  function ansMarkSeen(){
+    if(!curAns)return;
+    const list=ansLoad(); const x=list.find(a=>a.id===curAns.id);
+    if(x&&!x.seen){x.seen=Date.now();ansSave(list)}
+    curAns.seen=curAns.seen||Date.now();
+    ansBadge();
+  }
+  function ansClose(){
+    try{$('#ansAudio').pause()}catch(e){}
+    try{speechSynthesis.cancel()}catch(e){}
+    $('#ansOv').classList.add('hidden');
+  }
+  $('#ansReplay').onclick=()=>{unlockAll&&unlockAll();ansPlay()};
+  $('#ansOk').onclick=()=>{ansMarkSeen();ansClose();toast('👍 太棒了，繼續加油！')};
+  $('#ansStill').onclick=async()=>{
+    ansMarkSeen();ansClose();
+    const fb=window.gyFB;
+    try{
+      if(fb&&fb.getUser())await fb.sendCommand({type:'kid_msg',text:'剛剛那題我還是不懂，可以再教我一次嗎？',label:'女兒訊息',ref:curAns&&curAns.ref||null});
+      toast('📩 已經告訴爸爸媽媽你還不懂，等一下喔');
+    }catch(e){toast('傳送失敗：'+(e.message||e))}
+  };
+  function renderAnsList(){
+    const list=ansLoad(), box=$('#ansList');
+    if(!list.length){box.innerHTML='<p style="text-align:center;font-size:18px">還沒有回答喔！先拍題目問爸爸媽媽吧。</p>';return}
+    box.innerHTML='';
+    list.forEach(a=>{
+      const b=document.createElement('button');
+      b.type='button';
+      b.style.cssText='display:flex;gap:10px;align-items:center;text-align:left;background:#fff;border:2px solid '+(a.seen?'var(--line)':'#51cf66')+';border-radius:16px;padding:8px 10px;font:inherit;cursor:pointer;width:100%';
+      const d=new Date(a.at||Date.now());
+      b.innerHTML=(a.qThumb?`<img src="${a.qThumb}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none">`:'<span style="font-size:36px">💡</span>')+
+        `<span style="flex:1;min-width:0"><b style="font-size:17px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.seen?'':'🆕 '}${(a.text||(a.audio?'🎙️ 語音回答':'📝 圖片回答')).replace(/[<>&]/g,'')}</b><small style="color:var(--soft)">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}${a.audio?' ・ 🔊 可重聽':''}</small></span>`;
+      b.onclick=()=>showAnswer(a);
+      box.appendChild(b);
+    });
+  }
+  $('#kqAnsBtn').onclick=()=>{renderAnsList();$('#kidVoiceOv').classList.add('hidden');$('#ansListOv').classList.remove('hidden')};
+  $('#ansListClose').onclick=()=>$('#ansListOv').classList.add('hidden');
+  function receiveAnswer(cmd){
+    const list=ansLoad();
+    if(list.some(a=>a.id===cmd.id))return;
+    const a={id:cmd.id,ref:cmd.ref||null,at:cmd.at||Date.now(),text:cmd.text||'',qThumb:cmd.qThumb||null,image:cmd.image||null,audio:cmd.audio||null,mime:cmd.mime||null};
+    list.unshift(a); ansSave(list); ansBadge();
+    showAnswer(a);
+  }
+  ansBadge();
 
   let lastLiveSig='', lastLiveAt=0;
   function pushLiveStatus(overrideMode){
@@ -1163,11 +1363,12 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     // 3. 監聽家長即時指令（語音／文字播報／派送網址）
     unsubCmd=fb.watchPendingCommands(cmds=>{
       cmds.forEach(cmd=>{
-        if(cmd.type==='kid_voice'||cmd.type==='kid_msg')return;
+        if(cmd.type==='kid_voice'||cmd.type==='kid_msg'||cmd.type==='kid_q')return;
         if(handledCmds.has(cmd.id))return;
         handledCmds.add(cmd.id);
         fb.ackCommand(cmd.id).catch(()=>{});
-        if(cmd.type==='voice'&&cmd.audio)playVoiceOverlay(cmd);
+        if(cmd.type==='answer')receiveAnswer(cmd);
+        else if(cmd.type==='voice'&&cmd.audio)playVoiceOverlay(cmd);
         else if(cmd.type==='tts'&&cmd.text)playTtsOverlay(cmd);
         else if(cmd.type==='cancel'){
           if(pendingTask&&pendingTask.id===cmd.ref&&!$('#pTaskOv').classList.contains('hidden'))$('#pTaskOv').classList.add('hidden');

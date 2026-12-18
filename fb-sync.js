@@ -308,6 +308,12 @@ export async function cancelCommand(cmdId) {
   });
 }
 
+// 更新一則指令的欄位（例如家長回答題目後標記 answered）
+export async function updateCommand(cmdId, fields) {
+  if (!currentUser || !cmdId) return;
+  await updateDoc(commandDocRef(cmdId), fields || {});
+}
+
 // 平板聽完語音後清除雲端音檔（僅保留紀錄與時間，釋放 Firestore 空間）
 export async function clearCommandAudio(cmdId) {
   if (!currentUser || !cmdId) return;
@@ -439,6 +445,7 @@ window.gyFB = {
   ackCommand,
   cancelCommand,
   clearCommandAudio,
+  updateCommand,
   startWavRecorder,
   watchPendingCommands,
   watchRecentCommands,

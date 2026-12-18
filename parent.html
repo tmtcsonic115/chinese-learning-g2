@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=16"></script>
+<script type="module" src="fb-sync.js?v=17"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -117,6 +117,11 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .login-gate{text-align:center;padding:36px 20px}
 .kid-ov{position:fixed;inset:0;z-index:90;background:rgba(40,20,8,.62);display:grid;place-items:center;padding:16px}
 .kid-ov.hidden{display:none!important}
+.kq-reply{display:grid;gap:8px;background:#f0fdf4;border:1.5px dashed #86efac;border-radius:12px;padding:10px}
+.kq-reply textarea{width:100%;min-height:70px;border:1.5px solid #cbd5c0;border-radius:10px;padding:8px;font:inherit;font-size:17px;resize:vertical;box-sizing:border-box}
+.kq-reply .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kq-reply img.att{max-width:160px;max-height:120px;border-radius:8px;border:1.5px solid #cbd5c0}
+.kq-qimg{max-width:100%;max-height:320px;border-radius:12px;border:2px solid #fdba74;cursor:zoom-in;justify-self:start}
 </style>
 </head>
 <body>
@@ -135,7 +140,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 <main class="wrap">
   <section class="card login-gate" id="loginGate">
     <h2>請先登入 Google 帳號</h2>
-    <p class="msg">使用與女兒平板相同的 Google 帳號登入，即可即時查看聯絡簿、作業進度、傳送語音與派送任務網址。</p>
+    <p class="msg">使用與女兒平板相同的 Google 帳號登入，即可即時查看聯絡簿、作業進度、傳送語音、回答女兒拍來的題目與派送任務網址。</p>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px">
       <button class="btn main" id="loginBtn2" style="min-height:52px;font-size:18px">使用 Google 帳號登入</button>
       <button class="btn soft" id="loginRedirBtn" style="min-height:52px;font-size:16px">改用整頁跳轉登入</button>
@@ -146,7 +151,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
   <div id="dash" class="hidden">
     <div id="errBanner" class="card hidden" style="border:2px solid #c62f2f;background:#fef2f2;color:#991b1b"></div>
     <section id="kidInbox" class="card hidden" style="border:2.5px solid #e04e2b;background:#fff7ed">
-      <h2 style="color:#c2410c"><span>👧 女兒傳來新語音／訊息！</span><span class="badge wait" id="kidInboxCount"></span></h2>
+      <h2 style="color:#c2410c"><span>👧 女兒的語音、訊息與問題</span><span class="badge wait" id="kidInboxCount"></span></h2>
       <div id="kidInboxList" style="display:grid;gap:10px"></div>
     </section>
     <!-- 1. 即時監看 -->
@@ -375,6 +380,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     <div style="font-size:52px;line-height:1;margin-bottom:6px">👧🎙️</div>
     <h3 id="kpTitle" style="margin:0 0 8px;font-size:24px;color:#c2410c">女兒傳來語音！</h3>
     <p id="kpBody" style="margin:0 0 12px;font-size:18px;color:#3b2418;word-break:break-word"></p>
+    <img id="kpImg" class="hidden" alt="女兒拍的題目" style="max-width:100%;max-height:300px;border-radius:14px;border:2px solid #fdba74;margin-bottom:8px;cursor:zoom-in">
     <audio id="kpAudio" controls playsinline preload="auto" style="width:100%;margin:4px 0 14px"></audio>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
       <button type="button" id="kpPlayBtn" class="btn main" style="flex:1 1 140px;min-height:48px;font-size:17px">🔊 播放語音</button>
@@ -547,6 +553,11 @@ function playParentChime(){
   }catch(e){}
 }
 let activeKidPopupId=null;
+function kidBlob(c){
+  let bUrl=kidBlobUrls.get(c.id);
+  if(!bUrl){bUrl=dataUrlToBlobUrlP(c.audio,c.mime);kidBlobUrls.set(c.id,bUrl)}
+  return bUrl;
+}
 function closeKidPopup(){
   activeKidPopupId=null;
   $('#kidPopupOv').classList.add('hidden');
@@ -554,67 +565,253 @@ function closeKidPopup(){
   try{au.pause();au.onended=null}catch(e){}
   try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
 }
+function openLightbox(src){$('#lbImg').src=src;$('#lightbox').classList.remove('hidden')}
 function openKidPopup(c){
   activeKidPopupId=c.id;
-  const ov=$('#kidPopupOv'), au=$('#kpAudio'), pBtn=$('#kpPlayBtn'), dBtn=$('#kpDoneBtn');
-  if(c.type==='kid_voice'&&c.audio){
-    let bUrl=kidBlobUrls.get(c.id);
-    if(!bUrl){bUrl=dataUrlToBlobUrlP(c.audio,c.mime);kidBlobUrls.set(c.id,bUrl)}
-    $('#kpTitle').textContent='👧 女兒傳來新語音！';
-    $('#kpBody').textContent=`語音長度約 ${c.duration||'?'} 秒（${hm(c.at)}）`;
+  const ov=$('#kidPopupOv'), au=$('#kpAudio'), pBtn=$('#kpPlayBtn'), dBtn=$('#kpDoneBtn'), img=$('#kpImg');
+  img.classList.add('hidden'); img.onclick=null;
+  if(c.type==='kid_q'){
+    $('#kpTitle').textContent='👧 女兒拍了一題不會的題目！';
+    $('#kpBody').textContent=`${hm(c.at)} 傳來${c.audio?`，附 ${c.duration||'?'} 秒語音`:''}`;
+    if(c.image){img.src=c.image;img.classList.remove('hidden');img.onclick=()=>openLightbox(c.image)}
+  }
+  if((c.type==='kid_voice'||c.type==='kid_q')&&c.audio){
+    if(c.type==='kid_voice'){
+      $('#kpTitle').textContent='👧 女兒傳來新語音！';
+      $('#kpBody').textContent=`語音長度約 ${c.duration||'?'} 秒（${hm(c.at)}）`;
+    }
     au.classList.remove('hidden');
     pBtn.classList.remove('hidden');
-    pBtn.textContent='🔊 播放語音';
-    au.src=bUrl;
+    pBtn.textContent='🔁 再聽一次';
+    au.src=kidBlob(c);
     au.load();
-    au.onended=()=>{closeKidPopup();markKidDone(c.id,true)};
+    // 播完不再自動清除，可以一直重聽；按「聽完了」才清掉
+    au.onended=()=>markKidRead(c.id);
     pBtn.onclick=()=>{
       au.currentTime=0;
       const pr=au.play();
       if(pr&&pr.catch)pr.catch(err=>toast('請點上方播放器播放：'+(err&&err.message||'')));
     };
+    setTimeout(()=>{const pr=au.play();if(pr&&pr.catch)pr.catch(()=>{})},300);
+  }else{
+    au.classList.add('hidden');
+    try{au.removeAttribute('src')}catch(e){}
+  }
+  if(c.type==='kid_q'){
+    if(!c.audio)pBtn.classList.add('hidden');
+    dBtn.textContent='✍️ 去回答';
+    dBtn.onclick=()=>{closeKidPopup();markKidRead(c.id);const r=document.querySelector(`[data-kid-row="${c.id}"]`);if(r){r.scrollIntoView({behavior:'smooth',block:'center'});const t=r.querySelector('textarea');if(t)setTimeout(()=>t.focus(),400)}};
+  }else if(c.type==='kid_voice'){
     dBtn.textContent='✓ 聽完了（清除音檔）';
     dBtn.onclick=()=>{closeKidPopup();markKidDone(c.id,true)};
-    ov.classList.remove('hidden');
-    setTimeout(()=>{const pr=au.play();if(pr&&pr.catch)pr.catch(()=>{})},300);
   }else{
     const msg=c.text||'女兒找你喔！';
     $('#kpTitle').textContent='👧 女兒傳來訊息！';
     $('#kpBody').textContent=msg;
-    au.classList.add('hidden');
     pBtn.classList.remove('hidden');
     pBtn.textContent='🔊 唸出來';
     pBtn.onclick=()=>sayParent('女兒說，'+msg);
     dBtn.textContent='✓ 知道了';
     dBtn.onclick=()=>{closeKidPopup();markKidDone(c.id,false)};
-    ov.classList.remove('hidden');
     setTimeout(()=>sayParent('女兒說，'+msg),350);
   }
+  ov.classList.remove('hidden');
 }
 $('#kpCloseBtn').onclick=closeKidPopup;
 
+async function markKidRead(cmdId){
+  const fb=window.gyFB;
+  if(!fb)return;
+  const c=(recentCmds||[]).find(x=>x.id===cmdId);
+  if(c&&c.ack)return;
+  try{await fb.ackCommand(cmdId)}catch(e){}
+}
 async function markKidDone(cmdId, isVoice){
   const fb=window.gyFB;
   if(!fb)return;
   try{
     await fb.ackCommand(cmdId);
     if(isVoice&&fb.clearCommandAudio)await fb.clearCommandAudio(cmdId);
-    if(kidBlobUrls.has(cmdId)){try{URL.revokeObjectURL(kidBlobUrls.get(cmdId))}catch(e){} kidBlobUrls.delete(cmdId)}
-    toast(isVoice?'✓ 已收聽並自動清除雲端音檔':'✓ 已標記為已讀');
+    if(isVoice&&kidBlobUrls.has(cmdId)){try{URL.revokeObjectURL(kidBlobUrls.get(cmdId))}catch(e){} kidBlobUrls.delete(cmdId)}
+    toast(isVoice?'✓ 已清除雲端音檔':'✓ 已標記為已讀');
   }catch(e){
     toast('更新失敗：'+(e.message||e));
   }
 }
+
+// ---------- 圖片壓縮（回答附圖、題目縮圖） ----------
+function loadImgSrc(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+function imToJpeg(im,maxSide,q){
+  const w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,maxSide/Math.max(w,h));
+  const cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',q);
+}
+async function fileToJpeg(file,budget){
+  const url=URL.createObjectURL(file);
+  try{
+    const im=await loadImgSrc(url);
+    for(const [side,q] of [[1600,.8],[1400,.72],[1200,.65],[1000,.6],[850,.55],[700,.5]]){const d=imToJpeg(im,side,q);if(d.length<=budget)return d}
+    return imToJpeg(im,600,.45);
+  }finally{URL.revokeObjectURL(url)}
+}
+async function makeThumb(src){try{return imToJpeg(await loadImgSrc(src),360,.6)}catch(e){return null}}
+
+// ---------- 回答女兒的題目 ----------
+const kidRows=new Map();   // id -> {el, sig}
+const replyState=new Map(); // id -> {rec, recStart, iv, audio, mime, dur, img}
+function buildReplyBox(c,row){
+  const st={rec:null,audio:null,mime:'audio/wav',dur:0,img:null,iv:null};
+  replyState.set(c.id,st);
+  const box=document.createElement('div');
+  box.className='kq-reply';
+  box.innerHTML=`<b style="color:#166534">✍️ 回答女兒（可以打字、錄音、拍你寫的說明，擇一或都用）</b>
+    <textarea placeholder="例如：先把 3 個 5 加起來，5＋5＋5＝15，所以答案是 15。"></textarea>
+    <div class="row">
+      <button type="button" class="btn main" data-a="rec">🎙️ 錄音回答</button>
+      <span class="msg" data-a="rt" style="margin:0;font-weight:700"></span>
+    </div>
+    <audio data-a="ra" controls playsinline class="hidden" style="width:100%"></audio>
+    <div class="row">
+      <button type="button" class="btn soft" data-a="pic">📷 附上照片／我寫的算式</button>
+      <input type="file" accept="image/*" data-a="file" hidden>
+      <img class="att hidden" data-a="att" alt="附圖">
+      <button type="button" class="btn soft hidden" data-a="rmpic">✕ 移除照片</button>
+    </div>
+    <div class="row">
+      <button type="button" class="btn ok" data-a="send" style="min-height:46px;font-size:17px">📤 送出回答到平板</button>
+    </div>`;
+  const q=k=>box.querySelector(`[data-a="${k}"]`);
+  const recBtn=q('rec'), rt=q('rt'), ra=q('ra');
+  function finish(){
+    clearInterval(st.iv);
+    recBtn.textContent='🎙️ 重新錄音';
+    if(!st.rec)return;
+    const res=st.rec.stop(); st.rec=null;
+    if(!res||!res.blob)return;
+    st.dur=res.duration; st.mime=res.mime;
+    ra.src=URL.createObjectURL(res.blob); ra.classList.remove('hidden');
+    const fr=new FileReader();
+    fr.onload=()=>{st.audio=fr.result;rt.textContent=`已錄 ${st.dur} 秒，可試聽`};
+    fr.readAsDataURL(res.blob);
+  }
+  recBtn.onclick=async()=>{
+    if(st.rec){finish();return}
+    const fb=window.gyFB;
+    if(!fb||!fb.startWavRecorder){toast('同步模組載入中，請稍候再試');return}
+    try{
+      st.rec=await fb.startWavRecorder(); st.audio=null;
+      const t0=Date.now();
+      ra.classList.add('hidden');
+      recBtn.textContent='⏹ 停止錄音';
+      rt.textContent='錄音中 0 秒（最長 25 秒）';
+      st.iv=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);rt.textContent=`錄音中 ${s} 秒（最長 25 秒）`;if(s>=25&&st.rec)finish()},300);
+    }catch(e){toast('無法開啟麥克風，請允許瀏覽器使用麥克風權限')}
+  };
+  q('pic').onclick=()=>q('file').click();
+  q('file').onchange=async e=>{
+    const f=e.target.files&&e.target.files[0]; if(!f)return;
+    try{st.img=await fileToJpeg(f,420000);q('att').src=st.img;q('att').classList.remove('hidden');q('rmpic').classList.remove('hidden')}
+    catch(err){toast('照片讀取失敗')}
+    e.target.value='';
+  };
+  q('att').onclick=()=>st.img&&openLightbox(st.img);
+  q('rmpic').onclick=()=>{st.img=null;q('att').classList.add('hidden');q('rmpic').classList.add('hidden')};
+  q('send').onclick=async()=>{
+    if(st.rec)finish();
+    const text=box.querySelector('textarea').value.trim();
+    if(!text&&!st.audio&&!st.img){toast('請先打字、錄音或附上照片再送出');return}
+    const fb=window.gyFB; if(!fb){toast('同步模組載入中');return}
+    const btn=q('send'); btn.disabled=true;
+    try{
+      const qThumb=c.image?await makeThumb(c.image):null;
+      let img=st.img;
+      const used=(st.audio||'').length+(qThumb||'').length+text.length*3+2000;
+      if(img&&used+img.length>950000){
+        try{img=imToJpeg(await loadImgSrc(img),800,.5)}catch(e){}
+        if(used+img.length>950000){toast('錄音太長加照片放不下，請錄短一點');btn.disabled=false;return}
+      }
+      const ans={type:'answer',ref:c.id,label:'爸媽回答題目',text};
+      if(qThumb)ans.qThumb=qThumb;
+      if(st.audio){ans.audio=st.audio;ans.mime=st.mime;ans.duration=st.dur}
+      if(img)ans.image=img;
+      await fb.sendCommand(ans);
+      await fb.updateCommand(c.id,{ack:true,ackAt:c.ackAt||Date.now(),answered:true,answeredAt:Date.now(),answerText:text||(st.audio?'（語音回答）':'（圖片回答）')});
+      toast('✅ 回答已送到平板，會自動跳出來給女兒看');
+    }catch(e){toast('送出失敗：'+(e.message||e))}
+    btn.disabled=false;
+  };
+  row.appendChild(box);
+}
+function kidRowSig(c){return [c.type,!!c.audio,!!c.audioCleared,!!c.ack,!!c.answered].join('|')}
+function buildKidRow(c){
+  const row=document.createElement('div');
+  row.dataset.kidRow=c.id;
+  row.style.cssText='background:#fff;border:1.5px solid #fdba74;border-radius:14px;padding:10px 12px;display:grid;gap:8px';
+  const head=document.createElement('div');
+  head.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+  const newTag=c.ack?'':'<span class="badge wait">🆕 未讀</span> ';
+  if(c.type==='kid_q'){
+    head.innerHTML=`<b style="font-size:18px">${newTag}📷 女兒問題目${c.audio?`（附 ${c.duration||'?'} 秒語音）`:''}</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
+    row.appendChild(head);
+    if(c.image){const im=document.createElement('img');im.className='kq-qimg';im.src=c.image;im.alt='女兒拍的題目';im.onclick=()=>openLightbox(c.image);row.appendChild(im)}
+  }else if(c.type==='kid_voice'){
+    head.innerHTML=`<b>${newTag}🎙️ 女兒語音（${c.duration||'?'} 秒）</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
+    row.appendChild(head);
+  }else{
+    head.innerHTML=`<b style="font-size:18px">${newTag}💬 ${esc(c.text||'女兒傳來訊息')}</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
+    row.appendChild(head);
+  }
+  const btns=document.createElement('div');
+  btns.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+  if(c.audio){
+    const au=document.createElement('audio');
+    au.controls=true; au.playsInline=true; au.preload='auto'; au.style.width='100%';
+    au.src=kidBlob(c);
+    au.onended=()=>markKidRead(c.id);
+    row.appendChild(au);
+    const playBtn=document.createElement('button');
+    playBtn.type='button'; playBtn.className='btn main';
+    playBtn.textContent='🔁 播放／再聽一次';
+    playBtn.onclick=()=>{
+      au.currentTime=0;
+      const pr=au.play();
+      if(pr&&pr.catch)pr.catch(err=>toast('無法播放此語音格式，請確認兩邊皆已更新到最新版：'+(err&&err.message||'')));
+    };
+    btns.appendChild(playBtn);
+  }
+  if(c.type==='kid_voice'){
+    const doneBtn=document.createElement('button');
+    doneBtn.type='button'; doneBtn.className='btn ok';
+    doneBtn.textContent='✓ 聽完了（清除雲端音檔）';
+    doneBtn.onclick=()=>markKidDone(c.id,true);
+    btns.appendChild(doneBtn);
+  }else if(c.type==='kid_msg'){
+    const okBtn=document.createElement('button');
+    okBtn.type='button'; okBtn.className='btn ok';
+    okBtn.textContent='✓ 知道了';
+    okBtn.onclick=()=>markKidDone(c.id,false);
+    btns.appendChild(okBtn);
+  }else if(c.type==='kid_q'){
+    const skip=document.createElement('button');
+    skip.type='button'; skip.className='btn soft';
+    skip.textContent='當面教了，不用回答';
+    skip.onclick=async()=>{try{await window.gyFB.updateCommand(c.id,{ack:true,ackAt:Date.now(),answered:true,answeredAt:Date.now(),answerText:'（當面教了）'});toast('✓ 已標記')}catch(e){toast('更新失敗：'+(e.message||e))}};
+    btns.appendChild(skip);
+  }
+  if(btns.children.length)row.appendChild(btns);
+  if(c.type==='kid_q')buildReplyBox(c,row);
+  return row;
+}
 function renderKidInbox(list){
   const box=$('#kidInbox'), wrap=$('#kidInboxList');
-  const unread=(list||[]).filter(c=>(c.type==='kid_voice'||c.type==='kid_msg')&&!c.ack);
-  if(!unread.length){
-    box.classList.add('hidden');
-    wrap.innerHTML='';
-    return;
-  }
-  box.classList.remove('hidden');
-  $('#kidInboxCount').textContent=`${unread.length} 則未讀`;
+  const show=(list||[]).filter(c=>
+    (c.type==='kid_voice'&&c.audio&&!c.audioCleared)||
+    (c.type==='kid_voice'&&!c.ack)||
+    (c.type==='kid_msg'&&!c.ack)||
+    (c.type==='kid_q'&&!c.answered)
+  ).sort((a,b)=>(b.at||0)-(a.at||0));
+  const unread=show.filter(c=>!c.ack);
   let newestUnseen=null;
   unread.forEach(c=>{
     if(!seenKidIds.has(c.id)){
@@ -622,55 +819,24 @@ function renderKidInbox(list){
       if(!newestUnseen||(c.at||0)>(newestUnseen.at||0))newestUnseen=c;
     }
   });
-  if(newestUnseen){
-    playParentChime();
-    openKidPopup(newestUnseen);
-  }
-  wrap.innerHTML='';
-  unread.forEach(c=>{
-    const row=document.createElement('div');
-    row.style.cssText='background:#fff;border:1.5px solid #fdba74;border-radius:14px;padding:10px 12px;display:grid;gap:8px';
-    if(c.type==='kid_voice'&&c.audio){
-      let bUrl=kidBlobUrls.get(c.id);
-      if(!bUrl){bUrl=dataUrlToBlobUrlP(c.audio,c.mime);kidBlobUrls.set(c.id,bUrl)}
-      row.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <b>🎙️ 女兒語音（${c.duration||'?'} 秒）</b>
-        <small style="color:var(--soft)">${hm(c.at)}</small>
-      </div>`;
-      const au=document.createElement('audio');
-      au.controls=true; au.playsInline=true; au.preload='auto'; au.style.width='100%';
-      au.src=bUrl;
-      au.onended=()=>markKidDone(c.id,true);
-      const btns=document.createElement('div');
-      btns.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
-      const playBtn=document.createElement('button');
-      playBtn.type='button'; playBtn.className='btn main';
-      playBtn.textContent='🔊 播放語音';
-      playBtn.onclick=()=>{
-        au.currentTime=0;
-        const pr=au.play();
-        if(pr&&pr.catch)pr.catch(err=>toast('無法播放此語音格式，請確認兩邊皆已更新到最新版：'+(err&&err.message||'')));
-      };
-      const doneBtn=document.createElement('button');
-      doneBtn.type='button'; doneBtn.className='btn ok';
-      doneBtn.textContent='✓ 聽完了（清除雲端音檔）';
-      doneBtn.onclick=()=>markKidDone(c.id,true);
-      btns.appendChild(playBtn);
-      btns.appendChild(doneBtn);
-      row.appendChild(au);
-      row.appendChild(btns);
-    }else{
-      row.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <b style="font-size:18px">💬 ${esc(c.text||'女兒傳來訊息')}</b>
-        <small style="color:var(--soft)">${hm(c.at)}</small>
-      </div>`;
-      const okBtn=document.createElement('button');
-      okBtn.type='button'; okBtn.className='btn ok'; okBtn.style.justifySelf='start';
-      okBtn.textContent='✓ 知道了';
-      okBtn.onclick=()=>markKidDone(c.id,false);
-      row.appendChild(okBtn);
+  if(newestUnseen){playParentChime();openKidPopup(newestUnseen)}
+  if(!show.length){box.classList.add('hidden');wrap.innerHTML='';kidRows.clear();return}
+  box.classList.remove('hidden');
+  $('#kidInboxCount').textContent=unread.length?`${unread.length} 則未讀`:`${show.length} 則`;
+  const ids=new Set(show.map(c=>c.id));
+  // 移除已處理的；保留正在打字／錄音的回答框
+  [...kidRows.keys()].forEach(id=>{if(!ids.has(id)){const r=kidRows.get(id);r.el.remove();kidRows.delete(id);const st=replyState.get(id);if(st&&st.rec){try{st.rec.stop()}catch(e){}}replyState.delete(id)}});
+  show.forEach((c,i)=>{
+    const sig=kidRowSig(c);
+    let r=kidRows.get(c.id);
+    if(r&&r.sig!==sig){
+      if(c.type==='kid_q'){ // 只更新標題的未讀標記，不重建回答框
+        const b=r.el.querySelector('b'); if(b)b.innerHTML=b.innerHTML.replace(/<span class="badge wait">🆕 未讀<\/span> /,'');
+        r.sig=sig;
+      }else{const n=buildKidRow(c);r.el.replaceWith(n);r={el:n,sig};kidRows.set(c.id,r)}
     }
-    wrap.appendChild(row);
+    if(!r){r={el:buildKidRow(c),sig};kidRows.set(c.id,r)}
+    if(wrap.children[i]!==r.el)wrap.insertBefore(r.el,wrap.children[i]||null);
   });
 }
 
@@ -683,17 +849,20 @@ function renderCommands(list){
     return;
   }
   ul.innerHTML=list.slice(0,12).map(c=>{
-    const icon=c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
-    const label=c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
+    const icon=c.type==='kid_q'?'👧📷':c.type==='answer'?'💡':c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
+    const label=c.type==='kid_q'?`女兒問題目${c.answered?`（已回答：${c.answerText||''}）`:''}`:c.type==='answer'?`回答題目：${c.text||(c.audio?'語音回答':'圖片回答')}`:c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
     let badge;
-    if(c.type==='kid_voice'||c.type==='kid_msg'){
+    if(c.type==='kid_q'){
+      badge=c.answered?`<span class="badge ok">✓ 已回答 ${hm(c.answeredAt)}</span>`:`<span class="badge wait">✍️ 待回答</span>`;
+    }else if(c.type==='kid_voice'||c.type==='kid_msg'){
       badge=c.audioCleared?`<span class="badge ok">✓ 家長已聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 家長已讀 ${hm(c.ackAt)}</span>`:`<span class="badge wait">🔔 待家長收聽</span>`;
     }else if(c.type==='url'&&c.canceled){
       badge=`<span class="badge no">🚫 已取消 ${hm(c.canceledAt)}</span>`;
     }else{
       badge=c.audioCleared?`<span class="badge ok">✓ 已收聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 平板已收到 ${hm(c.ackAt)}</span>`:`<span class="badge wait">⏳ 等待平板接收</span>`;
     }
-    const cx=(c.type==='url'&&!c.canceled)?` <button type="button" class="cxl" data-cancel="${esc(c.id)}">✕ 取消派送</button>`:'';
+    const replay=(c.type==='kid_voice'&&c.audio)?` <button type="button" class="cxl" data-replay="${esc(c.id)}" style="background:#e0f2fe;color:#075985;border-color:#7dd3fc">🔁 重聽</button>`:'';
+    const cx=replay+((c.type==='url'&&!c.canceled)?` <button type="button" class="cxl" data-cancel="${esc(c.id)}">✕ 取消派送</button>`:'');
     return `<li><span>${icon} ${esc(label)} <small style="color:var(--soft)">${hm(c.at)}</small></span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">${badge}${cx}</span></li>`;
   }).join('');
 }
@@ -900,7 +1069,17 @@ async function cancelDispatch(c){
   if(c.ack)await fb.sendCommand({type:'cancel',ref:c.id,title:c.title});
   toast(`🚫 已取消「${c.title}」`+(kept?'（她已經完成了，聯絡簿保留這一項）':''));
 }
+let replayAu=null;
 $('#cmdList').addEventListener('click',async e=>{
+  const rp=e.target.closest('[data-replay]');
+  if(rp){
+    const c=recentCmds.find(x=>x.id===rp.dataset.replay);
+    if(!c||!c.audio){toast('這則語音的音檔已經清除了');return}
+    try{if(replayAu)replayAu.pause()}catch(err){}
+    replayAu=new Audio(kidBlob(c));
+    replayAu.play().catch(err=>toast('無法播放：'+(err&&err.message||'')));
+    return;
+  }
   const b=e.target.closest('[data-cancel]');
   if(!b)return;
   const c=recentCmds.find(x=>x.id===b.dataset.cancel);
