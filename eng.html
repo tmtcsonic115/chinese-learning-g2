@@ -70,6 +70,10 @@ h2{font-size:30px;margin:4px 0 12px}
 .score{font-size:72px;font-weight:700}.score.good{color:#2b8a3e}.score.mid{color:var(--ok)}.score.low{color:var(--bad)}
 .wds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.wds span{font-size:30px;padding:2px 12px;border-radius:12px;border:3px solid #40c057;background:#ebfbee}
 .wds span.bad{border-color:var(--bad);background:#fff0f0;text-decoration:underline wavy var(--bad)}
+.lvl{width:min(420px,90%);height:16px;border-radius:8px;background:#eee;margin:6px auto;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#51cf66,#fcc419,#ff6b6b);transition:width .08s}
+.mck{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:10px auto;max-width:640px;text-align:left;font-size:19px}
+.mck select{font:inherit;font-size:18px;padding:6px;border-radius:10px;border:2px solid var(--line);max-width:100%}
+.mck .bad{color:var(--bad);font-weight:700}.mck .ok{color:#2b8a3e;font-weight:700}
 .heard{font-size:22px;color:var(--soft)}.tip{background:#fff7e0;border:2px dashed var(--sun);border-radius:14px;padding:10px 14px;text-align:left;font-size:22px;margin:8px 0}
 textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid var(--line);border-radius:14px;padding:10px}
 .note{color:var(--soft);font-size:17px}
@@ -140,6 +144,9 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
     <div class="en sptarget" id="spTarget"></div><div class="note" id="spZh"></div>
     <p><button class="btn" id="spSay">🔊 先聽老師唸</button> <button class="btn" id="spSlow">🐢 慢慢唸</button></p>
     <button class="mic" id="spMic"><span>🎤</span><b>按一下，開始唸</b></button>
+    <div class="lvl hidden" id="spLvl"><i></i></div>
+    <p style="margin:4px 0"><button class="btn" id="mckBtn" type="button">🛠️ 麥克風檢查／選擇麥克風</button></p>
+    <div class="mck hidden" id="mck"></div>
     <div id="spRes"></div>
     <p><button class="go hidden" id="spNext">下一題 →</button></p>
   </div></section>
@@ -388,17 +395,27 @@ function spShow(){const it=SPK.list[SPK.i],word=SPK.mode==='word';$('#spPic').te
   $('#spProg').style.width=(SPK.i/SPK.list.length*100)+'%';
   $('#spMic').disabled=false;$('#spMic').classList.remove('hidden');$('#spNext').classList.add('hidden');
   $('#spRes').innerHTML='<p class="note">先聽老師唸，再按紅色麥克風大聲唸。<b>每一題只辨識一次</b>，準備好再按喔！</p>';setTimeout(()=>sayEn(spTarget()),300)}
-function spListen(){if(rec){try{rec.stop()}catch(e){}return}
+let spMeterStream=null;
+function spMeterStop(){cancelAnimationFrame(mckRAF);if(spMeterStream){spMeterStream.getTracks().forEach(t=>t.stop());spMeterStream=null}if(mckAC){try{mckAC.close()}catch(e){}mckAC=null}$('#spLvl').classList.add('hidden')}
+async function spListen(){if(rec){try{rec.stop()}catch(e){}return}
   if(!SPK||SPK.res.length>SPK.i)return;
   try{speechSynthesis.cancel()}catch(e){}
+  mckStop();$('#mck').classList.add('hidden');
+  const mic=$('#spMic');
+  // 桌機：先開麥克風（取得權限、顯示音量條、也能把指定麥克風交給辨識）
+  let track=null,peak=0;
+  if(!IS_MOBILE&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+    try{spMeterStream=await openMic(micId()).catch(e=>{if(micId()){store.set('micId','');return openMic('')}throw e});
+      track=spMeterStream.getAudioTracks()[0];$('#spLvl').classList.remove('hidden');meter(spMeterStream,$('#spLvl i'),v=>{if(v>peak)peak=v})}
+    catch(e){$('#spRes').innerHTML=`<p class="fb no">${micErrText(e)}</p>`;return}}
   rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=5;rec.continuous=false;
-  const mic=$('#spMic');mic.classList.add('on');mic.querySelector('b').textContent='正在聽…唸完會自動停';
+  mic.classList.add('on');mic.querySelector('b').textContent='正在聽…唸完會自動停';
   let got=false;
   rec.onresult=e=>{got=true;if(SPK.res.length>SPK.i)return;const r=e.results[0];const alts=[...r].map(a=>({t:a.transcript,c:+a.confidence||0}));spScore(alts)};
-  rec.onerror=e=>{const m={'no-speech':'沒有聽到聲音，靠近平板一點、大聲唸。','not-allowed':'要允許使用麥克風才能評分。請家長在平板上按「允許」。','audio-capture':'找不到麥克風。','network':'語音辨識需要網路，請確認平板有連上網路。'}[e.error]||('聽不清楚（'+e.error+'），再試一次。');
+  rec.onerror=e=>{const m={'no-speech':IS_MOBILE?'沒有聽到聲音，靠近平板一點、大聲唸。':(peak>25?'麥克風有收到聲音，但語音辨識沒聽到。請按「🛠️ 麥克風檢查」確認選的麥克風是 Windows 預設的錄音裝置。':'麥克風沒有收到聲音。請按下面「🛠️ 麥克風檢查」看看是不是選錯麥克風或被靜音。'),'not-allowed':'要允許使用麥克風才能評分。請點網址列左邊的 🔒 把「麥克風」改成允許。','audio-capture':'找不到麥克風，請按「🛠️ 麥克風檢查」。','network':'語音辨識需要網路，請確認有連上網路。','service-not-allowed':'這個瀏覽器不能用語音辨識，請改用 Chrome 或 Edge。'}[e.error]||('聽不清楚（'+e.error+'），再試一次。');
     $('#spRes').innerHTML=`<p class="fb no">${m}（這次不算，可以再按一次）</p>`;got=true};
-  rec.onend=()=>{rec=null;mic.classList.remove('on');mic.querySelector('b').textContent='按一下，開始唸';if(!got)$('#spRes').innerHTML='<p class="fb no">沒有聽到聲音（這次不算），再按一次麥克風唸唸看。</p>'};
-  try{rec.start()}catch(e){rec=null;mic.classList.remove('on')}}
+  rec.onend=()=>{rec=null;spMeterStop();mic.classList.remove('on');mic.querySelector('b').textContent='按一下，開始唸';if(!got)$('#spRes').innerHTML=`<p class="fb no">沒有聽到聲音（這次不算），再按一次麥克風唸唸看。${!IS_MOBILE&&peak<6?'<br>麥克風音量條都沒動，請按「🛠️ 麥克風檢查」。':''}</p>`};
+  try{if(track&&micId()){try{rec.start(track)}catch(e){rec.start()}}else rec.start()}catch(e){rec=null;spMeterStop();mic.classList.remove('on')}}
 function spScore(alts){const target=spTarget(),word=SPK.mode==='word',T=toks(target);
   let best=null;alts.forEach((a,idx)=>{const ok=align(T,toks(a.t)),n=ok.filter(Boolean).length;if(!best||n>best.n)best={ok,n,idx,a}});
   let sc=best.n/Math.max(1,T.length)*100;if(best.idx>0)sc-=20;if(best.idx===0&&alts[0].c>0)sc*=.75+.25*alts[0].c;sc=Math.max(0,Math.min(100,Math.round(sc)));
@@ -435,6 +452,49 @@ function spFinish(){const R=SPK.res,n=R.length,avg=n?Math.round(R.reduce((a,r)=>
   $('#again').onclick=()=>spStart(SPK.mode);
   const rb=$('#spRetry');if(rb)rb.onclick=()=>{const weak=SPK.list.filter((it,i)=>R[i]&&R[i].sc<70);SPK={mode:SPK.mode,list:weak,i:0,res:[]};show('sp',word?'口說單字：加強練習':'口說句子：加強練習');spShow()};
   sayZh(`口說測驗完成，平均 ${avg} 分。`+(avg>=85?'太棒了！':avg>=70?'很不錯喔！':'多聽老師唸，再試一次會更好！'))}
+
+
+/* ---------- 麥克風檢查（桌機常見：權限被擋、Windows 隱私權、選錯麥克風） ---------- */
+const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+let mckStream=null,mckAC=null,mckRAF=0;
+function micId(){return store.get('micId','')}
+function micErrText(e){const n=e&&e.name||'';
+  if(n==='NotAllowedError'||n==='SecurityError')return `瀏覽器不允許使用麥克風。<br>① 點網址列左邊的 🔒／⚙️ 圖示 →「麥克風」改成「允許」，再重新整理。<br>② Windows：設定 → 隱私權與安全性 → 麥克風 → 打開「麥克風存取權」和「讓桌面應用程式存取您的麥克風」。`;
+  if(n==='NotFoundError'||n==='OverconstrainedError')return '找不到麥克風。請確認麥克風或耳機已插好（桌機通常要插在麥克風孔或用 USB 麥克風／視訊鏡頭麥克風）。';
+  if(n==='NotReadableError'||n==='AbortError')return '麥克風被其他程式佔用了（例如 LINE、Teams、Zoom、Discord），請先關掉那些程式再試。';
+  return '麥克風開啟失敗：'+esc(n||String(e))}
+function mckStop(){cancelAnimationFrame(mckRAF);if(mckStream){mckStream.getTracks().forEach(t=>t.stop());mckStream=null}if(mckAC){try{mckAC.close()}catch(e){}mckAC=null}}
+async function meter(stream,el,onLevel){
+  mckAC=new (window.AudioContext||window.webkitAudioContext)();const an=mckAC.createAnalyser();an.fftSize=1024;mckAC.createMediaStreamSource(stream).connect(an);
+  const buf=new Float32Array(an.fftSize);
+  const tick=()=>{an.getFloatTimeDomainData(buf);let m=0;for(const v of buf)m=Math.max(m,Math.abs(v));const pct=Math.min(100,Math.round(m*160));if(el)el.style.width=pct+'%';onLevel&&onLevel(pct);mckRAF=requestAnimationFrame(tick)};tick()}
+async function openMic(id){return navigator.mediaDevices.getUserMedia({audio:id?{deviceId:{exact:id},echoCancellation:true,noiseSuppression:true}:{echoCancellation:true,noiseSuppression:true}})}
+async function mckOpen(){
+  const box=$('#mck');box.classList.remove('hidden');mckStop();
+  const ua=navigator.userAgent,isChrome=/Chrome\//.test(ua)&&!/OPR\//.test(ua),isEdge=/Edg\//.test(ua);
+  let h=`<b>🛠️ 麥克風檢查</b><br>`;
+  if(!SR)h+=`<p class="bad">這個瀏覽器不支援英文語音辨識。請改用 <b>Google Chrome</b> 或 <b>Microsoft Edge</b> 打開。</p>`;
+  else h+=`<p>瀏覽器：${isEdge?'Microsoft Edge':isChrome?'Google Chrome':'其他'} ${SR?'<span class="ok">✓ 支援語音辨識</span>':''}</p>`;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost')h+=`<p class="bad">網址不是 https，瀏覽器不會給麥克風。</p>`;
+  h+=`<p id="mckSt">正在開啟麥克風…（跳出詢問時請按「允許」）</p>`;
+  box.innerHTML=h;
+  try{
+    mckStream=await openMic(micId()).catch(e=>{if(micId()&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){store.set('micId','');return openMic('')}throw e});
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput');
+    const curId=mckStream.getAudioTracks()[0].getSettings().deviceId||'';
+    box.innerHTML=h.replace(/<p id="mckSt">.*<\/p>/,'')+`
+      <p><span class="ok">✓ 麥克風已開啟</span>　請對著麥克風說話，下面的條會跳動：</p>
+      <div class="lvl"><i id="mckLvl"></i></div>
+      <p id="mckHint" style="font-size:17px;color:var(--soft)">還沒聽到聲音…</p>
+      <p>使用的麥克風：<select id="mckSel">${devs.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===curId?'selected':''}>${esc(d.label||'麥克風')}</option>`).join('')}</select></p>
+      <p style="font-size:16px;color:var(--soft)">條都不會動？換一個麥克風試試。${SR&&!IS_MOBILE?'<br>⚠️ Chrome 的語音辨識通常用「Windows 預設的錄音裝置」：如果這裡要換到別的麥克風條才會動，請到 Windows「設定 → 系統 → 音效 → 輸入」把它設成預設，或在 Chrome 設定 → 隱私權 → 網站設定 → 麥克風 選同一個。':''}</p>
+      <p><button class="btn" id="mckClose" type="button">✓ 好了，關閉檢查</button></p>`;
+    let peak=0;
+    meter(mckStream,$('#mckLvl'),v=>{if(v>peak)peak=v;const el=$('#mckHint');if(el)el.innerHTML=peak>25?'<span class="ok">✓ 有收到聲音！可以開始唸了</span>':peak>6?'聲音很小，靠近麥克風一點或把音量調大':'還沒聽到聲音…（說話時條都不動，代表收不到音）'});
+    $('#mckSel').onchange=async e=>{store.set('micId',e.target.value);mckOpen()};
+    $('#mckClose').onclick=()=>{mckStop();box.classList.add('hidden')};
+  }catch(e){box.innerHTML=h.replace(/<p id="mckSt">.*<\/p>/,'')+`<p class="bad">${micErrText(e)}</p><p><button class="btn" id="mckRe" type="button">🔄 再試一次</button></p>`;$('#mckRe').onclick=mckOpen}}
+$('#mckBtn').onclick=()=>{if($('#mck').classList.contains('hidden'))mckOpen();else{mckStop();$('#mck').classList.add('hidden')}};
 
 /* ---------- 聽力測驗：聽句子選中文意思 ---------- */
 let LS=null;
