@@ -70,6 +70,8 @@ h2{font-size:30px;margin:4px 0 12px}
 .score{font-size:72px;font-weight:700}.score.good{color:#2b8a3e}.score.mid{color:var(--ok)}.score.low{color:var(--bad)}
 .wds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.wds span{font-size:30px;padding:2px 12px;border-radius:12px;border:3px solid #40c057;background:#ebfbee}
 .wds span.bad{border-color:var(--bad);background:#fff0f0;text-decoration:underline wavy var(--bad)}
+.spdots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}.spdots button{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);background:#fff;font:inherit;font-size:18px;font-weight:700;cursor:pointer}.spdots button.cur{border-color:var(--red);transform:scale(1.12)}.spdots button.ok{background:#2b8a3e;border-color:#2b8a3e;color:#fff}.spdots button.no{background:#fff0f0;border-color:#ff8787;color:var(--bad)}
+.mic.ready{background:#2b8a3e;box-shadow:0 8px 0 #1f6b2f}
 .lvl{width:min(420px,90%);height:16px;border-radius:8px;background:#eee;margin:6px auto;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#51cf66,#fcc419,#ff6b6b);transition:width .08s}
 .mck{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:10px auto;max-width:640px;text-align:left;font-size:19px}
 .mck select{font:inherit;font-size:18px;padding:6px;border-radius:10px;border:2px solid var(--line);max-width:100%}
@@ -139,7 +141,8 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
   </div></section>
 
   <section id="sp" class="hidden"><div class="box" style="text-align:center">
-    <div class="spnav"><span class="note" id="spN"></span><span class="note" id="spSum"></span></div><div class="bar" style="margin:4px 0 8px"><i id="spProg"></i></div>
+    <div class="spnav"><button class="btn" id="spPrev" type="button">← 上一題</button><span class="note" id="spN"></span><button class="btn" id="spNext2" type="button">下一題 →</button></div>
+    <div class="spdots" id="spDots"></div><div class="note" id="spSum"></div>
     <div id="spPic" class="hwpic" style="margin:6px auto"></div>
     <div class="en sptarget" id="spTarget"></div><div class="note" id="spZh"></div>
     <p><button class="btn" id="spSay">🔊 先聽老師唸</button> <button class="btn" id="spSlow">🐢 慢慢唸</button></p>
@@ -148,7 +151,7 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
     <p style="margin:4px 0"><button class="btn" id="mckBtn" type="button">🛠️ 麥克風檢查／選擇麥克風</button></p>
     <div class="mck hidden" id="mck"></div>
     <div id="spRes"></div>
-    <p><button class="go hidden" id="spNext">下一題 →</button></p>
+    <p><button class="go hidden" id="spNext">下一題 →</button> <button class="btn" id="spEnd" type="button">🏁 結束測驗看成績</button></p>
   </div></section>
 
   <section id="result" class="hidden"><div class="box res" id="resBody"></div></section>
@@ -226,7 +229,7 @@ function sayZh(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}try{const
 function tone(ok){try{const a=tone.a=tone.a||new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);const t=a.currentTime;o.type=ok?'triangle':'square';o.frequency.setValueAtTime(ok?660:200,t);if(ok)o.frequency.setValueAtTime(990,t+.09);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)}catch(e){}}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const views=['home','abc','cards','quiz','spellv','sent','result','mine','hw','sp'];
-function show(v,t){views.forEach(x=>$('#'+x).classList.toggle('hidden',x!==v));$('#back').classList.toggle('hidden',v==='home');$('#ttl').textContent=t||'英語練習';scrollTo(0,0);try{speechSynthesis.cancel()}catch(e){}}
+function show(v,t){views.forEach(x=>$('#'+x).classList.toggle('hidden',x!==v));$('#back').classList.toggle('hidden',v==='home');$('#ttl').textContent=t||'英語練習';scrollTo(0,0);try{speechSynthesis.cancel()}catch(e){}if(v!=='sp'&&typeof spCancel==='function')try{spCancel()}catch(e){}}
 $('#back').onclick=()=>{try{rec&&rec.abort()}catch(e){}show('home');renderHome()};
 function renderHome(){try{engPts()}catch(e){}const el=$('#topics');el.innerHTML=topics().map(([k,t])=>`<button class="chip" data-t="${k}" aria-pressed="${S.topic===k}">${t}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;store.set('set',S);renderHome()})}
@@ -379,43 +382,76 @@ const NAMES=new Set(['abu','edison','rocky','mia']);
 function toks(t){t=' '+String(t).toLowerCase().replace(/[’‘]/g,"'")+' ';
   t=t.replace(/\bi'm\b/g,'i am').replace(/\bwhat's\b/g,'what is').replace(/\bit's\b/g,'it is').replace(/\byou're\b/g,'you are').replace(/\bthat's\b/g,'that is').replace(/\blet's\b/g,'let us');
   return t.replace(/[^a-z0-9' ]/g,' ').replace(/'/g,'').split(/\s+/).filter(Boolean).map(w=>NUM[w]||SAME[w]||w)}
+function near(a,b){if(a===b)return true;if(a.replace(/s$/,'')===b.replace(/s$/,''))return true;if(a.length<4||b.length<4)return false;
+  const m=a.length,n=b.length;if(Math.abs(m-n)>1)return false;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[n]<=1}
 function align(T,H){const n=T.length,m=H.length,D=Array.from({length:n+1},()=>new Array(m+1).fill(0));
-  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=T[i]===H[j]||NAMES.has(T[i])?1+D[i+1][j+1]:Math.max(D[i+1][j],D[i][j+1]);
-  const ok=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(T[i]===H[j]||NAMES.has(T[i])){ok[i]=true;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=near(T[i],H[j])||NAMES.has(T[i])?1+D[i+1][j+1]:Math.max(D[i+1][j],D[i][j+1]);
+  const ok=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(near(T[i],H[j])||NAMES.has(T[i])){ok[i]=true;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
   for(let k=0;k<n;k++)if(NAMES.has(T[k]))ok[k]=true;return ok}
 const TIPS=[[/th/,'th：舌尖輕輕放在上下牙齒中間，吹氣出聲。'],[/^r|[^a-z]r/,'r：嘴巴稍微嘟起來，舌頭往後捲，不要碰到上面。'],[/^l|l/,'l：舌尖頂住上排牙齒後面。'],[/v/,'v：上排牙齒輕輕咬住下嘴唇，再出聲。'],[/f/,'f：上排牙齒輕碰下嘴唇，吹氣。'],[/sh/,'sh：嘴唇嘟起來，像叫人「噓」安靜。'],[/(ee|ea)/,'ee：嘴角往兩邊拉開，像在笑。'],[/[tdkpgsz]$/,'最後一個音要輕輕唸出來，不要吃掉。']];
 function tipFor(w){w=w.toLowerCase();for(const [re,t] of TIPS)if(re.test(w))return t;return '跟著老師的聲音，一個音一個音慢慢唸。'}
-function spStart(mode){if(!SR){show('sp',mode==='word'?'口說單字':'口說句子');$('#spRes').innerHTML='<p class="fb no">這台平板的瀏覽器不能語音辨識。請用 Chrome 打開作業監視器。</p>';$('#spMic').disabled=true;return}
+function spStart(mode){if(!SR){show('sp',mode==='word'?'口說單字':'口說句子');$('#spRes').innerHTML='<p class="fb no">這個瀏覽器不能語音辨識。請用 Chrome 或 Edge 打開作業監視器。</p>';$('#spMic').disabled=true;return}
   const all=mode==='word'?words():SENT_LIST;
-  SPK={mode,list:shuffle(all).slice(0,10),i:0,res:[]};show('sp',mode==='word'?'口說單字測驗':'口說句子測驗');spShow()}
+  spBegin(mode,shuffle(all).slice(0,10),mode==='word'?'口說單字測驗':'口說句子測驗')}
+function spBegin(mode,list,title){SPK={mode,list,i:0,res:list.map(()=>null)};show('sp',title);spShow()}
 function spTarget(){const it=SPK.list[SPK.i];return SPK.mode==='word'?it[0]:it[1]}
-function spShow(){const it=SPK.list[SPK.i],word=SPK.mode==='word';$('#spPic').textContent=word?pic(it):'💬';$('#spTarget').textContent=spTarget();$('#spTarget').style.fontSize=word?'60px':'40px';
+const SP_PASS=70;
+function spDots(){$('#spDots').innerHTML=SPK.list.map((_,k)=>{const r=SPK.res[k];return `<button type="button" data-k="${k}" class="${k===SPK.i?'cur ':''}${r?(r.passed?'ok':'no'):''}" title="第 ${k+1} 題">${r&&r.passed?'✓':k+1}</button>`}).join('');
+  const R=SPK.res.filter(Boolean),pass=R.filter(r=>r.passed).length;
+  $('#spSum').textContent=R.length?`已過關 ${pass} / ${SPK.list.length} 題　｜　平均 ${Math.round(R.reduce((a,r)=>a+r.best,0)/R.length)} 分`:'唸到 70 分以上就過關；沒過可以一直再唸，也可以點上面的數字換題';
+  $('#spPrev').disabled=SPK.i===0;$('#spNext2').disabled=SPK.i>=SPK.list.length-1}
+function spShow(){spCancel();const it=SPK.list[SPK.i],word=SPK.mode==='word',r=SPK.res[SPK.i];
+  $('#spPic').textContent=word?pic(it):'💬';$('#spTarget').textContent=spTarget();$('#spTarget').style.fontSize=word?'60px':'40px';
   $('#spZh').textContent=word?it[1]:it[2];$('#spN').textContent=`第 ${SPK.i+1} 題／共 ${SPK.list.length} 題`;
-  const done=SPK.res.length,avg=done?Math.round(SPK.res.reduce((a,r)=>a+r.sc,0)/done):0;$('#spSum').textContent=done?`目前平均 ${avg} 分`:'';
-  $('#spProg').style.width=(SPK.i/SPK.list.length*100)+'%';
-  $('#spMic').disabled=false;$('#spMic').classList.remove('hidden');$('#spNext').classList.add('hidden');
-  $('#spRes').innerHTML='<p class="note">先聽老師唸，再按紅色麥克風大聲唸。<b>每一題只辨識一次</b>，準備好再按喔！</p>';setTimeout(()=>sayEn(spTarget()),300)}
-let spMeterStream=null;
-function spMeterStop(){cancelAnimationFrame(mckRAF);if(spMeterStream){spMeterStream.getTracks().forEach(t=>t.stop());spMeterStream=null}if(mckAC){try{mckAC.close()}catch(e){}mckAC=null}$('#spLvl').classList.add('hidden')}
-async function spListen(){if(rec){try{rec.stop()}catch(e){}return}
-  if(!SPK||SPK.res.length>SPK.i)return;
+  spDots();
+  const mic=$('#spMic');mic.disabled=false;mic.classList.remove('hidden','on','ready');
+  if(r&&r.passed){mic.classList.add('hidden');$('#spRes').innerHTML=`<p class="fb ok">✓ 這題已經過關了（最高 ${r.best} 分，唸了 ${r.tries} 次）</p>`;spNextBtn()}
+  else{mic.querySelector('b').textContent=r?'再唸一次':'按一下，開始唸';$('#spNext').classList.add('hidden');
+    $('#spRes').innerHTML=r?`<p class="note">上次 ${r.last} 分，再試一次！唸到 70 分以上就過關。</p>`:'<p class="note">先聽老師唸，再按紅色麥克風。麥克風變<b style="color:#2b8a3e">綠色</b>後再開始大聲唸。</p>';
+    setTimeout(()=>{if(!rec)sayEn(spTarget())},300)}}
+function spNextBtn(){const last=SPK.i>=SPK.list.length-1,allDone=SPK.res.every(r=>r&&r.passed);
+  const b=$('#spNext');b.textContent=allDone?'全部過關！看成績 🏆':last?'看成績 🏆':'下一題 →';b.classList.remove('hidden')}
+function spGo(k){try{speechSynthesis.cancel()}catch(e){}if(k<0||k>=SPK.list.length)return;SPK.i=k;spShow()}
+$('#spPrev').onclick=()=>spGo(SPK.i-1);$('#spNext2').onclick=()=>spGo(SPK.i+1);
+$('#spDots').onclick=e=>{const b=e.target.closest('[data-k]');if(b)spGo(+b.dataset.k)};
+$('#spEnd').onclick=()=>{spCancel();spFinish()};
+
+/* ---- 錄音辨識：等麥克風真的開好（變綠）才唸；唸完停頓一下自動結束；沒有最終結果時用即時結果 ---- */
+let spTimer=null,spHard=null,spSession=0;
+function spCancel(){clearTimeout(spTimer);clearTimeout(spHard);spSession++;if(rec){const r=rec;rec=null;try{r.onresult=r.onerror=r.onend=null;r.abort()}catch(e){}}
+  const mic=$('#spMic');if(mic){mic.classList.remove('on','ready')}}
+function spListen(){
+  if(rec){try{rec.stop()}catch(e){}return}
+  if(!SPK)return;const cur=SPK.res[SPK.i];if(cur&&cur.passed)return;
   try{speechSynthesis.cancel()}catch(e){}
   mckStop();$('#mck').classList.add('hidden');
-  const mic=$('#spMic');
-  // 桌機：先開麥克風（取得權限、顯示音量條、也能把指定麥克風交給辨識）
-  let track=null,peak=0;
-  if(!IS_MOBILE&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-    try{spMeterStream=await openMic(micId()).catch(e=>{if(micId()){store.set('micId','');return openMic('')}throw e});
-      track=spMeterStream.getAudioTracks()[0];$('#spLvl').classList.remove('hidden');meter(spMeterStream,$('#spLvl i'),v=>{if(v>peak)peak=v})}
-    catch(e){$('#spRes').innerHTML=`<p class="fb no">${micErrText(e)}</p>`;return}}
-  rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=5;rec.continuous=false;
-  mic.classList.add('on');mic.querySelector('b').textContent='正在聽…唸完會自動停';
-  let got=false;
-  rec.onresult=e=>{got=true;if(SPK.res.length>SPK.i)return;const r=e.results[0];const alts=[...r].map(a=>({t:a.transcript,c:+a.confidence||0}));spScore(alts)};
-  rec.onerror=e=>{const m={'no-speech':IS_MOBILE?'沒有聽到聲音，靠近平板一點、大聲唸。':(peak>25?'麥克風有收到聲音，但語音辨識沒聽到。請按「🛠️ 麥克風檢查」確認選的麥克風是 Windows 預設的錄音裝置。':'麥克風沒有收到聲音。請按下面「🛠️ 麥克風檢查」看看是不是選錯麥克風或被靜音。'),'not-allowed':'要允許使用麥克風才能評分。請點網址列左邊的 🔒 把「麥克風」改成允許。','audio-capture':'找不到麥克風，請按「🛠️ 麥克風檢查」。','network':'語音辨識需要網路，請確認有連上網路。','service-not-allowed':'這個瀏覽器不能用語音辨識，請改用 Chrome 或 Edge。'}[e.error]||('聽不清楚（'+e.error+'），再試一次。');
-    $('#spRes').innerHTML=`<p class="fb no">${m}（這次不算，可以再按一次）</p>`;got=true};
-  rec.onend=()=>{rec=null;spMeterStop();mic.classList.remove('on');mic.querySelector('b').textContent='按一下，開始唸';if(!got)$('#spRes').innerHTML=`<p class="fb no">沒有聽到聲音（這次不算），再按一次麥克風唸唸看。${!IS_MOBILE&&peak<6?'<br>麥克風音量條都沒動，請按「🛠️ 麥克風檢查」。':''}</p>`};
-  try{if(track&&micId()){try{rec.start(track)}catch(e){rec.start()}}else rec.start()}catch(e){rec=null;spMeterStop();mic.classList.remove('on')}}
+  const mic=$('#spMic'),word=SPK.mode==='word',my=++spSession;
+  const r=new SR();rec=r;
+  r.lang='en-US';r.maxAlternatives=5;r.interimResults=true;r.continuous=!IS_MOBILE;
+  let finals=[],interim='',heardAny=false,errored=false,scored=false;
+  mic.classList.add('on');mic.querySelector('b').textContent='準備中…';
+  const arm=ms=>{clearTimeout(spTimer);spTimer=setTimeout(()=>{if(rec===r)try{r.stop()}catch(e){}},ms)};
+  r.onstart=()=>{if(my!==spSession)return;mic.classList.add('ready');mic.querySelector('b').textContent='請開始唸！唸完會自動停';tone(true);arm(word?7000:9000)};
+  r.onspeechstart=()=>{heardAny=true;arm(word?4000:6000)};
+  r.onresult=e=>{if(my!==spSession)return;heardAny=true;interim='';
+    for(let k=e.resultIndex;k<e.results.length;k++){const res=e.results[k];
+      if(res.isFinal)finals.push([...res].map(a=>({t:a.transcript,c:+a.confidence||0})));else interim+=res[0].transcript}
+    mic.querySelector('b').textContent='聽到了：'+(finals.map(f=>f[0].t).join(' ')+' '+interim).trim().slice(0,30);
+    arm(word?900:1400)};
+  r.onerror=e=>{if(my!==spSession)return;if(e.error==='aborted')return;
+    if(e.error==='no-speech'&&(finals.length||interim))return;
+    errored=true;
+    const m={'no-speech':IS_MOBILE?'沒有聽到聲音，靠近平板一點、大聲唸。':'沒有聽到聲音。麥克風變綠色後再唸；還是不行請按「🛠️ 麥克風檢查」。','not-allowed':'要允許使用麥克風才能評分。請點網址列左邊的 🔒 把「麥克風」改成允許。','audio-capture':'找不到麥克風，請按「🛠️ 麥克風檢查」。','network':'語音辨識需要網路，請確認有連上網路。','service-not-allowed':'這個瀏覽器不能用語音辨識，請改用 Chrome 或 Edge。'}[e.error]||('聽不清楚（'+e.error+'），再試一次。');
+    $('#spRes').innerHTML=`<p class="fb no">${m}（這次不算，可以再按一次）</p>`};
+  r.onend=()=>{if(my!==spSession)return;clearTimeout(spTimer);clearTimeout(spHard);rec=null;mic.classList.remove('on','ready');mic.querySelector('b').textContent='按一下，開始唸';
+    let alts=null;
+    if(finals.length){const top=finals.map(f=>f[0].t).join(' ').trim();alts=[{t:top,c:finals.length===1?finals[0][0].c:0}];
+      if(finals.length===1)finals[0].slice(1).forEach(a=>alts.push(a));}
+    else if(interim.trim())alts=[{t:interim.trim(),c:0}];
+    if(alts&&alts[0].t){scored=true;spScore(alts);return}
+    if(!errored)$('#spRes').innerHTML=`<p class="fb no">${heardAny?'有聽到聲音，但聽不出是什麼字，唸大聲、慢一點再試一次。':'沒有聽到聲音（這次不算）。等麥克風變綠色再唸喔！'}</p>`};
+  spHard=setTimeout(()=>{if(rec===r)try{r.stop()}catch(e){}},word?12000:16000);
+  try{setTimeout(()=>{if(rec===r&&my===spSession)try{r.start()}catch(e){rec=null;mic.classList.remove('on')}},150)}catch(e){rec=null;mic.classList.remove('on')}}
 function spScore(alts){const target=spTarget(),word=SPK.mode==='word',T=toks(target);
   let best=null;alts.forEach((a,idx)=>{const ok=align(T,toks(a.t)),n=ok.filter(Boolean).length;if(!best||n>best.n)best={ok,n,idx,a}});
   let sc=best.n/Math.max(1,T.length)*100;if(best.idx>0)sc-=20;if(best.idx===0&&alts[0].c>0)sc*=.75+.25*alts[0].c;sc=Math.max(0,Math.min(100,Math.round(sc)));
@@ -425,35 +461,35 @@ function spScore(alts){const target=spTarget(),word=SPK.mode==='word',T=toks(tar
   let got=0;if(sc>=70){const key=word?`eng-${DK()}-sp-w-${normW(target)}`:`eng-${DK()}-sp-s-${hashS(target)}`;got=giveEng(word?1:2,`英語口說${word?'單字':'句子'}：${target}`,key)}
   const tips=[...new Set(bad.map(tipFor))].slice(0,2);
   $('#spRes').innerHTML=`<div class="score ${lvl}">${sc} 分</div><div class="wds">${chips}</div><div class="heard">平板聽到你唸：「${esc(alts[0].t)}」</div>`+
-    (sc>=85?`<p class="fb ok">太棒了，發音很清楚！${got?`+${got} 點`:''}</p>`:sc>=70?`<p class="fb ok">不錯喔！${got?`+${got} 點。`:''}紅色的字再唸清楚一點會更好。</p>`:`<p class="fb no">紅色的字平板聽不清楚，先聽老師唸，再試一次！</p>`)+
+    (sc>=85?`<p class="fb ok">🎉 過關！發音很清楚！${got?`+${got} 點`:''}</p>`:sc>=70?`<p class="fb ok">✓ 過關！${got?`+${got} 點。`:''}紅色的字再唸清楚一點會更好。</p>`:`<p class="fb no">還沒過關：紅色的字聽不清楚，先聽老師唸，再試一次！</p>`)+
     tips.map(t=>`<div class="tip">💡 ${esc(t)}</div>`).join('')+(bad.length?`<p><button class="btn" id="spBad">🔊 聽紅色的字怎麼唸</button></p>`:'');
-  tone(sc>=70);
-  SPK.res.push({t:target,sc,heard:alts[0].t,bad,got});
-  $('#spMic').disabled=true;$('#spMic').classList.add('hidden');
-  const last=SPK.i>=SPK.list.length-1;$('#spNext').textContent=last?'看成績 🏆':'下一題 →';$('#spNext').classList.remove('hidden');
-  const avg=Math.round(SPK.res.reduce((a,r)=>a+r.sc,0)/SPK.res.length);$('#spSum').textContent=`目前平均 ${avg} 分`;$('#spProg').style.width=((SPK.i+1)/SPK.list.length*100)+'%';
-  const zh=sc>=85?'太棒了，發音很清楚！':sc>=70?'不錯喔，紅色的字再唸清楚一點。':'再試一次，先聽老師怎麼唸。';
+  tone(sc>=SP_PASS);
+  const prev=SPK.res[SPK.i];const passed=sc>=SP_PASS;
+  SPK.res[SPK.i]={t:target,best:Math.max(sc,prev?prev.best:0),last:sc,tries:(prev?prev.tries:0)+1,heard:alts[0].t,bad,passed:passed||(prev&&prev.passed),got:(prev?prev.got||0:0)+got};
+  const mic=$('#spMic');
+  if(passed){mic.classList.add('hidden');spNextBtn()}else{mic.querySelector('b').textContent='再唸一次';$('#spNext').classList.add('hidden');$('#spRes').insertAdjacentHTML('beforeend','<p class="note">沒關係！聽老師再唸一次，再按麥克風試試看。想先跳過可以按「下一題 →」。</p>')}
+  spDots();
+  const zh=sc>=85?'過關！發音很清楚！':sc>=70?'過關！紅色的字再唸清楚一點會更好。':'還沒過關，聽老師再唸一次，再試試看。';
   const say=[[zh,'zh-TW',1]];if(sc<85){if(tips[0])say.push([tips[0].replace(/^[a-z]+：/,''),'zh-TW',1]);say.push([bad.length&&!word?bad.join(' '):target,'en-US',.55]);if(!word)say.push([target,'en-US',.8])}
   seq(say);
   const b=$('#spBad');if(b)b.onclick=()=>seq([[bad.join(', '),'en-US',.5]])}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#spMic').onclick=spListen;$('#spSay').onclick=()=>sayEn(spTarget());$('#spSlow').onclick=()=>sayEn(spTarget(),true);
-$('#spNext').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}if(SPK.i<SPK.list.length-1){SPK.i++;spShow()}else spFinish()};
-function spFinish(){const R=SPK.res,n=R.length,avg=n?Math.round(R.reduce((a,r)=>a+r.sc,0)/n):0,pass=R.filter(r=>r.sc>=70).length,pts=R.reduce((a,r)=>a+(r.got||0),0);
-  const word=SPK.mode==='word',lv=sc=>sc>=85?'good':sc>=70?'mid':'low';
-  const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok:pass,n,w:R.filter(r=>r.sc<70).map(r=>r.t),avg});store.set('hist',H.slice(0,100));
-  const star=avg>=90?'🏆':avg>=80?'🌟':avg>=70?'👍':'💪';
+$('#spNext').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}if(SPK.res.every(r=>r&&r.passed)){spFinish();return}
+  const n=SPK.list.length;for(let k=1;k<=n;k++){const j=(SPK.i+k)%n;if(!(SPK.res[j]&&SPK.res[j].passed)){spGo(j);return}}spFinish()};
+function spFinish(){spCancel();const L=SPK.list,R=SPK.res,word=SPK.mode==='word',lv=sc=>sc>=85?'good':sc>=70?'mid':'low';
+  const done=R.filter(Boolean),n=L.length,pass=R.filter(r=>r&&r.passed).length,avg=done.length?Math.round(done.reduce((a,r)=>a+r.best,0)/done.length):0,pts=done.reduce((a,r)=>a+(r.got||0),0);
+  const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok:pass,n,w:L.filter((_,i)=>!(R[i]&&R[i].passed)).map(it=>word?it[0]:it[1]),avg});store.set('hist',H.slice(0,100));
+  const star=pass===n?'🏆':avg>=80?'🌟':avg>=70?'👍':'💪';
   show('result',word?'口說單字成績':'口說句子成績');
-  $('#resBody').innerHTML=`<div style="font-size:60px">${star}</div><div class="big">${avg} 分</div><p>平均分數　｜　${pass} / ${n} 題唸得清楚（70 分以上）${pts?`　｜　<b style="color:var(--ok)">🌟 +${pts} 點</b>`:''}</p>
-    <table class="sptab" style="margin:10px auto;border-collapse:collapse;font-size:22px;text-align:left">${R.map((r,i)=>`<tr style="border-bottom:1px dashed #ddd"><td style="padding:6px 10px;color:#888">${i+1}</td><td class="en" style="padding:6px 10px">${esc(r.t)}</td><td style="padding:6px 10px;color:#888;font-size:17px">聽到：${esc(r.heard)}</td><td class="score ${lv(r.sc)}" style="font-size:26px;padding:6px 10px;text-align:right">${r.sc}</td><td style="padding:6px 6px"><button class="btn" data-hear="${i}">🔊</button></td></tr>`).join('')}</table>
-    ${R.some(r=>r.sc<70)?`<p>要再多練習：<span class="en">${R.filter(r=>r.sc<70).map(r=>esc(r.t)).join(', ')}</span></p>`:'<p>每一題都唸得很清楚！</p>'}
-    <p><button class="go" id="again">再測一次（換 10 題）</button>${R.some(r=>r.sc<70)?' <button class="btn" id="spRetry">只練要加強的</button>':''}</p>`;
-  $$('#resBody [data-hear]').forEach(b=>b.onclick=()=>sayEn(R[+b.dataset.hear].t));
+  $('#resBody').innerHTML=`<div style="font-size:60px">${star}</div><div class="big">${pass} / ${n} 題過關</div><p>平均最高分 ${avg} 分${pts?`　｜　<b style="color:var(--ok)">🌟 +${pts} 點</b>`:''}</p>
+    <table style="margin:10px auto;border-collapse:collapse;font-size:22px;text-align:left">${L.map((it,i)=>{const r=R[i],t=word?it[0]:it[1];return `<tr style="border-bottom:1px dashed #ddd"><td style="padding:6px 10px;color:#888">${i+1}</td><td class="en" style="padding:6px 10px">${esc(t)}</td><td style="padding:6px 10px;color:#888;font-size:17px">${r?`唸了 ${r.tries} 次`:'沒有唸'}</td><td class="score ${r?lv(r.best):'low'}" style="font-size:26px;padding:6px 10px;text-align:right">${r?r.best:'—'}</td><td style="padding:6px 10px;font-size:22px">${r&&r.passed?'✅':'❌'}</td><td style="padding:6px 6px"><button class="btn" data-hear="${i}">🔊</button></td></tr>`}).join('')}</table>
+    ${pass<n?`<p>還沒過關：<span class="en">${L.filter((_,i)=>!(R[i]&&R[i].passed)).map(it=>esc(word?it[0]:it[1])).join(', ')}</span></p>`:'<p>10 題全部過關，太厲害了！</p>'}
+    <p><button class="go" id="again">再測一次（換 10 題）</button>${pass<n?' <button class="btn" id="spRetry">繼續練沒過關的</button>':''}</p>`;
+  $$('#resBody [data-hear]').forEach(b=>b.onclick=()=>{const it=L[+b.dataset.hear];sayEn(word?it[0]:it[1])});
   $('#again').onclick=()=>spStart(SPK.mode);
-  const rb=$('#spRetry');if(rb)rb.onclick=()=>{const weak=SPK.list.filter((it,i)=>R[i]&&R[i].sc<70);SPK={mode:SPK.mode,list:weak,i:0,res:[]};show('sp',word?'口說單字：加強練習':'口說句子：加強練習');spShow()};
-  sayZh(`口說測驗完成，平均 ${avg} 分。`+(avg>=85?'太棒了！':avg>=70?'很不錯喔！':'多聽老師唸，再試一次會更好！'))}
-
-
+  const rb=$('#spRetry');if(rb)rb.onclick=()=>spBegin(SPK.mode,L.filter((_,i)=>!(R[i]&&R[i].passed)),word?'口說單字：加強練習':'口說句子：加強練習');
+  sayZh(`口說測驗結束，${pass} 題過關。`+(pass===n?'全部過關，太棒了！':'沒過關的再多練習幾次喔！'))}
 /* ---------- 麥克風檢查（桌機常見：權限被擋、Windows 隱私權、選錯麥克風） ---------- */
 const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 let mckStream=null,mckAC=null,mckRAF=0;
