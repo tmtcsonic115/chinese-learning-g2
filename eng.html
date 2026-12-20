@@ -70,6 +70,15 @@ h2{font-size:30px;margin:4px 0 12px}
 .score{font-size:72px;font-weight:700}.score.good{color:#2b8a3e}.score.mid{color:var(--ok)}.score.low{color:var(--bad)}
 .wds{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}.wds span{font-size:30px;padding:2px 12px;border-radius:12px;border:3px solid #40c057;background:#ebfbee}
 .wds span.bad{border-color:var(--bad);background:#fff0f0;text-decoration:underline wavy var(--bad)}
+.azl{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}.azl button{width:58px;height:58px;border-radius:14px;border:3px solid var(--line);background:#fff;font-size:26px;font-weight:700}.azl button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.azm{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}.azm button{min-height:56px;padding:0 18px;border-radius:16px;border:3px solid var(--line);background:#fff;font-size:20px}.azm button[aria-pressed=true]{border-color:var(--red);background:#fff0e6;font-weight:700}
+.azq{text-align:center}.azq .em{font-size:84px;line-height:1.1}.azq .zh{font-size:40px;font-weight:700;margin:2px 0 6px}
+.azbox{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.azbox button{width:64px;height:76px;border-radius:14px;border:3px solid #c9d6ea;background:#fff;font:700 44px/1 "Andika","Comic Sans MS",sans-serif;color:#1b2a4a;padding:0}
+.azbox button.cur{border-color:var(--red);box-shadow:0 0 0 4px #ffd8c2}.azbox button.bad{background:#fff0f0;border-color:#ff8787;color:var(--bad)}.azbox button.good{background:#ebfbee;border-color:#69db7c;color:#2b8a3e}.azbox button.fix{background:#f1f3f5;border-style:dashed;color:#868e96}
+.azpad{position:relative;max-width:520px;margin:0 auto}.azpad canvas{width:100%;height:260px;touch-action:none;border-radius:18px;border:3px solid var(--line);background:#fffdf8;display:block}
+.azcand{display:flex;gap:8px;justify-content:center;min-height:56px;margin:8px 0;flex-wrap:wrap}.azcand button{min-width:56px;height:56px;border-radius:14px;border:3px solid var(--line);background:#fff7e6;font:700 32px "Andika",sans-serif}
+.azkb{display:grid;grid-template-columns:repeat(13,1fr);gap:4px;max-width:760px;margin:8px auto}.azkb button{height:48px;border-radius:10px;border:2px solid var(--line);background:#fff;font:700 22px "Andika",sans-serif}
 .spdots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0}.spdots button{width:42px;height:42px;border-radius:50%;border:3px solid var(--line);background:#fff;font:inherit;font-size:18px;font-weight:700;cursor:pointer}.spdots button.cur{border-color:var(--red);transform:scale(1.12)}.spdots button.ok{background:#2b8a3e;border-color:#2b8a3e;color:#fff}.spdots button.no{background:#fff0f0;border-color:#ff8787;color:var(--bad)}
 .mic.ready{background:#2b8a3e;box-shadow:0 8px 0 #1f6b2f}
 .lvl{width:min(420px,90%);height:16px;border-radius:8px;background:#eee;margin:6px auto;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:linear-gradient(90deg,#51cf66,#fcc419,#ff6b6b);transition:width .08s}
@@ -90,6 +99,7 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
     <p style="margin:0 0 6px">115 翰林英語《Here We Go! 1》單元與單字主題</p>
     <div class="chips" id="topics"></div>
     <div class="cards">
+      <button class="card hot" data-go="az"><span class="ic en">A–Z</span><div><b>課本 A–Z 字卡拼字</b><span>看中文、聽發音，自己寫出英文，寫對才給分</span></div></button>
       <button class="card hot" data-go="hwWord"><span class="ic">✍️</span><div><b>手寫單字</b><span>每個單字寫 3 次，都看得懂 +1 點</span></div></button>
       <button class="card hot" data-go="hwSent"><span class="ic">📝</span><div><b>手寫句子</b><span>句子寫 3 次，每寫對 1 次 +1 點</span></div></button>
       <button class="card hot" data-go="spWord"><span class="ic">🎤</span><div><b>口說單字</b><span>對著平板唸，馬上告訴你哪裡要改</span></div></button>
@@ -138,6 +148,30 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
       <div class="zoom" role="group" aria-label="格子大小"><span>格子大小</span><button class="btn" id="hwSmall" aria-label="縮小格子">－ 縮小</button><b id="hwSizeL">中</b><button class="btn" id="hwBig" aria-label="放大格子">＋ 放大</button></div></div>
     <div class="fb" id="hwFb"></div>
     <details class="note" id="hwPar" style="margin-top:10px"><summary>辨識服務連不上的時候（家長用）</summary><p>平板連不上手寫辨識時，家長看過寫得清楚，可以輸入家長密碼確認給分。<button class="btn" id="hwParOk">家長確認寫對了</button></p></details>
+  </div></section>
+
+  <section id="azset" class="hidden"><div class="box">
+    <b style="font-size:24px">要練哪些字母的單字？</b> <span class="note">（不選就從 A–Z 全部 52 個字隨機出 10 題）</span>
+    <div class="azl" id="azLet"></div>
+    <p style="margin:4px 0"><button class="btn" id="azAll" type="button">全選</button> <button class="btn" id="azNone" type="button">全部取消</button></p>
+    <b style="font-size:24px">怎麼出題？</b>
+    <div class="azm" id="azMode"><button type="button" data-m="zh" aria-pressed="true">👀 看中文和圖寫英文</button><button type="button" data-m="ear" aria-pressed="false">👂 只聽發音寫英文</button></div>
+    <button class="go" id="azGo" type="button">開始出題（10 題）✍️</button>
+    <p class="note">一個字母一個字母寫在手寫格裡，寫完整個單字才檢查。全部用手寫寫對 +1 點（同一個字一天只算一次）；用「點字母」拼的只練習、不加分。</p>
+  </div></section>
+
+  <section id="az" class="hidden"><div class="box">
+    <div class="spnav"><button class="btn" id="azPrev" type="button">← 上一題</button><span class="note" id="azN"></span><button class="btn" id="azNext2" type="button">下一題 →</button></div>
+    <div class="spdots" id="azDots"></div>
+    <div class="azq"><div class="em" id="azEm"></div><div class="zh" id="azZh"></div>
+      <p style="margin:4px 0"><button class="btn" id="azSay" type="button">🔊 聽發音</button> <button class="btn" id="azSlow" type="button">🐢 慢慢唸</button> <button class="btn" id="azHint" type="button">💡 提示第一個字母</button></p></div>
+    <div class="azbox" id="azBox"></div>
+    <div class="azpad"><canvas id="azCv"></canvas></div>
+    <div class="azcand" id="azCand"></div>
+    <p style="text-align:center;margin:4px 0"><button class="btn" id="azClr" type="button">擦掉重寫這個字母</button> <button class="btn" id="azBs" type="button">⌫ 刪一個字母</button> <button class="btn" id="azKbT" type="button">⌨️ 點字母</button></p>
+    <div class="azkb hidden" id="azKb"></div>
+    <div id="azFb" style="text-align:center"></div>
+    <p style="text-align:center"><button class="go hidden" id="azNext" type="button">下一題 →</button> <button class="btn" id="azEnd" type="button">🏁 結束看成績</button></p>
   </div></section>
 
   <section id="sp" class="hidden"><div class="box" style="text-align:center">
@@ -228,7 +262,7 @@ function sayEn(t,slow){try{speechSynthesis.cancel();const u=new SpeechSynthesisU
 function sayZh(t){try{if(parent.gySay)return parent.gySay(t)}catch(e){}try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';speechSynthesis.speak(u)}catch(e){}}
 function tone(ok){try{const a=tone.a=tone.a||new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);const t=a.currentTime;o.type=ok?'triangle':'square';o.frequency.setValueAtTime(ok?660:200,t);if(ok)o.frequency.setValueAtTime(990,t+.09);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)}catch(e){}}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const views=['home','abc','cards','quiz','spellv','sent','result','mine','hw','sp'];
+const views=['home','abc','cards','quiz','spellv','sent','result','mine','hw','sp','azset','az'];
 function show(v,t){views.forEach(x=>$('#'+x).classList.toggle('hidden',x!==v));$('#back').classList.toggle('hidden',v==='home');$('#ttl').textContent=t||'英語練習';scrollTo(0,0);try{speechSynthesis.cancel()}catch(e){}if(v!=='sp'&&typeof spCancel==='function')try{spCancel()}catch(e){}}
 $('#back').onclick=()=>{try{rec&&rec.abort()}catch(e){}show('home');renderHome()};
 function renderHome(){try{engPts()}catch(e){}const el=$('#topics');el.innerHTML=topics().map(([k,t])=>`<button class="chip" data-t="${k}" aria-pressed="${S.topic===k}">${t}</button>`).join('');
@@ -490,6 +524,105 @@ function spFinish(){spCancel();const L=SPK.list,R=SPK.res,word=SPK.mode==='word'
   $('#again').onclick=()=>spStart(SPK.mode);
   const rb=$('#spRetry');if(rb)rb.onclick=()=>spBegin(SPK.mode,L.filter((_,i)=>!(R[i]&&R[i].passed)),word?'口說單字：加強練習':'口說句子：加強練習');
   sayZh(`口說測驗結束，${pass} 題過關。`+(pass===n?'全部過關，太棒了！':'沒過關的再多練習幾次喔！'))}
+
+/* ================= 課本 A–Z 字卡拼字：看中文／聽發音，自己寫出英文 ================= */
+const AZ_ZH={ant:'螞蟻',apple:'蘋果',bag:'袋子；書包',boy:'男孩',cat:'貓',cup:'杯子',dog:'狗',duck:'鴨子',egg:'蛋',elephant:'大象',fish:'魚',fan:'電風扇',goat:'山羊',girl:'女孩',hand:'手',hat:'帽子',ink:'墨水',insect:'昆蟲',jet:'噴射機',jam:'果醬',key:'鑰匙',kite:'風箏',lion:'獅子',leg:'腿',monkey:'猴子',milk:'牛奶',nose:'鼻子',neck:'脖子',ox:'公牛',otter:'水獺',pig:'豬',pink:'粉紅色',queen:'女王',quiz:'小考',red:'紅色',rabbit:'兔子',snake:'蛇',sun:'太陽',turtle:'烏龜',tiger:'老虎',up:'向上',umbrella:'雨傘',van:'廂型車',vest:'背心',watch:'手錶',window:'窗戶',fox:'狐狸',box:'盒子','yo-yo':'溜溜球',yogurt:'優格',zoo:'動物園',zebra:'斑馬'};
+const AZ_EM2={apple:'🍎',boy:'👦',cup:'🥤',duck:'🦆',elephant:'🐘',fan:'🪭',girl:'👧',hat:'👒',insect:'🐞',jam:'🍓',kite:'🪁',leg:'🦵',milk:'🥛',neck:'🧣',otter:'🦦',pink:'🩷',quiz:'📝',rabbit:'🐰',sun:'☀️',tiger:'🐯',umbrella:'☂️',vest:'🦺',window:'🪟',box:'📦',yogurt:'🥣',zebra:'🦓'};
+const AZ_EM1={zoo:'🦒'};
+const AZW=ABC.flatMap(([w1,e1,w2],i)=>[{w:w1,em:AZ_EM1[w1]||e1,L:String.fromCharCode(65+i)},{w:w2,em:AZ_EM2[w2]||'🔤',L:String.fromCharCode(65+i)}]).map(x=>({...x,zh:AZ_ZH[x.w]||''}));
+let AZS=null,azMode=store.get('azMode','zh');
+function azSetup(){show('azset','課本 A–Z 字卡拼字');const sel=new Set(store.get('azLet',[]));
+  $('#azLet').innerHTML=ABC.map((_,i)=>{const L=String.fromCharCode(65+i);return `<button type="button" class="en" data-l="${L}" aria-pressed="${sel.has(L)}">${L}${L.toLowerCase()}</button>`}).join('');
+  $$('#azMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===azMode))}
+$('#azLet').onclick=e=>{const b=e.target.closest('[data-l]');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')};
+$('#azAll').onclick=()=>$$('#azLet button').forEach(b=>b.setAttribute('aria-pressed','true'));
+$('#azNone').onclick=()=>$$('#azLet button').forEach(b=>b.setAttribute('aria-pressed','false'));
+$('#azMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;azMode=b.dataset.m;store.set('azMode',azMode);$$('#azMode button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('#azGo').onclick=()=>{const L=$$('#azLet button[aria-pressed=true]').map(b=>b.dataset.l);store.set('azLet',L);
+  const pool=AZW.filter(x=>!L.length||L.includes(x.L));azBegin(shuffle(pool).slice(0,10))};
+function azBegin(list){AZS={list,i:0,res:list.map(()=>null)};show('az',azMode==='ear'?'A–Z 聽發音寫英文':'A–Z 看中文寫英文');azShow();requestAnimationFrame(azSize)}
+function azCur(){return AZS.list[AZS.i]}
+function azShow(){const q=azCur(),r=AZS.res[AZS.i];
+  $('#azN').textContent=`第 ${AZS.i+1} 題／共 ${AZS.list.length} 題`;
+  $('#azEm').textContent=azMode==='ear'&&!(r&&r.ok)?'👂':q.em;$('#azZh').textContent=azMode==='ear'&&!(r&&r.ok)?'聽發音，寫出英文':q.zh;
+  AZS.in=[...q.w].map(c=>c==='-'?'-':'');AZS.hand=[...q.w].map(()=>true);AZS.pos=0;AZS.checked=false;
+  if(r&&r.ok){AZS.in=[...q.w];AZS.checked=true}
+  azDots();azBoxes();azPadClear();
+  $('#azNext').classList.toggle('hidden',!(r&&r.ok));
+  $('#azFb').innerHTML=r&&r.ok?`<p class="fb ok">✓ 這題已經寫對了（寫了 ${r.tries} 次）</p>`:r?`<p class="note">上次寫錯了，再寫一次！</p>`:`<p class="note">在下面手寫格寫第一個字母，寫完會自動放進格子裡。</p>`;
+  $('#azPrev').disabled=AZS.i===0;$('#azNext2').disabled=AZS.i>=AZS.list.length-1;
+  setTimeout(()=>sayEn(q.w),250)}
+function azDots(){$('#azDots').innerHTML=AZS.list.map((_,k)=>{const r=AZS.res[k];return `<button type="button" data-k="${k}" class="${k===AZS.i?'cur ':''}${r?(r.ok?'ok':'no'):''}">${r&&r.ok?'✓':k+1}</button>`}).join('')}
+function azBoxes(marks){const q=azCur();
+  $('#azBox').innerHTML=[...q.w].map((c,k)=>c==='-'?`<button type="button" class="fix" disabled>-</button>`:`<button type="button" data-p="${k}" class="${!AZS.checked&&k===AZS.pos?'cur ':''}${marks?(marks[k]?'good':'bad'):AZS.checked?'good':''}">${esc(AZS.in[k]||'')}</button>`).join('')}
+$('#azBox').onclick=e=>{const b=e.target.closest('[data-p]');if(!b||AZS.checked)return;AZS.pos=+b.dataset.p;azBoxes();azPadClear()};
+function azNextPos(from){const q=azCur();for(let k=from;k<q.w.length;k++)if(q.w[k]!=='-'&&!AZS.in[k])return k;for(let k=0;k<q.w.length;k++)if(q.w[k]!=='-'&&!AZS.in[k])return k;return -1}
+function azPut(ch,byHand){if(AZS.checked)return;const k=AZS.pos;if(k<0)return;AZS.in[k]=ch;AZS.hand[k]=!!byHand;
+  const nx=azNextPos(k+1);AZS.pos=nx;azBoxes();azPadClear();if(nx<0)azCheck()}
+$('#azBs').onclick=()=>{if(AZS.checked)return;const q=azCur();let k=AZS.pos<0?q.w.length-1:AZS.pos;
+  if(!AZS.in[k]){k--;while(k>=0&&q.w[k]==='-')k--}if(k<0)return;AZS.in[k]='';AZS.pos=k;azBoxes();azPadClear()};
+function azCheck(){const q=azCur(),w=q.w.toLowerCase(),got=AZS.in.join('').toLowerCase(),marks=[...w].map((c,k)=>c===(AZS.in[k]||'').toLowerCase());
+  const prev=AZS.res[AZS.i]||{tries:0,ok:false,got:0};prev.tries++;AZS.res[AZS.i]=prev;
+  if(got===w){AZS.checked=true;prev.ok=true;azBoxes(marks);
+    let pts=0;const allHand=AZS.hand.every(Boolean);
+    if(allHand){pts=giveEng(1,`英語拼字 A–Z：${q.w}`,`eng-${DK()}-az-${q.w}`);prev.got=(prev.got||0)+pts}
+    tone(true);$('#azEm').textContent=q.em;$('#azZh').textContent=q.zh;
+    $('#azFb').innerHTML=`<p class="fb ok">🎉 寫對了！<span class="en" style="font-size:30px">${esc(q.w)}</span>　${q.zh}${pts?`　🌟 +${pts} 點`:allHand?'（今天這個字已經加過分，或英語點數已滿）':'（用點字母拼的，只練習不加分）'}</p>`;
+    $('#azNext').textContent=AZS.res.every(r=>r&&r.ok)?'全部寫對！看成績 🏆':'下一題 →';$('#azNext').classList.remove('hidden');
+    seq([['寫對了！','zh-TW',1],[q.w,'en-US',.8]]);
+  }else{tone(false);azBoxes(marks);
+    const wrongN=marks.filter(x=>!x).length;
+    $('#azFb').innerHTML=`<p class="fb no">有 ${wrongN} 個字母不對（紅色的），聽一次發音，把紅色的字母重寫！</p>`;
+    seq([['有字母寫錯了，再聽一次','zh-TW',1],[q.w,'en-US',.55]]);
+    const qi=AZS.i,qw=q.w;setTimeout(()=>{if(AZS.checked||AZS.i!==qi||azCur().w!==qw)return;[...w].forEach((c,k)=>{if(!marks[k])AZS.in[k]=''});AZS.pos=azNextPos(0);azBoxes();azPadClear()},1600)}
+  azDots()}
+$('#azSay').onclick=()=>sayEn(azCur().w);$('#azSlow').onclick=()=>sayEn(azCur().w,true);
+$('#azHint').onclick=()=>{const q=azCur();if(AZS.checked)return;AZS.in[0]=q.w[0];AZS.hand[0]=false;AZS.pos=azNextPos(1);azBoxes();azPadClear();
+  $('#azFb').innerHTML='<p class="note">第一個字母已經幫你填好了（用了提示這題不加分）</p>';if(AZS.pos<0)azCheck()};
+function azGo(k){if(k<0||k>=AZS.list.length)return;AZS.i=k;azShow()}
+$('#azPrev').onclick=()=>azGo(AZS.i-1);$('#azNext2').onclick=()=>azGo(AZS.i+1);
+$('#azDots').onclick=e=>{const b=e.target.closest('[data-k]');if(b)azGo(+b.dataset.k)};
+$('#azNext').onclick=()=>{if(AZS.res.every(r=>r&&r.ok))return azFinish();const n=AZS.list.length;for(let k=1;k<=n;k++){const j=(AZS.i+k)%n;if(!(AZS.res[j]&&AZS.res[j].ok))return azGo(j)}azFinish()};
+$('#azEnd').onclick=()=>azFinish();
+$('#azKbT').onclick=()=>{const kb=$('#azKb');if(!kb.innerHTML)kb.innerHTML='abcdefghijklmnopqrstuvwxyz'.split('').map(c=>`<button type="button" data-c="${c}">${c}</button>`).join('');kb.classList.toggle('hidden')};
+$('#azKb').onclick=e=>{const b=e.target.closest('[data-c]');if(b)azPut(b.dataset.c,false)};
+function azFinish(){const L=AZS.list,R=AZS.res,ok=R.filter(r=>r&&r.ok).length,first=R.filter(r=>r&&r.ok&&r.tries===1).length,pts=R.reduce((a,r)=>a+(r&&r.got||0),0);
+  const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok,n:L.length,w:L.filter((_,i)=>!(R[i]&&R[i].ok)).map(x=>x.w)});store.set('hist',H.slice(0,100));
+  show('result','A–Z 拼字成績');
+  $('#resBody').innerHTML=`<div style="font-size:60px">${ok===L.length?'🏆':ok>=7?'🌟':'💪'}</div><div class="big">${ok} / ${L.length} 個寫對</div><p>第一次就寫對 ${first} 個${pts?`　｜　<b style="color:var(--ok)">🌟 +${pts} 點</b>`:''}</p>
+   <table style="margin:10px auto;border-collapse:collapse;font-size:22px;text-align:left">${L.map((x,i)=>{const r=R[i];return `<tr style="border-bottom:1px dashed #ddd"><td style="padding:6px 10px;font-size:30px">${x.em}</td><td style="padding:6px 10px">${esc(x.zh)}</td><td class="en" style="padding:6px 10px;font-size:26px;font-weight:700">${esc(x.w)}</td><td style="padding:6px 10px;color:#888;font-size:17px">${r?`寫了 ${r.tries} 次`:'沒有寫'}</td><td style="padding:6px 10px">${r&&r.ok?'✅':'❌'}</td><td><button class="btn" data-hear="${i}">🔊</button></td></tr>`}).join('')}</table>
+   <p><button class="go" id="again">再出 10 題</button>${ok<L.length?' <button class="btn" id="azRetry">只練沒寫對的</button>':''}</p>`;
+  $$('#resBody [data-hear]').forEach(b=>b.onclick=()=>sayEn(L[+b.dataset.hear].w));
+  $('#again').onclick=()=>$('#azGo').click();
+  const rb=$('#azRetry');if(rb)rb.onclick=()=>azBegin(L.filter((_,i)=>!(R[i]&&R[i].ok)));
+  sayZh(ok===L.length?'全部寫對了，太棒了！':`寫對 ${ok} 個，沒寫對的再練習一下喔！`)}
+/* 手寫一個字母 */
+const azCv=$('#azCv'),azCtx=azCv.getContext('2d');let azStrokes=[],azCurS=null,azT0=0,azTimer=null,azSeq=0;
+function azSize(){const r=azCv.getBoundingClientRect(),d=devicePixelRatio||1;if(!r.width)return;azCv.width=Math.round(r.width*d);azCv.height=Math.round(r.height*d);azCtx.setTransform(d,0,0,d,0,0);azDraw()}
+addEventListener('resize',()=>{if(!$('#az').classList.contains('hidden'))azSize()});
+function azDraw(){const r=azCv.getBoundingClientRect(),W=r.width,H=r.height;azCtx.clearRect(0,0,W,H);
+  [.2,.42,.68,.88].forEach((k,i)=>{azCtx.beginPath();azCtx.setLineDash(i===1?[8,8]:[]);azCtx.strokeStyle=i===2?'#f08c8c':'#9fb6d6';azCtx.lineWidth=1.5;azCtx.moveTo(0,k*H);azCtx.lineTo(W,k*H);azCtx.stroke()});azCtx.setLineDash([]);
+  azCtx.strokeStyle='#1b2a4a';azCtx.lineWidth=Math.max(6,H*.035);azCtx.lineCap='round';azCtx.lineJoin='round';
+  azStrokes.forEach(s=>{azCtx.beginPath();s.forEach((p,j)=>j?azCtx.lineTo(p[0],p[1]):azCtx.moveTo(p[0],p[1]));if(s.length===1)azCtx.lineTo(s[0][0]+.1,s[0][1]);azCtx.stroke()})}
+function azPadClear(){azStrokes=[];azT0=0;clearTimeout(azTimer);azSeq++;$('#azCand').innerHTML='';azDraw()}
+const azPt=e=>{const r=azCv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,Date.now()-azT0]};
+azCv.addEventListener('pointerdown',e=>{if(AZS&&AZS.checked)return;e.preventDefault();clearTimeout(azTimer);if(!azT0)azT0=Date.now();azCv.setPointerCapture(e.pointerId);azCurS=[azPt(e)];azStrokes.push(azCurS);azDraw()});
+azCv.addEventListener('pointermove',e=>{if(!azCurS)return;e.preventDefault();azCurS.push(azPt(e));azDraw()});
+const azUp=()=>{if(!azCurS)return;azCurS=null;clearTimeout(azTimer);azTimer=setTimeout(azRecog,800)};
+azCv.addEventListener('pointerup',azUp);azCv.addEventListener('pointercancel',azUp);
+$('#azClr').onclick=azPadClear;
+const AZ_FIX={'0':'o','1':'l','5':'s','2':'z','9':'g','|':'l','8':'b'};
+async function azRecog(){if(!azStrokes.length)return;const my=++azSeq,r=azCv.getBoundingClientRect();
+  let list=[];
+  try{list=await recognize(azStrokes,r.width,r.height)}catch(e){if(my===azSeq)$('#azCand').innerHTML='<span class="note">手寫辨識需要網路，現在連不上。可以先按「⌨️ 點字母」練習（不加分）。</span>';return}
+  if(my!==azSeq)return;
+  const cand=[];list.forEach(t=>{t=String(t).trim();if(t.length!==1)return;let c=AZ_FIX[t]||t;if(!/^[a-z]$/i.test(c))return;if(!cand.some(x=>x.toLowerCase()===c.toLowerCase()))cand.push(c)});
+  if(!cand.length){$('#azCand').innerHTML='<span class="note">看不出是哪個字母，擦掉寫大一點、一次只寫一個字母。</span>';return}
+  const k=AZS.pos;azPut(cand[0],true);
+  if(cand.length>1&&!AZS.checked&&k>=0&&azNextPos(0)>=0){
+    $('#azCand').innerHTML='<span class="note" style="align-self:center">不是這個字母？點正確的：</span>'+cand.slice(1,5).map(c=>`<button type="button" data-fix="${c}" data-at="${k}">${c}</button>`).join('')}}
+$('#azCand').onclick=e=>{const b=e.target.closest('[data-fix]');if(!b||AZS.checked)return;const k=+b.dataset.at;if(k<0)return;AZS.in[k]=b.dataset.fix;AZS.hand[k]=true;$('#azCand').innerHTML='';azBoxes();if(azNextPos(0)<0)azCheck()};
+
 /* ---------- 麥克風檢查（桌機常見：權限被擋、Windows 隱私權、選錯麥克風） ---------- */
 const IS_MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 let mckStream=null,mckAC=null,mckRAF=0;
@@ -545,7 +678,7 @@ function renderLS(){const q=LS.qs[LS.i];LS.tries=0;$('#fb').textContent='';$('#f
     else{tone(false);b.classList.add('wrongc');b.disabled=true;if(!LS.tries)LS.wrong.push(q[1]);LS.tries++;$('#fb').textContent='再聽一次，再試試看';$('#fb').className='fb no';sayEn(q[1],true)}});
   setTimeout(()=>sayEn(q[1]),300)}
 
-$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='hwWord')return hwStart('word');if(g==='hwSent')return hwStart('sent');if(g==='spWord')return spStart('word');if(g==='spSent')return spStart('sent');if(g==='lisSent')return lisSent();if(g==='abc')abc();else if(g==='cards')cards();else if(g==='listen'||g==='read')quiz(g);else if(g==='spell')spell();else if(g==='sent')sentV();else if(g==='sentquiz')sentQuiz();else if(g==='mine')mineV()});
+$$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='hwWord')return hwStart('word');if(g==='hwSent')return hwStart('sent');if(g==='az')return azSetup();if(g==='spWord')return spStart('word');if(g==='spSent')return spStart('sent');if(g==='lisSent')return lisSent();if(g==='abc')abc();else if(g==='cards')cards();else if(g==='listen'||g==='read')quiz(g);else if(g==='spell')spell();else if(g==='sent')sentV();else if(g==='sentquiz')sentQuiz();else if(g==='mine')mineV()});
 renderHome();engPts();
 </script>
 <style>/* 大字 */
