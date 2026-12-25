@@ -117,8 +117,13 @@ h2{font-size:30px;margin:0 0 10px}h3{font-size:24px;margin:16px 0 8px}
       <div class="shop" id="shop"></div>
     </section>
     <section class="card" id="rulesCard" style="margin-top:18px">
-      <h3 style="margin-top:0">怎麼得到點數？</h3>
+      <h2 style="margin-top:0">📋 獎勵與懲罰規則</h2>
+      <h3 style="margin:6px 0 8px;color:var(--ok)">🌟 加分獎勵規則</h3>
       <ul class="rules" id="rules"></ul>
+      <div style="margin-top:14px;padding:12px 14px;border-radius:16px;background:#fef2f2;border:2px solid #fca5a5">
+        <h3 style="margin:0 0 8px;color:var(--bad)">⚠️ 扣分懲罰規則（要注意喔！）</h3>
+        <ul class="rules" id="rulesNeg"></ul>
+      </div>
       <p style="margin-top:14px" id="parBtnWrap"><button class="btn" id="parBtn">🔒 家長專區</button></p>
     </section>
     <section class="card par hidden" id="par" style="margin-top:18px">
@@ -216,7 +221,11 @@ function renderPts(){const g=P();if(!g)return;const o=g.load(),tot=g.total(o),to
   $('#shop').innerHTML=SEA.map((r,i)=>`<div class="rw sea"><span class="tag">${esc(r.tag)}</span><div class="ic">${esc(r.icon)}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${seaDone(r)?`<button disabled>已經兌換過了</button>`:tot>=r.cost?`<button data-s="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}<div class="until">限定到 ${+r.to.slice(5,7)}/${+r.to.slice(8)}，只能換一次</div></div>`).join('')+o.rewards.map((r,i)=>`<div class="rw"><div class="ic">${esc(r.icon||'🎁')}</div><div class="nm">${esc(r.name)}</div><div class="cost">⭐ ${r.cost}</div>${tot>=r.cost?`<button data-r="${i}">兌換</button>`:`<button disabled>兌換</button><div class="need">還差 ${r.cost-tot} 點</div>`}</div>`).join('')||'<p class="note">家長還沒設定獎勵。</p>';
   $$('#shop [data-r]').forEach(b=>b.onclick=()=>redeem(+b.dataset.r));
   $$('#shop [data-s]').forEach(b=>b.onclick=()=>{const r=SEA[+b.dataset.s];if(r&&!seaDone(r))redeemR(r)});
-  const R=o.rules;$('#rules').innerHTML=RNAME.filter(([k])=>!CAPS.has(k)).map(([k,n])=>`<li class="${R[k]<0?'neg':''}"><span>${n}</span><b>${R[k]>0?'+':''}${R[k]}</b></li>`).join('')+`<li><span>平板一天可以用 ${R.scrMax??90} 分鐘，超過後每 ${R.scrStep??10} 分鐘（螢幕上的作業監視器時間）</span><b>見上方扣點</b></li><li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li><li><span>數學練習每天最多</span><b>${R.mathCap??20} 點</b></li><li><span>英語每天最多（手寫、口說最多分）</span><b>${R.engCap??20} 點</b></li><li><span>英語手寫單字：寫 3 次都看得懂</span><b>+1</b></li><li><span>英語手寫句子：每寫對 1 次（最多 3 次）</span><b>+1</b></li><li><span>英語口說：單字唸得清楚／句子唸得清楚</span><b>+1／+2</b></li><li><span>英語聽力和其他測驗</span><b>+2～3</b></li><li><span>國語造句：每寫好一句（每天最多 ${R.zjCap??10} 點）</span><b>+1</b></li><li><span>每首唐詩最多（領過不再加）</span><b>${R.tangMax??5} 點</b></li><li><span>平板用 30 分鐘</span><b>休息 15 分</b></li>`;
+  const R=o.rules;
+  const posItems=RNAME.filter(([k])=>!CAPS.has(k)&&R[k]>=0).map(([k,n])=>`<li><span>${n}</span><b>+${R[k]}</b></li>`).join('');
+  const negItems=RNAME.filter(([k])=>!CAPS.has(k)&&R[k]<0).map(([k,n])=>`<li class="neg"><span>${n}</span><b>${R[k]}</b></li>`).join('');
+  $('#rules').innerHTML=posItems+`<li><span>喝水每天最多</span><b>${R.waterCap} 次</b></li><li><span>練習每天最多</span><b>${R.pracCap} 點</b></li><li><span>數學練習每天最多</span><b>${R.mathCap??20} 點</b></li><li><span>英語每天最多（手寫、口說最多分）</span><b>${R.engCap??20} 點</b></li><li><span>英語手寫單字：寫 3 次都看得懂</span><b>+1</b></li><li><span>英語手寫句子：每寫對 1 次（最多 3 次）</span><b>+1</b></li><li><span>英語口說：單字唸得清楚／句子唸得清楚</span><b>+1／+2</b></li><li><span>英語聽力和其他測驗</span><b>+2～3</b></li><li><span>國語造句：每寫好一句（每天最多 ${R.zjCap??10} 點）</span><b>+1</b></li><li><span>每首唐詩最多（領過不再加）</span><b>${R.tangMax??5} 點</b></li><li><span>平板用 30 分鐘</span><b>休息 15 分</b></li>`;
+  $('#rulesNeg').innerHTML=negItems+`<li class="neg"><span>平板超過 ${R.scrMax??90} 分鐘後每 ${R.scrStep??10} 分鐘</span><b>${R.scrPen??-2}</b></li>`;
   const rpPts=+(R.revpaper||50);
   const rpToday=o.log.filter(r=>r.d===today&&r.kind==='revpaper').length;
   if($('#aRevPaper'))$('#aRevPaper').textContent=rpToday?`今天已完成 ${rpToday} 次 ✓（每次 +${rpPts} 點）`:`完成得 +${rpPts} 點獎勵`;
