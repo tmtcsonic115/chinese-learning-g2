@@ -367,9 +367,26 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
         </div>
       </div>
       <form class="form-row" id="ptsAdjForm" style="margin-bottom:12px">
-        <input id="ptsDelta" type="number" placeholder="點數，例如 10 或 -10" style="flex:0 0 150px" required>
-        <input id="ptsWhy" type="text" placeholder="原因，例如：彈鋼琴、主動整理書包" maxlength="40" required>
-        <button class="btn main" type="submit">送出加減點</button>
+        <select id="ptsPreset" style="flex:0 1 210px" aria-label="選擇加減分項目">
+          <option value="">-- 選擇加減分項目 --</option>
+          <option value="50|練習題2張">📝 練習題2張 (+50)</option>
+          <option value="10|練鋼琴 30 分鐘">🎹 練鋼琴 (+10)</option>
+          <option value="10|運動 30 分鐘">🏃 運動 (+10)</option>
+          <option value="5|背誦唐詩">📜 背誦唐詩 (+5)</option>
+          <option value="10|完成一項作業">✅ 完成作業 (+10)</option>
+          <option value="10|主動整理書包">🎒 主動整理書包 (+10)</option>
+          <option value="-50|兌換看卡通">📺 兌換看卡通 (-50)</option>
+          <option value="-5|作業超時">⏰ 作業超時 (-5)</option>
+          <option value="-3|上廁所超過 15 分鐘">🚽 上廁所超時 (-3)</option>
+          <option value="-100|使用平板玩遊戲沒寫作業">🎮 玩遊戲沒寫作業 (-100)</option>
+        </select>
+        <select id="ptsSign" style="flex:0 0 auto;font-weight:700" aria-label="加分或扣分">
+          <option value="1">➕ 加分</option>
+          <option value="-1">➖ 扣分</option>
+        </select>
+        <input id="ptsDelta" type="number" min="1" placeholder="點數，例如 10" style="flex:0 0 130px" required>
+        <input id="ptsWhy" type="text" placeholder="原因，例如：彈鋼琴、看卡通" maxlength="40" required>
+        <button class="btn main" id="ptsAdjBtn" type="submit">送出加分</button>
       </form>
       <div class="plog-wrap">
         <div class="plog-head">
@@ -1367,10 +1384,26 @@ $('#ptsQuickChips').addEventListener('click',async e=>{
   b.disabled=false;
 });
 
+const syncSignBtn=()=>{
+  const neg=$('#ptsSign').value==='-1';
+  $('#ptsAdjBtn').textContent=neg?'送出扣分':'送出加分';
+  $('#ptsAdjBtn').style.background=neg?'#c62f2f':'';
+};
+$('#ptsSign').addEventListener('change',syncSignBtn);
+$('#ptsPreset').addEventListener('change',()=>{
+  const v=$('#ptsPreset').value;if(!v)return;
+  const [pStr,why]=v.split('|'), p=+pStr;
+  $('#ptsSign').value=p<0?'-1':'1';
+  $('#ptsDelta').value=Math.abs(p);
+  $('#ptsWhy').value=why||'';
+  syncSignBtn();
+});
 $('#ptsAdjForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  if(await applyPointAdjust($('#ptsDelta').value, $('#ptsWhy').value)){
-    $('#ptsDelta').value='';$('#ptsWhy').value='';
+  const raw=+$('#ptsDelta').value, sign=+$('#ptsSign').value;
+  const val=raw<0?raw:Math.abs(raw)*sign;
+  if(await applyPointAdjust(val, $('#ptsWhy').value)){
+    $('#ptsDelta').value='';$('#ptsWhy').value='';$('#ptsPreset').value='';
   }
 });
 
