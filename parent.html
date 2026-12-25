@@ -362,6 +362,8 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
           <button type="button" class="chip" data-p="10" data-why="主動整理書包">🎒 主動整理書包 +10</button>
           <button type="button" class="chip" data-p="1" data-why="喝水">💧 喝水 +1</button>
           <button type="button" class="chip" data-p="-5" data-why="作業超時" style="border-color:#fca5a5;color:#b91c1c">⏰ 作業超時 -5</button>
+          <button type="button" class="chip" data-p="-50" data-why="兌換看卡通" style="border-color:#fca5a5;color:#b91c1c">📺 兌換看卡通 -50</button>
+          <button type="button" class="chip" data-p="-100" data-why="使用平板玩遊戲沒寫作業" style="border-color:#fca5a5;color:#b91c1c">🎮 玩遊戲沒寫作業 -100</button>
         </div>
       </div>
       <form class="form-row" id="ptsAdjForm" style="margin-bottom:12px">
@@ -1247,7 +1249,7 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 
 
 // ---------- 家長加減點數 & 匯入舊備份 JSON ----------
-const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,scrMax:90,scrStep:10,scrPen:-2};
+const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,playGame:-100,scrMax:90,scrStep:10,scrPen:-2};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
 async function applyPointAdjust(p, why){

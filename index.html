@@ -1570,7 +1570,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
 }
 
 /* ---------- 積分點數 ---------- */
-{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,scrMax:90,scrStep:10,scrPen:-2};
+{const PK='hw-pts';const DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,playGame:-100,scrMax:90,scrStep:10,scrPen:-2};
  const dk=(t=Date.now())=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const load=()=>{let o={};try{o=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}o.log=o.log||[];o.rules=Object.assign({},DEF,o.rules||{});if((o.rulesV||0)<2){o.rules.mathCap=20;o.rules.engCap=20;o.rules.tangMax=5;o.rulesV=2;try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}}o.rewards=o.rewards||[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];return o};
  const keep=o=>{try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}};
