@@ -364,6 +364,9 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
           <button type="button" class="chip" data-p="-5" data-why="作業超時" style="border-color:#fca5a5;color:#b91c1c">⏰ 作業超時 -5</button>
           <button type="button" class="chip" data-p="-50" data-why="兌換看卡通" style="border-color:#fca5a5;color:#b91c1c">📺 兌換看卡通 -50</button>
           <button type="button" class="chip" data-p="-100" data-why="使用平板玩遊戲沒寫作業" style="border-color:#fca5a5;color:#b91c1c">🎮 玩遊戲沒寫作業 -100</button>
+          <button type="button" class="chip" data-p="-10" data-why="衛生習慣差" style="border-color:#fca5a5;color:#b91c1c">🧼 衛生習慣差 -10</button>
+          <button type="button" class="chip" data-p="-10" data-why="7點未準時起床刷牙上廁所" style="border-color:#fca5a5;color:#b91c1c">🪥 7點未刷牙廁所 -10</button>
+          <button type="button" class="chip" data-p="-10" data-why="21:30未上床睡覺（每30分鐘）" style="border-color:#fca5a5;color:#b91c1c">🛏️ 21:30未睡(每30分) -10</button>
         </div>
       </div>
       <form class="form-row" id="ptsAdjForm" style="margin-bottom:12px">
@@ -379,6 +382,9 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
           <option value="-5|作業超時">⏰ 作業超時 (-5)</option>
           <option value="-3|上廁所超過 15 分鐘">🚽 上廁所超時 (-3)</option>
           <option value="-100|使用平板玩遊戲沒寫作業">🎮 玩遊戲沒寫作業 (-100)</option>
+          <option value="-10|衛生習慣差">🧼 衛生習慣差 (-10)</option>
+          <option value="-10|7點未準時起床刷牙上廁所">🪥 7點未刷牙廁所 (-10)</option>
+          <option value="-10|21:30未上床睡覺（每30分鐘）">🛏️ 21:30未睡/每30分 (-10)</option>
         </select>
         <select id="ptsSign" style="flex:0 0 auto;font-weight:700" aria-label="加分或扣分">
           <option value="1">➕ 加分</option>
@@ -1266,7 +1272,7 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 
 
 // ---------- 家長加減點數 & 匯入舊備份 JSON ----------
-const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,playGame:-100,scrMax:90,scrStep:10,scrPen:-2};
+const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,playGame:-100,hygiene:-10,wakeBrush:-10,lateBed:-10,scrMax:90,scrStep:10,scrPen:-2};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
 async function applyPointAdjust(p, why){
