@@ -240,6 +240,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   padding:0 13px 0 9px;font-size:19px;font-weight:700;
   box-shadow:0 3px 0 #d99b00,0 4px 10px rgba(217,155,0,.28);
 }
+.lawb{border:2px solid #ffc9c9;background:#fff5f5;color:#c92a2a;border-radius:999px;padding:4px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
+#lawOv .dlg{max-width:760px;max-height:92vh;overflow:auto;text-align:left}
+.law h4{margin:14px 0 6px;font-size:21px}.law ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.law li{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid #f1e3d3;border-radius:14px;padding:8px 12px;font-size:19px}
+.law li span{flex:1}.law li b{white-space:nowrap;font-size:20px}.law li b.n{color:#c92a2a}.law li b.p{color:#2b8a3e}
+.law .top{background:#fff0f0;border:3px solid #ff8787;border-radius:18px;padding:12px 16px;font-size:22px;font-weight:700;color:#c92a2a;line-height:1.5}
+.law .top small{display:block;font-size:17px;font-weight:400;color:#7a3b3b}
+.law .sign{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.law .sign button{min-height:58px;padding:0 26px;border:0;border-radius:18px;background:#2f9e44;color:#fff;font:inherit;font-size:22px;font-weight:700}
+.law .sign button:disabled{background:#adb5bd}
 .scrb{display:inline-flex;align-items:center;gap:3px;padding:4px 10px;border-radius:999px;background:#fff;border:2px solid #d3f9d8;font-size:15px;font-weight:700;color:#2b8a3e;white-space:nowrap}.scrb small{font-weight:400;color:#868e96}.scrb.warn{border-color:#ffd43b;color:#e67700;background:#fff9db}.scrb.over{border-color:#ff8787;color:#c92a2a;background:#fff0f0;animation:scrp 1.4s infinite}@keyframes scrp{50%{transform:scale(1.06)}}
 .ptb:hover{transform:translateY(-1px)}
 .ptb span{font-size:21px;flex:none;filter:drop-shadow(0 1px 1px rgba(160,90,0,.3))}
@@ -547,6 +557,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <button class="chip hidden" id="hwChip" title="回到今天作業"><i></i><span id="hwName"></span><b id="hwTime"></b></button>
   <form class="gs" id="gs" role="search"><input id="gq" type="search" placeholder="🔍 Google 查詢" aria-label="Google 查詢" autocomplete="off"><a id="ga" href="https://www.google.com/" target="_blank" rel="noopener" aria-disabled="true">搜尋</a></form>
   <button class="gb hidden" id="gBtn" title="Google 即時同步"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 5.9 12 5.9z"/></svg><span id="gTxt">登入</span></button>
+  <button class="lawb" id="lawBtn" type="button" title="家裡的平板規則">📜 規則</button>
   <span class="scrb" id="scrB" title="今天平板螢幕使用時間（超過就會扣點）">📱 <b id="scrN">0</b><small id="scrM">/90 分</small></span>
   <button class="ptb" id="ptBtn" title="我的點數"><span>⭐</span><b id="ptN">0</b></button>
   <div class="brk">
@@ -694,6 +705,13 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   </div>
   <iframe id="tvFrame" allow="autoplay; fullscreen; encrypted-media" referrerpolicy="no-referrer-when-downgrade"></iframe>
 </div>
+<div class="ov hidden" id="lawOv" role="dialog" aria-modal="true" aria-labelledby="lawT"><div class="dlg law">
+  <h3 id="lawT" style="text-align:center;margin:0 0 10px">📜 我們家的平板規則</h3>
+  <div class="top">⚠️ 作業還沒寫完，不可以用平板玩遊戲、看影片！<small>先寫完今天的作業、按下「完成」，才可以玩。偷玩被發現會扣 <b id="lawGame">100</b> 點。作業時間離開作業監視器，爸爸媽媽的手機會收到通知喔。</small></div>
+  <div id="lawBody"></div>
+  <div class="sign"><button type="button" id="lawOk">我看完了，我會遵守 ✋</button></div>
+  <p id="lawNote" style="text-align:center;color:var(--soft,#888);font-size:15px;margin:8px 0 0"></p>
+</div></div>
 <div class="ov hidden" id="cheer" role="dialog" aria-modal="true" aria-labelledby="cheerT"><div class="dlg"><h3 id="cheerT">加油！</h3><p id="cheerP"></p><button id="cheerOk">好！繼續寫</button></div></div>
 
 <script>
@@ -767,7 +785,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   if(ch)P.refresh();
  }catch(e){}},1500);
 /* ---------- 手機即時推播（ntfy） ---------- */
-{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0,eye:1};
+{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0,eye:1,scr:1,away:1,law:1,book:1};
  const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}c.ev=Object.assign({},EV,c.ev||{});if(c.on===undefined)c.on=true;c.server=(c.server||'https://ntfy.sh').replace(/\/+$/,'');return c};
  const hm=t=>{const d=new Date(t||Date.now());return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
  window.gyPush=async function(ev,title,msg,o={}){const c=cfg();if(!c.on||!c.topic||(ev!=='test'&&!c.ev[ev]))return false;
@@ -778,7 +796,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
  window.gyPushCfg={get:cfg,set(c){try{localStorage.setItem(PK,JSON.stringify(c))}catch(e){}},hm};}
 /* ---------- Firebase 即時同步、即時狀態與家長指令接收 ---------- */
 {
-  const KEYS=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-scr|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+  const KEYS=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-scr|hw-law-ack|hw-away-log|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
   let st={state:'off',msg:'請按「登入」連線 Google 即時同步',at:0};
   const listeners=new Set();
   function setSt(s,msg){st={state:s,msg,at:Date.now()};listeners.forEach(f=>{try{f(st)}catch(e){}})}
@@ -1765,6 +1783,69 @@ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(documen
  document.addEventListener('visibilitychange',()=>{last=Date.now();if(document.visibilityState==='visible')tick()});
  $('#scrB').onclick=()=>{const o=ld(),r=R(),m=Math.floor(o.ms/60000);toast(`📱 今天平板用了 ${m} 分鐘（上限 ${r.scrMax??90} 分鐘，超過後每 ${r.scrStep??10} 分鐘扣 ${Math.abs(r.scrPen??-2)} 點）`)};
  window.gyScr={min:()=>Math.floor(ld().ms/60000)}}
+
+/* 家裡的平板規則：每天第一次打開要看完並按「我會遵守」；作業沒寫完就離開作業監視器會通知家長 */
+{const AK='hw-law-ack';
+ const R=()=>{try{return gyPts.rules()}catch(e){return {}}};
+ const v=(k,d)=>{const x=R()[k];return x==null?d:x};
+ const sg=n=>(n>0?'+':'')+n;
+ function body(){
+   const li=(t,n,c)=>`<li><span>${t}</span>${n==null?'':`<b class="${c||(n<0?'n':'p')}">${typeof n==='number'?sg(n)+' 點':n}</b>`}</li>`;
+   return `<h4>⏰ 時間規則</h4><ul>
+     ${li('早上 7 點準時起床、刷牙、上廁所',v('wakeBrush',-10))}
+     ${li('晚上 9:30 上床睡覺（每晚 30 分鐘扣一次）',v('lateBed',-10))}
+     ${li(`平板每用 30 分鐘，要休息 15 分鐘（畫面會鎖住）`,'一定要休息','n')}
+     ${li(`平板一天最多用 ${v('scrMax',90)} 分鐘，超過後每 ${v('scrStep',10)} 分鐘`,v('scrPen',-2))}
+   </ul><h4>📚 作業規則</h4><ul>
+     ${li('作業沒寫完偷玩平板遊戲、看影片',v('playGame',-100))}
+     ${li('作業超過預定時間',v('over',-5))}
+     ${li('上廁所超過 15 分鐘',v('wc',-3))}
+     ${li('完成一項作業',v('done',10))}
+     ${li('在時間內完成',v('ontime',5))}
+     ${li('今天作業全部完成',v('all',10))}
+   </ul><h4>🧼 生活規則</h4><ul>
+     ${li('衛生習慣差（沒洗手、沒刷牙、沒洗澡）',v('hygiene',-10))}
+     ${li('練鋼琴、運動（計時完成）',v('piano',10))}
+     ${li('每天喝水（每次）',v('water',1))}
+   </ul>`}
+ const today=()=>{try{return gyPts.dk()}catch(e){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}};
+ const acked=()=>{try{const o=JSON.parse(localStorage.getItem(AK)||'null');return o&&o.d===today()}catch(e){return false}};
+ let cd=null;
+ function open(force){$('#lawGame').textContent=Math.abs(v('playGame',-100));$('#lawBody').innerHTML=body();
+   const ok=$('#lawOk'),need=!acked();$('#lawOv').classList.remove('hidden');clearInterval(cd);
+   if(need){let n=10;ok.disabled=true;ok.textContent=`請先看完規則（${n}）`;$('#lawNote').textContent='每天第一次打開都要看一次規則';
+     cd=setInterval(()=>{n--;if(n<=0){clearInterval(cd);ok.disabled=false;ok.textContent='我看完了，我會遵守 ✋'}else ok.textContent=`請先看完規則（${n}）`},1000);
+     setTimeout(()=>{try{say(`我們家的平板規則：作業還沒寫完，不可以用平板玩遊戲、看影片。偷玩被發現會扣${Math.abs(v('playGame',-100))}點。平板每天最多用${v('scrMax',90)}分鐘，每用三十分鐘要休息十五分鐘。看完規則，按下我會遵守。`)}catch(e){}},500)}
+   else{ok.disabled=false;ok.textContent='好，我知道了';$('#lawNote').textContent='今天已經答應遵守規則了 ✓'}}
+ $('#lawOk').onclick=()=>{if($('#lawOk').disabled)return;clearInterval(cd);
+   if(!acked()){try{localStorage.setItem(AK,JSON.stringify({d:today(),at:Date.now()}))}catch(e){}
+     try{gyPush('law','📜 女兒看完今天的平板規則',`${gyPushCfg.hm()} 按下「我會遵守」`,{tags:['white_check_mark'],pri:2})}catch(e){}
+     try{say('很好！先把作業寫完，再來玩喔！')}catch(e){}}
+   $('#lawOv').classList.add('hidden')};
+ $('#lawBtn').onclick=()=>{try{unlockAll()}catch(e){}open(true)};
+ /* 每天第一次：等「點一下開始」按完後再出現 */
+ const tryShow=()=>{if(acked())return;if(!$('#start').classList.contains('hidden'))return setTimeout(tryShow,1500);open()};
+ setTimeout(tryShow,1200);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(tryShow,800)});
+
+ /* 作業沒寫完就離開作業監視器（切去別的 App 或關螢幕）：回來時提醒，離開超過 3 分鐘通知家長 */
+ const pending=()=>{try{const d=JSON.parse(localStorage.getItem('hw-day')||'null');if(!d||d.date!==today()||!Array.isArray(d.items))return null;
+   const left=d.items.filter(x=>x.status!=='done');if(!left.length)return null;return {left:left.length,doing:left.find(x=>x.status==='doing')}}catch(e){return null}};
+ let away=null;
+ document.addEventListener('visibilitychange',()=>{
+   if(document.visibilityState==='hidden'){
+     /* Fully Kiosk 有開「JavaScript 介面」時：螢幕關掉不算離開，只有螢幕亮著卻切走（例如跳出 Kiosk）才算 */
+     let scrOn=null;try{if(window.fully&&fully.getScreenOn)scrOn=!!fully.getScreenOn()}catch(e){}
+     const p=pending();away=p&&scrOn!==false?{t:Date.now(),p,kiosk:scrOn===true}:null;
+     if(away)try{sessionStorage.setItem('hw-away',JSON.stringify(away))}catch(e){}return}
+   if(!away){try{away=JSON.parse(sessionStorage.getItem('hw-away')||'null')}catch(e){}}
+   if(!away)return;const a=away;away=null;try{sessionStorage.removeItem('hw-away')}catch(e){}
+   const m=Math.round((Date.now()-a.t)/60000);if(m<3)return;
+   const what=a.p.doing?`正在寫「${a.p.doing.name}」`:`還有 ${a.p.left} 項作業沒寫完`;
+   try{gyPush('away','📵 女兒寫作業時離開了作業監視器',`${what}，離開了 ${m} 分鐘（${a.kiosk?'螢幕亮著卻離開了 Kiosk':'可能切到別的 App 或關螢幕'}），${gyPushCfg.hm()} 回來`,{tags:['warning'],pri:4})}catch(e){}
+   try{const L=JSON.parse(localStorage.getItem('hw-away-log')||'[]');L.push({d:today(),s:a.t,e:Date.now(),m,what});localStorage.setItem('hw-away-log',JSON.stringify(L.slice(-60)))}catch(e){}
+   try{gyAlert('你剛剛離開了！',`作業還沒寫完，你離開作業監視器 ${m} 分鐘了。記得規則：作業沒寫完不可以玩平板遊戲、看影片。爸爸媽媽已經收到通知了，快回來寫作業吧！`,{btn:'好，我馬上寫'})}catch(e){}});
+ window.gyLaw={open,acked}}
 $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
 }
 </script>

@@ -536,6 +536,9 @@ function renderDay(){
   $('#dayDateTxt').textContent=TODAY;
   const items=(todayData&&todayData.items)||[];
   const ul=$('#itemsList');
+  {let bk=$('#bookRow');if(!bk){bk=document.createElement('div');bk.id='bookRow';bk.style.cssText='display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:12px';ul.before(bk)}
+   if(todayData&&todayData.bookAt){bk.style.background='#ebfbee';bk.innerHTML=`<img class="pf-thumb hidden" data-proof="book" alt="今天的聯絡簿" title="點我放大看" style="width:96px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in"><div><b>📒 今天的聯絡簿</b><br><small>${hm(todayData.bookAt)} 拍的，點照片放大，對照作業有沒有加齊</small></div>`;ensureProofThumb(TODAY,'book',bk.querySelector('img'))}
+   else{bk.style.background='#fff4e6';bk.innerHTML='<b>📒 女兒今天還沒拍聯絡簿</b>（拍好之後才能加作業）'}}
   if(!items.length){
     ul.innerHTML='<li class="msg" style="padding:8px 0">女兒今天還沒輸入聯絡簿作業，你可以在上方直接幫她新增。</li>';
     renderStatus();
@@ -1421,7 +1424,7 @@ $('#importJsonIn').addEventListener('change',async e=>{
     const j=JSON.parse(txt);
     const srcData=(j&&j.data&&typeof j.data==='object')?j.data:null;
     if(!srcData)throw new Error('檔案格式不符，請選擇「作業監視器紀錄.json」');
-    const keepKey=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-scr|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
+    const keepKey=k=>/^(gy-push|hw-pts|hw-pts-pin|hw-act|hw-break|hw-usage|hw-scr|hw-law-ack|hw-away-log|hw-hist|hw-cfg|hw-voice|gy2a\.|gyall\.zh|math\.|eng\.)/.test(k)&&k!=='hw-act-run';
     const mergedData=Object.assign({},(latestMeta&&latestMeta.data)||{});
     let importedCount=0;
     for(const [k,v] of Object.entries(srcData)){

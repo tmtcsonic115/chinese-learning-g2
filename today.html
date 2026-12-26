@@ -29,6 +29,16 @@ button:focus-visible,input:focus-visible,a:focus-visible,label:focus-within{outl
 #addForm.big{display:flex;gap:10px;flex-wrap:wrap}#addForm.big select{font-size:24px;min-height:64px;border-radius:14px;padding:0 10px}
 #addForm.big input{flex:1;min-width:12em;font-size:26px;min-height:64px;border-radius:14px;padding:0 14px}#addForm.big .btn{font-size:24px;min-height:64px;padding:0 22px}
 .quick button{font-size:21px!important;min-height:52px!important}
+.bkneed{background:#fff4e6;border:3px dashed #ff922b;border-radius:18px;padding:14px 16px;margin:0 0 12px;text-align:center}
+.bkneed b{font-size:24px;color:#d9480f}.bkneed p{margin:6px 0 10px;font-size:18px}
+.bkshot{font-size:22px;min-height:60px;padding:0 28px;display:inline-flex;align-items:center;gap:6px}.bkshot input{display:none}
+.bkchk{background:#fff;border:3px solid #ffd8a8;border-radius:18px;padding:12px;margin:0 0 12px;text-align:center}
+.bkchk img{max-width:100%;max-height:60vh;border-radius:12px}.bkchk p{font-size:19px;margin:8px 0}
+.bkbtn{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.bkok{display:flex;gap:12px;align-items:center;background:#ebfbee;border:2px solid #8ce99a;border-radius:16px;padding:8px 12px;margin:0 0 12px}
+.bkok img{width:84px;height:64px;object-fit:cover;border-radius:10px;cursor:zoom-in;flex:none}.bkok b{display:block;color:#2b8a3e}.bkok small{display:block;color:var(--soft,#86624c)}
+.bkok .sm{margin-top:4px}
+#bkBig{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;display:grid;place-items:center}#bkBig img{max-width:96vw;max-height:94vh}
 .pastebox{margin-top:10px}.pastebox summary{cursor:pointer;font-size:19px;color:var(--soft,#86624c);min-height:44px;display:flex;align-items:center}
 .pev{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;margin:6px 0 10px}.pev label{font-size:18px}
 </style>
@@ -116,6 +126,24 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
 
   <section class="card" id="listCard">
     <h2>今天的作業</h2>
+    <div class="bkg" id="bkGate">
+      <div class="bkneed" id="bkNeed">
+        <b>📒 第一步：先把聯絡簿拍清楚</b>
+        <p>回家要先拍今天的聯絡簿，拍好了才可以加作業。<br>聯絡簿放平、燈光要亮、整頁都拍進去、字要看得清楚。</p>
+        <label class="btn main bkshot"><input type="file" id="bkIn" accept="image/*" capture="environment">📷 拍聯絡簿</label>
+        <p class="msg" id="bkMsg"></p>
+      </div>
+      <div class="bkchk" id="bkChk" hidden>
+        <img id="bkPrev" alt="剛拍的聯絡簿">
+        <p id="bkQ"><b>字都看得清楚嗎？</b>放大看看，每一行作業都要看得到喔！</p>
+        <div class="bkbtn"><button class="btn main" id="bkYes" type="button">✓ 很清楚，下一步</button><button class="btn" id="bkNo" type="button">🔄 不清楚，重拍</button></div>
+      </div>
+      <div class="bkok" id="bkOk" hidden>
+        <img id="bkThumb" alt="今天的聯絡簿" title="點一下放大">
+        <div><b>✓ 今天的聯絡簿拍好了</b><small id="bkTime"></small><button class="sm" id="bkRe" type="button">重拍</button></div>
+      </div>
+    </div>
+    <div id="addArea">
     <p class="msg" style="margin:0 0 8px">看聯絡簿，一項一項加進來。寫完一項再按「完成」。</p>
     <form class="add big" id="addForm">
       <select id="addSubj" aria-label="科目"><option>國語</option><option>數學</option><option>生活</option><option>英語</option><option>其他</option></select>
@@ -130,6 +158,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0}
         <button class="btn main" id="pasteGo" type="button">全部加進去</button>
       </div>
     </details>
+    </div>
     <div class="bookimg" id="bookImg" hidden></div>
     <ul id="items"></ul>
   </section>
@@ -398,7 +427,8 @@ function mergeDay(a,b){/* a=平板, b=雲端 */
   const doingL=items.filter(x=>x.status==='doing');
   if(doingL.length>1){doingL.sort((p,q)=>(q.start||0)-(p.start||0));doingL.slice(1).forEach(x=>{x.status='todo';delete x.start})}
   const newer=(b.upd||0)>(a.upd||0)?b:a;
-  return {date:a.date,items:JSON.parse(JSON.stringify(items)),notes:newer.notes||a.notes||[],del,upd:Math.max(a.upd||0,b.upd||0)};
+  const bk=Math.max(a.bookAt||0,b.bookAt||0);
+  return Object.assign({date:a.date,items:JSON.parse(JSON.stringify(items)),notes:newer.notes||a.notes||[],del,upd:Math.max(a.upd||0,b.upd||0)},bk?{bookAt:bk}:{});
 }
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('hw-cfg')||'{}'))}catch(e){}
 $('#nMail').value=cfg.mail;$('#nOn').checked=cfg.notify;
@@ -507,7 +537,9 @@ async function hydrateProofImgs(){
 }
 
 /* 畫面 */
-function render(){
+function render(){try{if(typeof bkRender==='function')setTimeout(bkRender,0)}catch(e){}
+  return render0()}
+function render0(){
   const n=day.items.length,d=day.items.filter(x=>x.status==='done').length;
   $('#prog').textContent=n?(d===n?'全部寫完了！':`完成 ${d} / ${n} 項`):'還沒有作業';
   $('#progBar').style.width=n?(d/n*100)+'%':'0';
@@ -612,6 +644,7 @@ $('#addName').addEventListener('input',saveDraft);
 $('#addSubj').addEventListener('change',saveDraft);
 $('#pasteT').addEventListener('input',saveDraft);
 $('#addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#addName').value.trim();if(!v)return;
+  if(!(day&&day.bookAt)){toast('📒 要先拍清楚聯絡簿，才可以加作業喔！');try{bkRender()}catch(err){}return}
   day.items.push({id:'h'+Date.now().toString(36),name:v,subject:$('#addSubj').value,status:'todo'});$('#addName').value='';saveDraft();save();render()});
 $('#undoBtn').onclick=()=>{const c=doing();if(!c)return;c.status='todo';delete c.start;delete c.cheers;delete c.overN;delete c.half;delete c.overMail;save();render()};
 
@@ -771,7 +804,7 @@ $('#rwOk').onclick=()=>{$('#reward').hidden=true};
 /* 聯絡簿：打字或貼上自動整理、常用作業 */
 const guessSubj=t=>/數|算|加法|減法|乘法/.test(t)?'數學':/英|english|abc/i.test(t)?'英語':/生活/.test(t)?'生活':/國|生字|造句|圈詞|課文|唸|讀|聽寫|ㄅ本|ㄋ本|甲本|乙本|注音|作文|日記/.test(t)?'國語':'其他';
 const isNote=t=>/帶|簽名|繳|收費|考試|小考|通知|記得|請家長|穿/.test(t);
-function addItems(list){let added=0,notes=0;list.forEach((t,i)=>{t=t.trim().slice(0,60);if(t.length<2)return;
+function addItems(list){if(!(day&&day.bookAt)){toast('📒 要先拍清楚聯絡簿，才可以加作業喔！');try{bkRender()}catch(e){}return [0,0]}let added=0,notes=0;list.forEach((t,i)=>{t=t.trim().slice(0,60);if(t.length<2)return;
     if(isNote(t)){if(!day.notes.includes(t)){day.notes.push(t);notes++}return}
     if(day.items.some(x=>x.name===t))return;day.items.push({id:'h'+Date.now().toString(36)+i,name:t,subject:guessSubj(t),status:'todo'});added++});
   save();render();return [added,notes]}
@@ -783,6 +816,45 @@ function renderQuick(){const cnt={};Object.values(HIST).forEach(h=>(h.items||[])
   const list=[...Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).slice(0,8),...base].filter((v,i,a)=>a.indexOf(v)===i&&!day.items.some(x=>x.name===v)).slice(0,12);
   $('#quick').innerHTML=list.map(t=>`<button type="button" data-q="${esc(t)}">${esc(t)}</button>`).join('')}
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)addItems([b.dataset.q])});
+
+
+/* ---------- 回家第一步：一定要先拍清楚聯絡簿，才可以加作業 ---------- */
+let bkBlob=null;
+function bkRender(){const has=!!(day&&day.bookAt);
+  $('#bkNeed').hidden=has||!$('#bkChk').hidden;$('#addArea').hidden=!has;$('#bkOk').hidden=!has;
+  if(has){$('#bkTime').textContent=`${hm(day.bookAt)} 拍的，爸爸媽媽也看得到`;
+    const k=TODAY+'_book',im=$('#bkThumb');
+    if(proofMem.has(k))im.src=proofMem.get(k);
+    else{const fb=getFB();if(fb&&fb.loadProofPhoto)fb.loadProofPhoto(TODAY,'book').then(u=>{if(u){proofMem.set(k,u);im.src=u}}).catch(()=>{})}}}
+/* 清楚度檢查：太暗、太亮、太模糊就請她重拍 */
+function bkQuality(blob){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(blob);img.onload=()=>{
+  const W=480,k=W/Math.max(img.width,img.height),w=Math.round(img.width*k),h=Math.round(img.height*k),c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.drawImage(img,0,0,w,h);URL.revokeObjectURL(u);const d=g.getImageData(0,0,w,h).data,G=new Float32Array(w*h);let sum=0;
+  for(let i=0;i<w*h;i++){const v=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];G[i]=v;sum+=v}
+  const mean=sum/(w*h);let lap=0,l2=0,n=0;
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,L=4*G[i]-G[i-1]-G[i+1]-G[i-w]-G[i+w];lap+=L;l2+=L*L;n++}
+  const varL=l2/n-(lap/n)**2;res({mean,sharp:varL,small:Math.max(img.width,img.height)<800})};img.onerror=()=>res(null);img.src=u})}
+$('#bkIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#bkMsg');
+  m.textContent='檢查照片中…';
+  let q=null;try{q=await bkQuality(f)}catch(err){}
+  if(q){const why=q.mean<70?'照片太暗了，開燈或到亮一點的地方再拍。':q.mean>238?'照片太亮（反光）了，換個角度、不要讓燈直接照到。':q.sharp<40?'照片糊掉了，手拿穩、對好焦（點一下螢幕上的聯絡簿）再拍。':q.small?'照片太小了，靠近一點、整頁拍滿再拍。':'';
+    if(why){m.innerHTML=`<b style="color:#c92a2a">❌ ${why}</b>`;try{parent.gySay&&parent.gySay(why)}catch(err){}return}}
+  try{bkBlob=await shrink(f,1600,.85)}catch(err){m.textContent=err.message;return}
+  m.textContent='';$('#bkPrev').src=URL.createObjectURL(bkBlob);$('#bkChk').hidden=false;$('#bkNeed').hidden=true;
+  try{parent.gySay&&parent.gySay('放大看看，聯絡簿上的字都看得清楚嗎？')}catch(err){}});
+$('#bkNo').onclick=()=>{bkBlob=null;$('#bkChk').hidden=true;$('#bkNeed').hidden=false;$('#bkIn').click()};
+$('#bkYes').onclick=async()=>{if(!bkBlob)return;const btn=$('#bkYes');btn.disabled=true;
+  try{await keepProof('book',bkBlob);const small=await shrink(bkBlob,960,.65);proofMem.set(TODAY+'_book',await dataURL(small));
+    day.bookAt=Date.now();save();$('#bkChk').hidden=true;bkRender();
+    PUSH('book','📒 女兒拍了今天的聯絡簿',`${hm(day.bookAt)} 拍好聯絡簿，接著要加作業`,{tags:['notebook'],pri:3,img:bkBlob});
+    toast('📒 聯絡簿拍好了！現在看著照片，把作業一項一項加進去');try{parent.gySay&&parent.gySay('聯絡簿拍好了，現在看著照片，把作業一項一項加進去。')}catch(e){}
+    ocrBlob=bkBlob;if(typeof aiOK==='function'&&aiOK(true)&&$('#bookMsg'))readBook(false);
+  }catch(err){toast('照片存不起來，請再試一次')}
+  btn.disabled=false};
+$('#bkRe').onclick=()=>$('#bkIn').click();
+$('#bkThumb').onclick=()=>{const src=$('#bkThumb').src;if(!src)return;const ov=document.createElement('div');ov.id='bkBig';ov.innerHTML=`<img src="${src}" alt="聯絡簿">`;ov.onclick=()=>ov.remove();document.body.appendChild(ov)};
+/* 防止繞過：沒拍聯絡簿時，任何加作業的方式都擋下來 */
+bkRender();
 
 /* 使用時間 */
 const USE=()=>{try{return JSON.parse(localStorage.getItem('hw-usage')||'{}')||{}}catch(e){return {}}};
@@ -803,7 +875,7 @@ window.renderBreak=function(){const b=brkLine(TODAY);
   $('#brkList').innerHTML=b.list.length?b.list.slice().reverse().map((r,i)=>`<li>${r.t==='water'?'💧 喝水':'🚽 上廁所'}　${hm(r.s)}${r.t==='wc'?`–${hm(r.e)}（${msec(r.e-r.s)}）`:''} <button class="resend" data-bk="${b.list.length-1-i}" title="刪除這筆">刪除</button></li>`).join(''):'<li class="msg">今天還沒有登記。</li>';
   document.querySelectorAll('#brkList [data-bk]').forEach(x=>x.onclick=()=>{if(!confirm('刪除這筆登記？'))return;const o=BRK();(o[TODAY]||[]).splice(+x.dataset.bk,1);try{localStorage.setItem('hw-break',JSON.stringify(o))}catch(e){}renderBreak();try{parent.gyBreakCount&&parent.gyBreakCount()}catch(e){}})};
 renderBreak();setInterval(renderBreak,30000);
-{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水'],['eye','平板休息時間']];
+{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水'],['eye','平板休息時間'],['scr','平板用超過時間'],['away','寫作業時離開作業監視器'],['law','看完每日規則'],['book','拍聯絡簿（附照片）']];
  const rnd=()=>'gy-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
  try{const c=P().get();if(!c.topic){c.topic=rnd();P().set(c)}
   const draw=()=>{const c=P().get();$('#pOn').checked=c.on;$('#pTopic').value=c.topic||'';$('#pEv').innerHTML=EVN.map(([k,n])=>`<label><input type="checkbox" data-ev="${k}" ${c.ev[k]?'checked':''}>${n}</label>`).join('');
