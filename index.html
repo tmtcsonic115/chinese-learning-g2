@@ -240,6 +240,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   padding:0 13px 0 9px;font-size:19px;font-weight:700;
   box-shadow:0 3px 0 #d99b00,0 4px 10px rgba(217,155,0,.28);
 }
+.upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;min-height:60px;padding:0 28px;border:3px solid #fff;border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:22px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+.lawb,.scrb{align-self:center;margin-bottom:5px}
+@media (max-width:1900px){.gs #ga{display:none}.gs input{width:110px}}
 .lawb{border:2px solid #ffc9c9;background:#fff5f5;color:#c92a2a;border-radius:999px;padding:4px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
 #lawOv .dlg{max-width:760px;max-height:92vh;overflow:auto;text-align:left}
 .law h4{margin:14px 0 6px;font-size:21px}.law ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -591,6 +594,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 
 </div>
 </div>
+<button class="upd hidden" id="updBtn" type="button">🔄 有新內容，點一下更新</button>
 <button class="start hidden" id="start"><div><div class="st-icons">🎒 ✨ ✏️ 🌟</div><b>作業監視器</b><span>🚀 點一下開始</span><small>會自動變成全螢幕、橫向顯示</small></div></button>
 <div class="wcov hidden" id="wcov" role="dialog" aria-modal="true" aria-labelledby="wcT"><div><div class="wci">🚽</div><h3 id="wcT">上廁所中</h3><p class="wct" id="wcTime">0:00</p><p id="wcMsg">上完廁所記得洗手喔！</p><button id="wcBack">✨ 我回來了</button><button id="wcOops" class="sm2">按錯了，取消</button></div></div>
 <div class="wcov eye hidden" id="eyeov" role="dialog" aria-modal="true" aria-labelledby="eyeT"><div><div class="wci">👀</div><h3 id="eyeT">平板休息時間</h3><p class="wct" id="eyeTime">15:00</p><p id="eyeMsg">已經用平板 30 分鐘了！</p><button id="eyeOk" disabled>⏳ 休息中</button></div></div>
@@ -719,13 +723,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 const $=s=>document.querySelector(s);
 const MODES=['today','review','homework','tang','zaoju','math','english','points','shop'],SRC={shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',tang:'tang.html',zaoju:'zj.html',math:'math.html',english:'eng.html',points:'points.html'};
 const GROUP={review:'chinese',homework:'chinese',tang:'chinese',zaoju:'chinese'};let lastZh='review';try{lastZh=localStorage.getItem('gyall.zh')||'review'}catch(e){}
+const BOOT=Date.now().toString(36);/* 每次打開都帶新網址，分頁內容一定是最新版，不會被瀏覽器舊檔卡住 */
 let cur=null;const hist=[];
 function setMode(m,fromBack){if(m==='chinese')m=lastZh;if(!MODES.includes(m))m='today';
   if(GROUP[m]==='chinese'){lastZh=m;try{localStorage.setItem('gyall.zh',m)}catch(e){}}
   if(cur&&cur!==m&&!fromBack){hist.push(cur);if(hist.length>30)hist.shift()}cur=m;$('#backb').disabled=!canBack();
   const g=GROUP[m]||m;document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===g));$('#ptBtn')&&$('#ptBtn').setAttribute('aria-selected',m==='points');
   $('#sub').classList.toggle('hidden',g!=='chinese');document.querySelectorAll('.sm').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===m));
-  MODES.forEach(k=>{const f=$('#f-'+k);if(k===m&&!f.src)f.src=SRC[k];f.classList.toggle('hidden',k!==m)});
+  MODES.forEach(k=>{const f=$('#f-'+k);if(k===m&&!f.src)f.src=SRC[k]+(SRC[k].includes('?')?'&':'?')+'t='+BOOT;f.classList.toggle('hidden',k!==m)});
   try{localStorage.setItem('gyall.mode',JSON.stringify(m))}catch(e){}
   if(location.hash!=='#'+m)history.replaceState(null,'','#'+m);try{window.gyPushLive&&window.gyPushLive(m)}catch(e){}}
 /* 上一頁：先退回分頁裡面的上一層（例如生字複習的練習畫面），沒有的話回到上一個分頁 */
@@ -1846,6 +1851,15 @@ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(documen
    try{const L=JSON.parse(localStorage.getItem('hw-away-log')||'[]');L.push({d:today(),s:a.t,e:Date.now(),m,what});localStorage.setItem('hw-away-log',JSON.stringify(L.slice(-60)))}catch(e){}
    try{gyAlert('你剛剛離開了！',`作業還沒寫完，你離開作業監視器 ${m} 分鐘了。記得規則：作業沒寫完不可以玩平板遊戲、看影片。爸爸媽媽已經收到通知了，快回來寫作業吧！`,{btn:'好，我馬上寫'})}catch(e){}});
  window.gyLaw={open,acked}}
+/* 平板常常整天開著：每 10 分鐘（和螢幕再亮起時）看 GitHub 有沒有新版，有就出現更新按鈕，不會自己重新整理打斷作業 */
+{const seen={};let lastChk=0;
+ const chk=async()=>{if(!/^http/.test(location.protocol)||Date.now()-lastChk<60000)return;lastChk=Date.now();
+   for(const u of ['index.html',...new Set(Object.values(SRC).map(x=>x.split('?')[0])),'math-units.js']){
+     try{const r=await fetch(u,{method:'HEAD',cache:'no-store'});if(!r.ok)continue;const v=r.headers.get('etag')||r.headers.get('last-modified');if(!v)continue;
+       if(seen[u]&&seen[u]!==v)$('#updBtn').classList.remove('hidden');else seen[u]=v}catch(e){return}}};
+ setTimeout(chk,8000);setInterval(chk,600000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+ $('#updBtn').onclick=()=>location.reload()}
 $('#gs').addEventListener('submit',e=>{e.preventDefault();if(gq.value.trim())ga.click()});
 }
 </script>
