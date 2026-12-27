@@ -53,7 +53,7 @@ table.tt th{font-size:22px;color:var(--red)}
 </head>
 <body>
 <main>
-  <div class="top"><button id="back" class="hidden">← 回數學首頁</button><h2 id="ttl">數學練習</h2></div>
+  <div class="top"><button id="back" class="hidden">← 返回</button><h2 id="ttl">數學練習</h2></div>
 
   <section id="home">
     <div class="cards">
@@ -178,6 +178,7 @@ function rec(){show('rec','練習紀錄');const H=store.get('hist',[]);
 {const n=TQ().length;if(n){$('#tCard').classList.remove('hidden');$('#tSub').textContent=`爸爸媽媽放進來的 ${n} 題`}}
 $$('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go;if(g==='table')table();else if(g==='rec')rec();else setup(g)});
 </script>
+<script src="math-units.js?v=1"></script>
 <style>/* 大字 */
 .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}main>section>p,#home>p{font-size:26px}
 .expr{white-space:nowrap}.expr .ans{min-width:1.6em}
