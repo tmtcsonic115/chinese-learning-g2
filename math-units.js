@@ -1,4 +1,4 @@
-/* 課本單元練習：國小數學 2 上（第三冊）目次 10 個單元；第 8 單元「時間」與第 10 單元「面的大小比較」有教學與仿課本題型
+/* 課本單元練習：國小數學第三冊目次 10 個單元；第 8 單元「時間」與第 10 單元「面的大小比較」有教學與仿課本題型
    用到 math.html 的全域：$ $$ store S rnd say tone show views clockSVG finish Q */
 (()=>{
 const pickOne=a=>a[rnd(0,a.length-1)],mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -105,6 +105,7 @@ const randT=()=>{const r=Math.random();return [rnd(1,12),r<.12?0:r<.25?30:r<.72?
 const g82=()=>{const [h,m]=randT();if(Math.random()<.6)return {t:'num',q:'現在是幾點幾分？',pic:ck(h,m),f:[{suf:'點',a:h},{suf:'分',a:m}],show:hmT(h,m),tip:readTip(h,m)};
   const M=rnd(1,11)*5,opt=[[h,M],[M/5,(h%12)*5],[h%12+1,M],[h,(M+15)%60],[(h+10)%12+1,M]],L=[],seen=new Set();opt.forEach(([a,b])=>{const k=a+':'+b;if(!seen.has(k)&&L.length<4){seen.add(k);L.push(ck(a,b))}});
   return pickR(`哪一個時鐘是 ${hmT(h,M)}？`,L,{at:hmT(h,M),show:`找出 ${hmT(h,M)} 的時鐘`,tip:`先看短針：過了 ${h}、還沒到 ${h%12+1}；再看長針有沒有指著 ${M/5}。`,wide:1})};
+const g8e=()=>{const h=rnd(1,12),m=pickOne([0,30]);return {t:'num',q:'現在是幾點幾分？',pic:ck(h,m),f:[{suf:'點',a:h},{suf:'分',a:m}],show:hmT(h,m),tip:readTip(h,m)}};
 const g8s=()=>{const h=rnd(1,12),m=Math.random()<.15?0:rnd(1,11)*5;return {t:'set',q:`把時鐘撥到 ${hmT(h,m)}`,h,m,show:`撥到 ${hmT(h,m)}`,tip:`長針要指著 ${m/5||12}，短針${m?`在 ${h} 和 ${h%12+1} 中間`:`正好指著 ${h}`}。`}};
 const ap=t=>t<12?`上午 ${t} 時`:t===12?'中午 12 時':`下午 ${t-12} 時`,h12=t=>(t+11)%12+1;
 const hops=L=>`<div class="hops">${L.map(x=>`<span>${x}</span>`).join('<i>➜</i>')}</div>`;
@@ -144,16 +145,20 @@ const UN=[
  {n:5,t:'容量',i:'🥛',s:[['5-1','認識容量',g51],['5-2','容量的比較',g52]]},
  {n:6,t:'加減兩步驟',i:'🪜',s:[['6-1','加法兩步驟',g61],['6-2','減法兩步驟',g62],['6-3','加減兩步驟',g63]]},
  {n:7,t:'乘法（一）',i:'✖️',s:[['7-1','幾的幾倍',g71],['7-2','2 和 5 的乘法',mulQ([2,5])],['7-3','4 的乘法',mulQ([4])],['7-4','8 的乘法',mulQ([8])],['7-5','乘法的應用',mulW([2,4,5,8])]]},
- {n:8,t:'時間',i:'🕒',learn:'clock',s:[['8-1','認識鐘面',g81],['8-2','報讀時刻',g82],['8-2b','自己撥時鐘',g8s],['8-3','經過幾小時',g83h],['8-3b','經過幾分鐘',g83m]]},
+ {n:8,t:'時間',i:'🕒',learn:'clock',s:[['8-1','認識鐘面',g81],['8-2a','整點和半點（簡單）',g8e],['8-2','報讀時刻',g82],['8-2b','自己撥時鐘',g8s],['8-3','經過幾小時',g83h],['8-3b','經過幾分鐘',g83m]]},
  {n:9,t:'乘法（二）',i:'✖️',s:[['9-1','3 的乘法',mulQ([3])],['9-2','6 的乘法',mulQ([6])],['9-3','7 的乘法',mulQ([7])],['9-4','9 的乘法',mulQ([9])],['9-5','乘法的應用',mulW([3,6,7,9])]]},
  {n:10,t:'面的大小比較',i:'🔲',learn:'area',s:[['10-1','哪些東西有平面',gFlat],['10-1b','最大打 ✓、最小畫 ○',gBS],['10-1c','疊疊看，比大小',gLay],['10-2','排小方格比大小',gTile,9],['10-2b','數格子比大小',gGrid,9],['10-2c','想一想',gThink],['10-p','練習園地（仿課本 146～147 頁）',gBook,9]]}];
-const PR=()=>store.get('uprog',{}),lab=c=>c.replace(/-p$/,'').replace(/[bc]$/,'');
+const PR=()=>store.get('uprog',{}),lab=c=>c.replace(/-p$/,'').replace(/[a-c]$/,'');
 
 /* ================= 畫面 ================= */
 document.head.insertAdjacentHTML('beforeend',`<style>
 .card.hot{border-color:var(--red);background:#fff}
-.ucards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
-.ucards .card{min-height:110px}.ucards .card b{font-size:30px}.ucards .card span{font-size:20px}.ucards .ic{width:78px;height:78px;font-size:38px}
+.un{display:inline-block;font-style:normal;font-size:19px;font-weight:700;color:#fff;background:var(--red);border-radius:8px;padding:0 10px;line-height:1.5}
+.ucards .card b{white-space:nowrap}
+.hh{margin:0 0 10px;font-size:30px}.ucards+.hh{margin-top:22px}.tc{margin-bottom:18px}.tc:not(:has(.card:not(.hidden))){display:none}
+.ucards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.ucards .card{min-height:92px;padding:10px 14px;gap:12px}.ucards .card b{font-size:25px;line-height:1.3}.ucards .card span{font-size:18px}.ucards .card .ic{width:60px;height:60px;font-size:32px;border-radius:14px}
+#home>.cards .card{min-height:120px}#home>.cards .card b{font-size:32px}#home>.cards .card .ic{width:78px;height:78px}
 .sk{display:grid;gap:12px;margin-top:14px}.sk button{display:flex;gap:14px;align-items:center;text-align:left;min-height:76px;border:3px solid var(--line);border-radius:18px;background:#fff;padding:8px 18px;font-size:27px}
 .sk button em{font-style:normal;font-weight:700;color:var(--red);min-width:2.6em}.sk button span{flex:1}.sk button small{font-size:20px;color:var(--soft);white-space:nowrap}.sk .all{background:var(--sun);border-color:var(--sun);font-weight:700}
 #uplay .q{min-height:300px}.uq{font-size:32px;font-weight:700;line-height:1.45}.uq button{border:0;background:none;font-size:30px;vertical-align:middle;min-width:52px;min-height:52px}
@@ -176,24 +181,20 @@ svg.obj{width:140px;height:130px}svg.shp{width:min(190px,28vw)}.bs{display:grid;
 .les{display:grid;gap:14px}.les ul{margin:0;padding-left:1.2em;font-size:26px;line-height:1.6}.les h3{margin:0;font-size:30px}
 @media (max-width:800px){.uq{font-size:27px}.opts .ck2 .clock{width:140px;height:140px}}
 </style>`);
-$('main').insertAdjacentHTML('beforeend',`<section id="units" class="hidden"><div class="ucards" id="uList"></div></section>
-<section id="unit" class="hidden"><div class="box" id="uBody"></div></section>
+$('main').insertAdjacentHTML('beforeend',`<section id="unit" class="hidden"><div class="box" id="uBody"></div></section>
 <section id="ulearn" class="hidden"><div class="box les" id="uLes"></div></section>
 <section id="uplay" class="hidden"><div class="bar"><i id="uProg"></i></div><div class="play" id="uWrap"><div class="q"><div class="qn" id="uN"></div><div id="uQ" style="display:grid;gap:14px;justify-items:center;width:100%"></div><div class="fb" id="uFb"></div></div><div class="pad" id="uPad"></div></div></section>`);
-views.push('units','unit','ulearn','uplay');
-const first=$('#home .cards').firstElementChild;
-first.insertAdjacentHTML('beforebegin',`<button class="card hot" data-u="0"><span class="ic">📖</span><div><b>課本單元（2 上）</b><span>跟著數學課本，10 個單元都可以練</span></div></button>
-<button class="card hot" data-u="8"><span class="ic">🕒</span><div><b>第 8 單元　時間</b><span>看鐘面、幾點幾分、經過多久</span></div></button>
-<button class="card hot" data-u="10"><span class="ic">🔲</span><div><b>第 10 單元　面的大小比較</b><span>找平面、疊疊看、數格子比大小</span></div></button>`);
+views.push('unit','ulearn','uplay');
+$('#home').insertAdjacentHTML('afterbegin','<h3 class="hh">📖 課本單元</h3><div class="ucards" id="uList"></div><h3 class="hh">🎯 自己選範圍練習</h3>');
+$('#home').prepend(...$$('#tCard').map(t=>{const d=document.createElement('div');d.className='cards tc';d.append(t);return d})); /* 老師的題目永遠在最上面 */
 let at=null; /* 目前單元 */
-$('#home').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)+b.dataset.u?unit(+b.dataset.u):units()});
-const back0=$('#back').onclick;
+const back0=$('#back').onclick;setTimeout(()=>home(),0);
 $('#back').onclick=()=>{stop();const v=views.find(x=>!$('#'+x).classList.contains('hidden'));
-  if(v==='uplay'||v==='ulearn')return unit(at.n);if(v==='result'&&at)return unit(at.n);if(v==='unit')return units();at=null;back0()};
+  if(v==='uplay'||v==='ulearn')return unit(at.n);if(v==='result'&&at)return unit(at.n);if(v==='table')return setup('mul');home()};
 let anim=0;function stop(){clearInterval(anim);U=null;try{speechSynthesis.cancel()}catch(e){}}
 const starOf=b=>b==null?'還沒練':b>=90?'⭐⭐⭐':b>=70?'⭐⭐':b>=50?'⭐':'再加油';
-function units(){at=null;show('units','課本單元（2 上）');const p=PR();
-  $('#uList').innerHTML=UN.map(u=>{const d=u.s.filter(s=>(p[s[0]]||0)>=70).length;return `<button class="card ${u.learn?'hot':''}" data-n="${u.n}"><span class="ic">${u.i}</span><div><b>${u.n}. ${u.t}</b><span>${d?`學會 ${d} / ${u.s.length} 項`:u.s.length+' 項練習'}</span></div></button>`}).join('')}
+function home(){at=null;back0();const p=PR();
+  $('#uList').innerHTML=UN.map(u=>{const d=u.s.filter(s=>(p[s[0]]||0)>=70).length;return `<button type="button" class="card ${u.learn?'hot':''}" data-n="${u.n}"><span class="ic">${u.i}</span><div><em class="un">第 ${u.n} 單元</em><b>${u.t}</b><span>${d===u.s.length?'⭐ 全部學會了':d?`學會 ${d} / ${u.s.length} 項`:u.learn?'有教學＋練習':u.s.length+' 項練習'}</span></div></button>`}).join('')}
 $('#uList').onclick=e=>{const b=e.target.closest('[data-n]');if(b)unit(+b.dataset.n)};
 function unit(n){at=UN[n-1];show('unit',`第 ${n} 單元　${at.t}`);const p=PR();
   $('#uBody').innerHTML=`<p style="margin:0">想練哪一個？每次 10 題左右，題目每次都不一樣。</p><div class="sk">${at.learn?'<button type="button" class="all" data-l><em>📖</em><span>先學一學（可以動手玩）</span></button>':''}${at.s.map((s,i)=>`<button type="button" data-s="${i}"><em>${s[0].endsWith('p')?'📝':lab(s[0])}</em><span>${s[1]}</span><small>${starOf(p[s[0]])}</small></button>`).join('')}<button type="button" class="all" data-s="-1"><em>🎯</em><span>整個單元混合練習</span><small>${starOf(p['u'+n])}</small></button></div>`}
