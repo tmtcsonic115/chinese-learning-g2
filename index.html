@@ -1868,7 +1868,7 @@ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(documen
    const ok=$('#lawOk'),need=!acked();$('#lawOv').classList.remove('hidden');clearInterval(cd);
    if(need){let n=10;ok.disabled=true;ok.textContent=`請先看完規則（${n}）`;$('#lawNote').textContent='每天第一次打開都要看一次規則';
      cd=setInterval(()=>{n--;if(n<=0){clearInterval(cd);ok.disabled=false;ok.textContent='我看完了，我會遵守 ✋'}else ok.textContent=`請先看完規則（${n}）`},1000);
-     setTimeout(()=>{try{say(`我們家的平板規則：作業還沒寫完，不可以用平板玩遊戲、看影片。偷玩被發現會扣${Math.abs(v('playGame',-100))}點。平板每天最多用${v('scrMax',90)}分鐘，每用三十分鐘要休息十五分鐘。看完規則，按下我會遵守。`)}catch(e){}},500)}
+     setTimeout(()=>{try{say(`先寫完作業，才能玩平板。偷玩扣${Math.abs(v('playGame',-100))}點喔！`)}catch(e){}},500)}
    else{ok.disabled=false;ok.textContent='好，我知道了';$('#lawNote').textContent='今天已經答應遵守規則了 ✓'}}
  $('#lawOk').onclick=()=>{if($('#lawOk').disabled)return;clearInterval(cd);
    if(!acked()){try{localStorage.setItem(AK,JSON.stringify({d:today(),at:Date.now()}))}catch(e){}
