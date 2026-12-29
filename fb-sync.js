@@ -5,6 +5,9 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
+  signInWithEmailAndPassword,
+  updatePassword,
+  reauthenticateWithPopup,
   getRedirectResult,
   signOut,
   onAuthStateChanged,
@@ -184,6 +187,24 @@ export async function loginGoogle() {
 export async function loginGoogleRedirect() {
   await signInWithRedirect(auth, provider);
   return null;
+}
+
+// 平板密碼登入：Fully Kiosk 這類內嵌瀏覽器會被 Google 擋住登入頁，改用「同一個帳號＋平板密碼」登入，不需要開 Google 頁面
+export async function loginPassword(email, pw) {
+  const res = await signInWithEmailAndPassword(auth, String(email || '').trim(), pw);
+  return res.user;
+}
+// 家長頁：替目前登入的帳號設定平板密碼（密碼只交給 Firebase，不存進我們的資料）
+export async function setTabletPassword(pw) {
+  if (!auth.currentUser) throw new Error('請先登入 Google 帳號');
+  try { await updatePassword(auth.currentUser, pw); }
+  catch (e) {
+    if (e && e.code === 'auth/requires-recent-login') {
+      await reauthenticateWithPopup(auth.currentUser, provider);
+      await updatePassword(auth.currentUser, pw);
+    } else throw e;
+  }
+  return auth.currentUser.email;
 }
 
 export async function logoutGoogle() {
@@ -446,6 +467,8 @@ window.gyFB = {
   cancelCommand,
   clearCommandAudio,
   updateCommand,
+  loginPassword,
+  setTabletPassword,
   startWavRecorder,
   watchPendingCommands,
   watchRecentCommands,

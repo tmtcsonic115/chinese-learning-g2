@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=17"></script>
+<script type="module" src="fb-sync.js?v=18"></script>
 <style>
 /* VOICE: 活潑、溫暖、童趣，像一本繽紛的繪本小書包
    IDEA: 上方是彩色分頁隔層，每科都有專屬代表色與可愛圖示；彈窗像立體貼紙卡片
@@ -241,6 +241,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   box-shadow:0 3px 0 #d99b00,0 4px 10px rgba(217,155,0,.28);
 }
 .upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;min-height:60px;padding:0 28px;border:3px solid #fff;border-radius:999px;background:#2f9e44;color:#fff;font:inherit;font-size:22px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer}
+#gLoginOv .pv-btns>*{flex:none}#gLoginOv .pv-play{min-height:52px}
 .lawb,.scrb{align-self:center;margin-bottom:5px}
 @media (max-width:1900px){.gs #ga{display:none}.gs input{width:110px}}
 .lawb{border:2px solid #ffc9c9;background:#fff5f5;color:#c92a2a;border-radius:999px;padding:4px 12px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -607,6 +608,14 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
     <h3 id="gLoginT">連線 Google 即時同步 <small style="font-size:14px;color:var(--soft)">(v11)</small></h3>
     <p id="gLoginMsg" style="font-size:17px;margin:6px 0 14px;color:var(--soft)">請選擇登入方式（建議在 Chrome 開啟）</p>
     <div class="pv-btns" style="flex-direction:column">
+      <form id="glPwForm" autocomplete="on" style="display:grid;gap:8px;border:2px solid var(--line);border-radius:16px;padding:12px">
+        <b style="font-size:18px">🔑 用平板密碼登入（Kiosk 平板用這個）</b>
+        <input id="glEmail" type="email" autocomplete="username" placeholder="爸爸媽媽的 Google 信箱" required style="font:inherit;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px;min-width:0">
+        <input id="glPw" type="password" autocomplete="current-password" placeholder="在家長頁設定的平板密碼" required style="font:inherit;font-size:18px;padding:10px;border:2px solid var(--line);border-radius:12px;min-width:0">
+        <button class="pv-ok" type="submit">登入</button>
+      </form>
+      <button class="pv-play" id="glDiagBtn" type="button">🩺 檢查哪裡連不上</button>
+      <div id="glDiag" class="hidden" style="text-align:left;font-size:17px;line-height:1.7;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px"></div>
       <button class="pv-ok" id="glPopupBtn" type="button">🔵 Google 視窗登入</button>
       <button class="pv-play" id="glRedirBtn" type="button">🔄 改用整頁跳轉登入</button>
       <button class="pv-play" id="glResetBtn" type="button" style="background:var(--line);color:var(--ink);font-size:17px;min-height:46px">🧹 清除登入快取並重整</button>
@@ -1347,11 +1356,14 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     },4000);
   }
 
+  let rtDay='',rtRetry=0;
   function startRealtime(user){
+    if(user&&user.email)try{localStorage.setItem('gl-email',user.email)}catch(e){}
     if(unsubDay){try{unsubDay()}catch(e){} unsubDay=null}
     if(unsubCmd){try{unsubCmd()}catch(e){} unsubCmd=null}
     if(unsubMeta){try{unsubMeta()}catch(e){} unsubMeta=null}
     const fb=window.gyFB;
+    clearTimeout(rtRetry);rtDay=fb?fb.todayYmd():'';
     if(!user||!fb){
       setSt('off','請按「登入」連線 Google 即時同步');
       return;
@@ -1424,11 +1436,21 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     }catch(e){}
   }
 
+  const inKiosk=()=>!!window.fully||/; wv\)/.test(navigator.userAgent);
+  const errText=c=>/permission-denied/i.test(c)?'這個帳號沒有資料庫權限（permission-denied）':/resource-exhausted|quota/i.test(c)?'今天的 Firebase 免費額度用完了，下午 4 點後會恢復':/network|unavailable|offline|逾時/i.test(c)?'網路不通，請檢查 Wi-Fi':c;
   function bootFB(){
     const fb=window.gyFB;
     if(!fb)return;
     fb.onUser(startRealtime);
+    /* 平板整天不關：過了半夜要改訂閱「今天」的作業，不然會一直停在昨天、收不到新資料 */
+    setInterval(()=>{const u=fb.getUser();if(u&&rtDay&&fb.todayYmd()!==rtDay)startRealtime(u)},60000);
   }
+  /* 監聽被中斷（額度、權限、登入失效）：顯示原因，5 分鐘後自動重接 */
+  window.addEventListener('gyfb-error',ev=>{const e=ev.detail||{},c=String(e.code||e.message||'未知錯誤'),fb=window.gyFB;
+    if(!fb||!fb.getUser())return;
+    setSt('err','同步中斷：'+errText(c));clearTimeout(rtRetry);rtRetry=setTimeout(()=>{const u=fb.getUser();if(u)startRealtime(u)},300000)});
+  window.addEventListener('offline',()=>{const fb=window.gyFB;if(fb&&fb.getUser())setSt('err','平板沒有網路，請檢查 Wi-Fi')});
+  window.addEventListener('online',()=>{const fb=window.gyFB,u=fb&&fb.getUser();if(u)startRealtime(u)});
   if(window.gyFB)bootFB();
   else window.addEventListener('gyfb-ready',bootFB,{once:true});
 
@@ -1479,23 +1501,49 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   b.classList.remove('hidden');
   gySync.on(s=>{
     b.className='gb'+(s.state==='ok'?' ok':s.state==='err'?' err':s.state==='busy'?' busy':'');
-    tx.textContent=s.state==='ok'?'已同步':s.state==='busy'?'連線中':'登入';
+    tx.textContent=s.state==='ok'?'已同步':s.state==='busy'?'連線中':s.state==='err'?'連不上':'登入';
     b.title=s.msg;
   });
   const glOv=$('#gLoginOv'), glMsg=$('#gLoginMsg');
   b.onclick=async e=>{
     e.stopPropagation();
     const fb=window.gyFB;
-    if(!fb){toast('同步模組還在載入中，請等 2 秒再點一次');return}
+    if(!fb){openGl('同步模組還沒載入，按「檢查哪裡連不上」看原因');return}
     if(fb.getUser()){
       try{await gySync.now();toast('已同步最新進度給爸爸媽媽！')}
-      catch(err){toast('同步失敗：'+(err&&(err.code||err.message)||''))}
+      catch(err){openGl('同步失敗：'+errText(String(err&&(err.code||err.message)||'')));diag()}
       return;
     }
-    glMsg.style.color='var(--soft)';
-    glMsg.textContent='請選擇登入方式（若視窗沒跳出，請點「改用整頁跳轉登入」）';
-    glOv.classList.remove('hidden');
+    openGl(inKiosk()?'這台是 Kiosk 瀏覽器，Google 會擋住登入視窗，請用「平板密碼」登入':'請選擇登入方式');
   };
+  function openGl(msg){
+    glMsg.style.color='var(--soft)';glMsg.textContent=msg;
+    $('#glDiag').classList.add('hidden');
+    try{if(!$('#glEmail').value)$('#glEmail').value=localStorage.getItem('gl-email')||''}catch(e){}
+    glOv.classList.remove('hidden');
+  }
+  $('#glPwForm').onsubmit=async e=>{e.preventDefault();
+    const fb=window.gyFB;glMsg.style.color='#c62f2f';
+    if(!fb){glMsg.textContent='同步模組還沒載入，按「檢查哪裡連不上」看原因';return}
+    glMsg.style.color='var(--ink)';glMsg.textContent='登入中…';
+    try{await fb.loginPassword($('#glEmail').value,$('#glPw').value);$('#glPw').value='';glOv.classList.add('hidden');toast('✅ 登入成功，開始同步')}
+    catch(err){const c=(err&&err.code)||'';glMsg.style.color='#c62f2f';
+      glMsg.textContent=/operation-not-allowed/.test(c)?'Firebase 還沒開啟「電子郵件／密碼」登入，請爸爸媽媽先開啟':/invalid-credential|wrong-password|user-not-found|invalid-login/.test(c)?'信箱或密碼不對（要先在家長頁設定平板密碼）':/too-many/.test(c)?'試太多次了，請等幾分鐘再試':/network/.test(c)?'網路不通，請檢查 Wi-Fi':'登入失敗：'+(c||(err&&err.message)||'')}
+  };
+  /* 逐項檢查，直接告訴家長卡在哪一關 */
+  async function diag(){const box=$('#glDiag'),L=[];box.classList.remove('hidden');
+    const put=(ok,t)=>{L.push(`${ok===true?'✅':ok===false?'❌':'ℹ️'} ${t}`);box.innerHTML=L.map(x=>`<div>${x.replace(/</g,'&lt;')}</div>`).join('')};
+    const lim=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('逾時')),ms))]);
+    put(null,inKiosk()?'瀏覽器：Kiosk（Google 登入視窗會被擋）':'瀏覽器：一般瀏覽器');
+    let net=false;try{net=(await lim(fetch('manifest.webmanifest?t='+Date.now(),{cache:'no-store'}),8000)).ok}catch(e){}
+    put(net,net?'網路正常':'網路不通：檢查平板的 Wi-Fi');if(!net)return;
+    let gs=false;try{await lim(fetch('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js',{mode:'no-cors',cache:'no-store'}),8000);gs=true}catch(e){}
+    put(gs,gs?'可以連到 Google 伺服器':'連不到 Google 伺服器：檢查 Fully 的網址白名單或家裡的網路過濾');
+    const fb=window.gyFB;put(!!fb,fb?'同步模組已載入':'同步模組沒有載入：請重新整理');if(!fb)return;
+    const u=fb.getUser();put(!!u,u?'已登入：'+u.email:'還沒登入（或登入被清掉了）：請用上面的平板密碼登入');if(!u)return;
+    try{await lim(fb.updateLiveStatus({diag:Date.now()}),10000);put(true,'可以寫入雲端，同步正常');startRealtime(u)}
+    catch(e){put(false,'寫入雲端失敗：'+errText(String(e&&(e.code||e.message)||'')))}}
+  $('#glDiagBtn').onclick=diag;
   $('#glCloseBtn').onclick=()=>glOv.classList.add('hidden');
   $('#glPopupBtn').onclick=async()=>{
     const fb=window.gyFB;

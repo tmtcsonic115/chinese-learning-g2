@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=17"></script>
+<script type="module" src="fb-sync.js?v=18"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -421,6 +421,16 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     </section>
 
     <!-- 5. 最近送出的語音與任務紀錄 -->
+    <section class="card" id="tpwCard">
+      <h2>🔑 平板密碼登入</h2>
+      <p class="msg">Kiosk 平板常被 Google 擋住登入視窗。在這裡設一組「平板密碼」，平板就能用你的信箱＋這組密碼登入，不用開 Google 視窗。請不要用你的 Google 密碼，也不要讓女兒知道。</p>
+      <form id="tpwForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input id="tpw1" type="password" autocomplete="new-password" minlength="8" required placeholder="新的平板密碼（至少 8 個字）" style="flex:1 1 220px;font:inherit;font-size:17px;padding:9px;border:1.5px solid #cbd5c0;border-radius:10px;min-width:0">
+        <input id="tpw2" type="password" autocomplete="new-password" minlength="8" required placeholder="再輸入一次" style="flex:1 1 160px;font:inherit;font-size:17px;padding:9px;border:1.5px solid #cbd5c0;border-radius:10px;min-width:0">
+        <button class="btn ok" type="submit">設定</button>
+      </form>
+      <p class="msg" id="tpwMsg" style="margin:8px 0 0;font-weight:700"></p>
+    </section>
     <section class="card">
       <h2>📨 最近傳送紀錄</h2>
       <ul class="cmd-list" id="cmdList"><li class="msg">還沒有傳送紀錄</li></ul>
@@ -1477,6 +1487,13 @@ async function doParentLogin(useRedirect){
 $('#loginBtn').onclick=()=>doParentLogin(false);
 $('#loginBtn2').onclick=()=>doParentLogin(false);
 $('#loginRedirBtn').onclick=()=>doParentLogin(true);
+$('#tpwForm').onsubmit=async e=>{e.preventDefault();const m=$('#tpwMsg'),fb=window.gyFB,a=$('#tpw1').value;
+  const put=(ok,t)=>{m.style.color=ok?'#166534':'#b91c1c';m.textContent=t};
+  if(a!==$('#tpw2').value)return put(false,'兩次輸入的密碼不一樣');
+  if(!fb||!fb.getUser())return put(false,'請先登入 Google');
+  put(true,'設定中…（如果跳出 Google 視窗，請再登入一次確認身分）');
+  try{const em=await fb.setTabletPassword(a);$('#tpw1').value=$('#tpw2').value='';put(true,`✅ 設好了！平板登入信箱：${em}，密碼就是剛剛設的那組`)}
+  catch(err){const c=String(err&&(err.code||err.message)||'');put(false,/operation-not-allowed/.test(c)?'Firebase 還沒開啟「電子郵件／密碼」登入：請到 Firebase 主控台 → Authentication → Sign-in method 啟用後再試':/weak-password/.test(c)?'密碼太簡單，請換長一點的':'設定失敗：'+c)}};
 
 function boot(){
   const fb=window.gyFB;
