@@ -132,7 +132,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .badge.ok{background:#dcfce7;color:#166534}
 .badge.wait{background:#fef3c7;color:#92400e}
 /* 圖片燈箱 */
-.lb{position:fixed;inset:0;background:rgba(20,10,5,.82);display:grid;place-items:center;padding:16px;z-index:50}
+.lb{position:fixed;inset:0;background:rgba(20,10,5,.82);display:grid;place-items:center;padding:16px;z-index:200}
 .lb img{max-width:96vw;max-height:88vh;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.4)}
 .lb img{cursor:zoom-in}.lb.zoom{display:block;overflow:auto;padding:0}.lb.zoom img{width:max(1100px,min(200vw,1800px));max-width:none;max-height:none;border-radius:0;cursor:zoom-out;display:block}
 .lb button{position:fixed;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;font-weight:700}
@@ -441,6 +441,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 
 <div class="lb hidden" id="lightbox">
   <button id="lbClose" aria-label="關閉">×</button>
+  <button id="lbRot" aria-label="旋轉照片" title="照片轉向" style="right:72px;width:auto;border-radius:22px;padding:0 16px;font-size:17px">↻ 轉向</button>
   <img id="lbImg" alt="作業完成照片">
 </div>
 <div id="kidPopupOv" class="kid-ov hidden">
@@ -1283,6 +1284,10 @@ $('#itemsList').addEventListener('click',async e=>{
 /* 再點照片一下：放大到看得清楚字，可以上下左右拖；再點一下縮回來 */
 $('#lbImg').onclick=e=>{const lb=$('#lightbox'),im=$('#lbImg'),r=im.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
   if(lb.classList.toggle('zoom')){lb.scrollLeft=im.offsetLeft+im.offsetWidth*fx-lb.clientWidth/2;lb.scrollTop=im.offsetTop+im.offsetHeight*fy-lb.clientHeight/2}};
+/* 照片拍橫的：每按一次順時針轉 90 度 */
+$('#lbRot').onclick=e=>{e.stopPropagation();const im=$('#lbImg'),w=im.naturalWidth,h=im.naturalHeight;if(!w)return;
+  const c=document.createElement('canvas');c.width=h;c.height=w;const g=c.getContext('2d');g.translate(h,0);g.rotate(Math.PI/2);g.drawImage(im,0,0);
+  $('#lightbox').classList.remove('zoom');im.src=c.toDataURL('image/jpeg',.92)};
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
 $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList.add('hidden')};
 
