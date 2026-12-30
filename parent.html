@@ -363,43 +363,57 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     </section>
 
     
+    <!-- 4.4 登記成績 -->
+    <section class="card" id="grCard">
+      <h2>💯 登記成績（自動加扣點）</h2>
+      <div class="msg" id="grRule"></div>
+      <form class="form-row" id="grForm" style="margin-top:10px">
+        <select id="grSub" aria-label="科目" style="flex:0 0 auto"><option>國語</option><option>數學</option><option>英語</option><option>生活</option><option>其他</option></select>
+        <input id="grName" type="text" maxlength="24" placeholder="考什麼，例如：第九課考卷" style="flex:1 1 170px">
+        <input id="grNum" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="分數 0–100" style="flex:0 1 130px" aria-label="分數">
+        <select id="grLet" aria-label="或選等第" style="flex:0 0 auto"><option value="">或選等第</option><option>A+</option><option>A</option><option>A-</option><option>B+</option><option>B</option><option>B-</option><option>C</option></select>
+        <button class="btn main" id="grGo" type="submit" disabled>登記</button>
+      </form>
+      <div id="grPrev" style="font-weight:700;margin:8px 0" aria-live="polite"></div>
+      <div id="grList"></div>
+    </section>
     <!-- 4.5 點數管理與舊紀錄匯入 -->
     <section class="card">
       <h2>⭐ 點數管理與匯入舊備份</h2>
       <div style="margin-bottom:10px">
         <div style="font-size:14px;font-weight:700;color:var(--soft);margin-bottom:6px">⚡ 快速加／扣分項目（點一下直接加點並同步）：</div>
         <div class="chips" id="ptsQuickChips">
-          <button type="button" class="chip" data-p="50" data-why="練習題2張">📝 練習題2張 +50</button>
-          <button type="button" class="chip" data-p="10" data-why="練鋼琴 30 分鐘">🎹 練鋼琴 +10</button>
-          <button type="button" class="chip" data-p="10" data-why="運動 30 分鐘">🏃 運動 +10</button>
-          <button type="button" class="chip" data-p="5" data-why="背誦唐詩">📜 背誦唐詩 +5</button>
-          <button type="button" class="chip" data-p="10" data-why="完成一項作業">✅ 完成作業 +10</button>
-          <button type="button" class="chip" data-p="10" data-why="主動整理書包">🎒 主動整理書包 +10</button>
-          <button type="button" class="chip" data-p="1" data-why="喝水">💧 喝水 +1</button>
-          <button type="button" class="chip" data-p="-5" data-why="作業超時" style="border-color:#fca5a5;color:#b91c1c">⏰ 作業超時 -5</button>
+          <button type="button" class="chip" data-r="revpaper" data-p="50" data-why="練習題2張">📝 練習題2張 +50</button>
+          <button type="button" class="chip" data-r="piano" data-p="10" data-why="練鋼琴 30 分鐘">🎹 練鋼琴 +10</button>
+          <button type="button" class="chip" data-r="sport" data-p="10" data-why="運動 30 分鐘">🏃 運動 +10</button>
+          <button type="button" class="chip" data-r="tangMax" data-p="5" data-why="背誦唐詩">📜 背誦唐詩 +5</button>
+          <button type="button" class="chip" data-r="done" data-p="10" data-why="完成一項作業">✅ 完成作業 +10</button>
+          <button type="button" class="chip" data-p="5" data-why="主動整理書包">🎒 主動整理書包 +5</button>
+          <button type="button" class="chip" data-r="water" data-p="1" data-why="喝水">💧 喝水 +1</button>
+          <button type="button" class="chip" data-r="over" data-p="-5" data-why="作業超時" style="border-color:#fca5a5;color:#b91c1c">⏰ 作業超時 -5</button>
           <button type="button" class="chip" data-p="-50" data-why="兌換看卡通" style="border-color:#fca5a5;color:#b91c1c">📺 兌換看卡通 -50</button>
-          <button type="button" class="chip" data-p="-100" data-why="使用平板玩遊戲沒寫作業" style="border-color:#fca5a5;color:#b91c1c">🎮 玩遊戲沒寫作業 -100</button>
-          <button type="button" class="chip" data-p="-10" data-why="衛生習慣差" style="border-color:#fca5a5;color:#b91c1c">🧼 衛生習慣差 -10</button>
-          <button type="button" class="chip" data-p="-10" data-why="7點未準時起床刷牙上廁所" style="border-color:#fca5a5;color:#b91c1c">🪥 7點未刷牙廁所 -10</button>
-          <button type="button" class="chip" data-p="-10" data-why="21:30未上床睡覺（每30分鐘）" style="border-color:#fca5a5;color:#b91c1c">🛏️ 21:30未睡(每30分) -10</button>
+          <button type="button" class="chip" data-r="playGame" data-p="-100" data-why="使用平板玩遊戲沒寫作業" style="border-color:#fca5a5;color:#b91c1c">🎮 玩遊戲沒寫作業 -100</button>
+          <button type="button" class="chip" data-r="hygiene" data-p="-10" data-why="衛生習慣差" style="border-color:#fca5a5;color:#b91c1c">🧼 衛生習慣差 -10</button>
+          <button type="button" class="chip" data-r="wakeBrush" data-p="-10" data-why="7點未準時起床刷牙上廁所" style="border-color:#fca5a5;color:#b91c1c">🪥 7點未刷牙廁所 -10</button>
+          <button type="button" class="chip" data-r="lateBed" data-p="-10" data-why="21:30未上床睡覺（每30分鐘）" style="border-color:#fca5a5;color:#b91c1c">🛏️ 21:30未睡(每30分) -10</button>
         </div>
       </div>
       <form class="form-row" id="ptsAdjForm" style="margin-bottom:12px">
         <select id="ptsPreset" style="flex:0 1 210px" aria-label="選擇加減分項目">
           <option value="">-- 選擇加減分項目 --</option>
-          <option value="50|練習題2張">📝 練習題2張 (+50)</option>
-          <option value="10|練鋼琴 30 分鐘">🎹 練鋼琴 (+10)</option>
-          <option value="10|運動 30 分鐘">🏃 運動 (+10)</option>
-          <option value="5|背誦唐詩">📜 背誦唐詩 (+5)</option>
-          <option value="10|完成一項作業">✅ 完成作業 (+10)</option>
-          <option value="10|主動整理書包">🎒 主動整理書包 (+10)</option>
+          <option data-r="revpaper" value="50|練習題2張">📝 練習題2張 (+50)</option>
+          <option data-r="piano" value="10|練鋼琴 30 分鐘">🎹 練鋼琴 (+10)</option>
+          <option data-r="sport" value="10|運動 30 分鐘">🏃 運動 (+10)</option>
+          <option data-r="tangMax" value="5|背誦唐詩">📜 背誦唐詩 (+5)</option>
+          <option data-r="done" value="10|完成一項作業">✅ 完成作業 (+10)</option>
+          <option value="5|主動整理書包">🎒 主動整理書包 (+5)</option>
           <option value="-50|兌換看卡通">📺 兌換看卡通 (-50)</option>
-          <option value="-5|作業超時">⏰ 作業超時 (-5)</option>
-          <option value="-3|上廁所超過 15 分鐘">🚽 上廁所超時 (-3)</option>
-          <option value="-100|使用平板玩遊戲沒寫作業">🎮 玩遊戲沒寫作業 (-100)</option>
-          <option value="-10|衛生習慣差">🧼 衛生習慣差 (-10)</option>
-          <option value="-10|7點未準時起床刷牙上廁所">🪥 7點未刷牙廁所 (-10)</option>
-          <option value="-10|21:30未上床睡覺（每30分鐘）">🛏️ 21:30未睡/每30分 (-10)</option>
+          <option data-r="over" value="-5|作業超時">⏰ 作業超時 (-5)</option>
+          <option data-r="wc" value="-3|上廁所超過 15 分鐘">🚽 上廁所超時 (-3)</option>
+          <option data-r="playGame" value="-100|使用平板玩遊戲沒寫作業">🎮 玩遊戲沒寫作業 (-100)</option>
+          <option data-r="hygiene" value="-10|衛生習慣差">🧼 衛生習慣差 (-10)</option>
+          <option data-r="wakeBrush" value="-10|7點未準時起床刷牙上廁所">🪥 7點未刷牙廁所 (-10)</option>
+          <option data-r="lateBed" value="-10|21:30未上床睡覺（每30分鐘）">🛏️ 21:30未睡/每30分 (-10)</option>
         </select>
         <select id="ptsSign" style="flex:0 0 auto;font-weight:700" aria-label="加分或扣分">
           <option value="1">➕ 加分</option>
@@ -1369,45 +1383,83 @@ $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList
 
 
 // ---------- 家長加減點數 & 匯入舊備份 JSON ----------
-const PTS_DEF={piano:10,sport:10,revpaper:50,actMin:30,actCap:1,done:10,ontime:5,photo:2,all:10,streak:2,water:1,waterCap:8,prac:3,perfect:3,pracCap:30,mathCap:20,engCap:20,tangMax:5,zjCap:10,over:-5,wc:-3,playGame:-100,hygiene:-10,wakeBrush:-10,lateBed:-10,scrMax:90,scrStep:10,scrPen:-2};
+const PTS_DEF={piano:5,sport:5,revpaper:30,actMin:30,actCap:1,done:5,ontime:3,photo:1,all:5,streak:1,water:1,waterCap:5,prac:2,perfect:2,pracCap:15,mathCap:20,engCap:20,tangMax:5,zjCap:5,over:-10,wc:-5,playGame:-100,hygiene:-15,wakeBrush:-15,lateBed:-15,scrMax:90,scrStep:10,scrPen:-5,sc100:10,sc90:5,sc70:-10,sc60:-20,sc0:-30,grAp:5,grAm:-5,grBp:-10,grB:-15,grC:-20};
 const PTS_REW=[{name:'看卡通 30 分鐘',cost:50,icon:'📺'},{name:'玩平板 20 分鐘',cost:40,icon:'🎮'},{name:'晚餐吃什麼我決定',cost:80,icon:'🍝'},{name:'週末去公園玩',cost:120,icon:'🛝'},{name:'小禮物一個',cost:200,icon:'🎁'}];
 
-async function applyPointAdjust(p, why){
+async function applyPointAdjust(p, why, extra){
   p=Math.round(+p||0);
   why=String(why||'').trim();
-  if(!p||!why)return false;
+  if((!p&&!extra)||!why)return false;
   const data=Object.assign({},(latestMeta&&latestMeta.data)||{});
   let o={log:[],rules:PTS_DEF,rewards:PTS_REW};
+  if(!data['hw-pts'])o.rulesV=3;
   try{if(data['hw-pts'])o=Object.assign(o,JSON.parse(data['hw-pts']))}catch(err){}
   o.log=o.log||[];
-  o.log.push({at:Date.now(),d:TODAY,p,why:'爸爸媽媽：'+why,key:null,kind:'parent'});
+  /* 同一筆寫到 Firebase 和雲端硬碟要用同一個 key，平板合併時才不會算兩次 */
+  const at=Date.now(),entry=Object.assign({at,d:TODAY,p,why:'爸爸媽媽：'+why,key:'par-'+at.toString(36)+Math.random().toString(36).slice(2,6),kind:'parent'},extra||{});
+  o.log.push(entry);
   data['hw-pts']=JSON.stringify(o);
   let fbOk=false, gdOk=false;
   try{
-    await window.gyFB.saveMetaCloud({data});
-    fbOk=true;
+    fbOk=(await window.gyFB.saveMetaCloud({data}))!==false;
   }catch(err){}
   try{
     if(window.gyDrive&&window.gyDrive.hasToken()){
-      const newTot=await window.gyDrive.addRemotePoint(p, why, TODAY);
+      const newTot=await window.gyDrive.addRemotePoint(p, why, TODAY, entry);
       metaPoints=newTot;
       renderStatus();
       gdOk=true;
     }
   }catch(err){}
   if(fbOk||gdOk){
-    toast(`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點（${why}）並同步到平板！${gdOk?'（已存雲端硬碟）':''}`);
+    toast(`${p?`⭐ 已${p>0?'加':'扣'} ${Math.abs(p)} 點`:'📝 已登記，不加不扣'}（${why}）並同步到平板！${gdOk?'（已存雲端硬碟）':''}`);
     return true;
   }
   toast('點數更新失敗，請確認已用 Google 登入（Firebase）再試');
   return false;
 }
 
+// ---------- 登記成績：低於 80 分、等第低於 A 自動扣點 ----------
+const ptsCloud=()=>{try{return JSON.parse(((latestMeta&&latestMeta.data)||{})['hw-pts']||'{}')||{}}catch(e){return {}}};
+function ptsRules(){const o=ptsCloud();return Object.assign({},PTS_DEF,(o.rulesV||0)>=3?o.rules:{})}
+function gradePts(num,L){const R=ptsRules();
+  if(L)return {'A+':R.grAp,'A':0,'A-':R.grAm,'B+':R.grBp,'B':R.grB}[L]??R.grC;
+  return num>=100?R.sc100:num>=90?R.sc90:num>=80?0:num>=70?R.sc70:num>=60?R.sc60:R.sc0}
+const sgn=n=>n>0?`+${n}`:`${n}`;
+function syncPtsLabels(){const R=ptsRules();
+  $$('#ptsQuickChips [data-r]').forEach(b=>{const v=R[b.dataset.r];b.dataset.p=v;b.textContent=b.textContent.replace(/[+-]\d+$/,sgn(v))});
+  $$('#ptsPreset [data-r]').forEach(b=>{const v=R[b.dataset.r];b.value=v+'|'+b.value.split('|')[1];b.textContent=b.textContent.replace(/\([+-]\d+\)$/,`(${sgn(v)})`)});
+  $('#grRule').innerHTML=`分數：100 分 ${sgn(R.sc100)}、90～99 ${sgn(R.sc90)}、80～89 不加不扣、<b style="color:#c62f2f">70～79 ${sgn(R.sc70)}、60～69 ${sgn(R.sc60)}、不到 60 ${sgn(R.sc0)}</b><br>等第：A+ ${sgn(R.grAp)}、A 不加不扣、<b style="color:#c62f2f">A- ${sgn(R.grAm)}、B+ ${sgn(R.grBp)}、B ${sgn(R.grB)}、B- 以下 ${sgn(R.grC)}</b>`}
+function grRead(){const s=$('#grNum').value.trim(),l=$('#grLet').value,n=Number(s);
+  if(l)return {p:gradePts(0,l),t:l};
+  if(s===''||!isFinite(n)||n<0||n>100)return null;
+  return {p:gradePts(n),t:n+' 分'}}
+function grPreview(){const g=grRead(),el=$('#grPrev');$('#grGo').disabled=!g;
+  if(!g){el.textContent=$('#grNum').value.trim()?'分數要在 0 到 100 之間':'';el.style.color='#c62f2f';return}
+  el.textContent=`${$('#grSub').value} ${g.t} → ${g.p>0?`加 ${g.p} 點`:g.p<0?`扣 ${-g.p} 點`:'不加不扣，只留紀錄'}`;el.style.color=g.p<0?'#c62f2f':g.p>0?'#2b8a3e':''}
+$('#grNum').oninput=()=>{if($('#grNum').value)$('#grLet').value='';grPreview()};
+$('#grLet').onchange=()=>{if($('#grLet').value)$('#grNum').value='';grPreview()};
+$('#grSub').onchange=grPreview;
+const grLog=()=>(ptsCloud().log||[]).filter(r=>r&&r.kind==='grade'),isUndo=r=>/-undo$/.test(r.key||'');
+const grUndone=()=>new Set(grLog().filter(isUndo).map(r=>r.key.replace(/-undo$/,'')));
+$('#grForm').onsubmit=async e=>{e.preventDefault();const g=grRead();if(!g)return;const nm=$('#grName').value.trim();
+  const why=`${$('#grSub').value}成績${nm?`「${nm}」`:''} ${g.t}`,un=grUndone();
+  if(grLog().some(r=>r.d===TODAY&&r.why==='爸爸媽媽：'+why&&!un.has(r.key))&&!confirm(`今天已經登記過「${why}」，要再登記一次嗎？`))return;
+  $('#grGo').disabled=true;
+  if(await applyPointAdjust(g.p,why,{kind:'grade'})){$('#grName').value='';$('#grNum').value='';$('#grLet').value=''}
+  grPreview();renderPtsLog()};
+function renderGrades(){const un=grUndone(),rows=grLog().filter(r=>!isUndo(r)).sort((a,b)=>b.at-a.at).slice(0,8);
+  $('#grList').innerHTML=rows.map(r=>{const x=un.has(r.key);return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px dashed var(--line);padding:8px 0${x?';opacity:.5;text-decoration:line-through':''}"><span class="msg" style="margin:0">${+r.d.slice(5,7)}/${+r.d.slice(8)}</span><span style="flex:1">${esc(String(r.why).replace(/^爸爸媽媽：/,''))}</span><b style="color:${r.p<0?'#c62f2f':r.p>0?'#2b8a3e':'inherit'}">${sgn(r.p)}</b>${x?'':`<button type="button" class="btn soft" data-gu="${esc(r.key)}">登記錯了，取消</button>`}</div>`}).join('')}
+$('#grList').onclick=async e=>{const b=e.target.closest('[data-gu]');if(!b)return;const r=grLog().find(x=>x.key===b.dataset.gu);if(!r||grUndone().has(r.key))return;
+  const w=String(r.why).replace(/^爸爸媽媽：/,'');if(!confirm(`要取消「${w}」嗎？${r.p?`會${r.p<0?'還回':'收回'} ${Math.abs(r.p)} 點。`:''}`))return;
+  b.disabled=true;if(!await applyPointAdjust(-r.p,'取消登記：'+w,{kind:'grade',key:r.key+'-undo'}))b.disabled=false;renderPtsLog()};
+syncPtsLabels();
+
 // ---------- 加減點數紀錄（讀 Firebase 同步上來的 hw-pts） ----------
 /* 把同一類的點數合併成一行（例如：英語練習 ×12 +18），點開才看明細；爸媽加減分、兌換獎勵仍然一筆一筆列出 */
 function ptCat(r){
   const k=String(r.key||''),w=String(r.why||''),kd=r.kind||'';
-  if(kd==='redeem'||kd==='parent'||/^爸爸媽媽/.test(w))return null;
+  if(kd==='redeem'||kd==='parent'||kd==='grade'||/^爸爸媽媽/.test(w))return null;
   if(kd==='zj'||k.startsWith('zj-'))return '✍️ 國語造句';
   if(kd==='eng'||k.startsWith('eng-'))return '🔤 英語練習';
   if(kd==='math'||k.startsWith('math-'))return '🔢 數學練習';
@@ -1440,11 +1492,12 @@ function ptCalHTML(ym,sel,today,netOf){
 
 let ptsLogF='all',ptsLogDays=14;
 function renderPtsLog(){
+  try{syncPtsLabels();renderGrades()}catch(e){}
   const box=$('#ptsLog');if(!box)return;
   let log=[];try{log=JSON.parse(((latestMeta&&latestMeta.data)||{})['hw-pts']||'{}').log||[]}catch(e){}
-  log=log.filter(r=>r&&(+r.p||0)!==0).map(r=>Object.assign({},r,{p:+r.p,d:r.d||(r.at?dkey(r.at):'')}));
+  log=log.filter(r=>r&&((+r.p||0)!==0||r.kind==='grade')).map(r=>Object.assign({},r,{p:+r.p,d:r.d||(r.at?dkey(r.at):'')}));
   if(!log.length){$('#ptsLogSum').textContent='還沒有點數紀錄（平板同步後就會出現）。';box.innerHTML='';$('#ptsLogMore').classList.add('hidden');return}
-  const isRd=r=>r.kind==='redeem',isPar=r=>r.kind==='parent'||/^爸爸媽媽：/.test(r.why||'');
+  const isRd=r=>r.kind==='redeem',isPar=r=>r.kind==='parent'||r.kind==='grade'||/^爸爸媽媽：/.test(r.why||'');
   const F={all:()=>true,plus:r=>r.p>0&&!isRd(r),minus:r=>r.p<0&&!isRd(r),redeem:isRd,parent:isPar}[ptsLogF];
   const rows=log.filter(F).sort((a,b)=>(b.at||0)-(a.at||0));
   if(!ptsDay||ptsDay>TODAY)ptsDay=TODAY;

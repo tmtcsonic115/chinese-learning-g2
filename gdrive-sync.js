@@ -361,6 +361,7 @@ function logKey(r) {
 function mergePts(local, remote) {
   if (!local) return remote;
   if (!remote) return local;
+  if (window.gyPtsMig) { window.gyPtsMig(local); window.gyPtsMig(remote); }
   const map = new Map();
   (local.log || []).forEach(r => map.set(logKey(r), r));
   (remote.log || []).forEach(r => {
@@ -583,7 +584,7 @@ if (loadToken()) {
 }
 
 // 家長遠端加減點數並直接寫入 Google 雲端硬碟（免 Firebase 額度）
-export async function addRemotePoint(delta, why, dateStr) {
+export async function addRemotePoint(delta, why, dateStr, entry) {
   const token = await getValidToken(true);
   if (!token) throw new Error('請先連線 Google 雲端硬碟');
   const folderId = await ensureFolder(token);
@@ -597,7 +598,7 @@ export async function addRemotePoint(delta, why, dateStr) {
     } catch (e) {}
   }
   base.log = Array.isArray(base.log) ? base.log : [];
-  base.log.push({
+  base.log.push(entry || {
     at: Date.now(),
     d: dateStr || new Date().toISOString().slice(0, 10),
     p: Math.round(+delta || 0),

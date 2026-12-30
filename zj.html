@@ -87,7 +87,7 @@ textarea#ta:focus{outline:none;border-color:var(--red)}
     </div>
     <div class="box" style="margin-top:16px">
       <b>怎麼得分？</b>
-      <p style="margin:6px 0 0;font-size:19px">每寫好一句通過檢查 <b>+1 點</b>（同一個詞一天只算一次），每天造句最多 <b id="capN">10</b> 點。寫完可以送給爸爸媽媽批改，寫得好爸媽還會加分喔！</p>
+      <p style="margin:6px 0 0;font-size:19px">每寫好一句通過檢查 <b>+1 點</b>（同一個詞一天只算一次），每天造句最多 <b id="capN">5</b> 點。寫完可以送給爸爸媽媽批改，寫得好爸媽還會加分喔！</p>
     </div>
   </section>
 
@@ -219,7 +219,7 @@ function lessonWords(n){
   return out}
 
 /* ---------- 點數 ---------- */
-const CAP=()=>{const p=P();return p?(p.rules().zjCap??10):10};
+const CAP=()=>{const p=P();return p?(p.rules().zjCap??5):5};
 const dk=()=>{const p=P();if(p)return p.dk();const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 function used(){const p=P();return p?p.capUsed('zj'):0}
 function renderPt(){$('#ptbar').textContent=`今天造句 ⭐ ${used()} / ${CAP()}`;$('#capN').textContent=CAP()}
