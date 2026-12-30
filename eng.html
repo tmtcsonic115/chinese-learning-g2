@@ -52,6 +52,7 @@ h2{font-size:30px;margin:4px 0 12px}
 .ptbar{background:var(--paper);border:3px solid var(--sun);border-radius:18px;padding:10px 16px;margin:0 0 12px}.ptbar b{font-size:22px}
 .uinfo{background:var(--paper);border:3px solid var(--line);border-radius:18px;padding:14px 18px;margin:0 0 16px;font-size:22px;line-height:1.6}
 .uinfo b{font-size:28px}.uinfo .k{color:var(--soft)}
+.phsw{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
 .oline{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:92px;padding:10px;border-radius:16px;border:3px dashed var(--line);margin:10px 0}
 .oline.bank{border:0}.oline button{font-size:34px;min-height:70px;padding:6px 20px;border-radius:16px;border:3px solid var(--line);background:#fff}
 .oline.right{border:3px solid var(--ok)}.oline.bad{border-color:var(--bad)}
@@ -218,7 +219,7 @@ const T={
  starter_num:['Starter 數字 1-5 與問候',[['one','數字 1','1️⃣'],['two','數字 2','2️⃣'],['three','數字 3','3️⃣'],['four','數字 4','4️⃣'],['five','數字 5','5️⃣'],['hi','嗨','👋'],['hello','哈囉','😊']]],
  u1_greet:['U1 打招呼與名字',[['name','名字','🪪'],['good','很好','👍'],['fine','很好／不錯','😌'],['OK','還好／沒問題','👌'],['wave','揮手','👋'],['high five','擊掌','🙌'],['shake hands','握手','🤝'],['fist bump','碰拳','👊']]],
  u2_age:['U2 年齡與數字 6-10',[['six','數字 6','6️⃣'],['seven','數字 7','7️⃣'],['eight','數字 8','8️⃣'],['nine','數字 9','9️⃣'],['ten','數字 10','🔟'],['birthday','生日','🎂'],['line up','排隊','🚶'],['thank you','謝謝','🙏']]],
- u3_stat:['U3 文具用品',[['book','書','📘'],['pen','原子筆','🖊️'],['pencil','鉛筆','✏️'],['eraser','橡皮擦','🧽'],['ruler','尺','📏'],['marker','麥克筆','🖍️']]],
+ u3_stat:['U3 文具用品',[['book','書','📘'],['pen','原子筆','🖊️'],['pencil','鉛筆','✏️'],['eraser','橡皮擦','🧽'],['ruler','尺','📏'],['marker','彩色筆／麥克筆','🖍️']]],
  u4_color:['U4 顏色與問候',[['blue','藍色','🔵'],['green','綠色','🟢'],['red','紅色','🔴'],['yellow','黃色','🟡'],['black','黑色','⚫'],['white','白色','⚪'],['brown','棕色','🟤'],['bag','書包','🎒']]],
  fest_hw:['Halloween 萬聖節',[['bat','蝙蝠','🦇'],['ghost','鬼','👻'],['pumpkin','南瓜','🎃'],['spider','蜘蛛','🕷️'],['witch','女巫','🧙‍♀️'],['vampire','吸血鬼','🧛']]]
 };
@@ -247,7 +248,7 @@ const SENTS=[
  ['U3 文具',"What's that?",'那是什麼？'],
  ['U3 文具',"It's a pencil.",'它是一枝鉛筆。'],
  ['U3 稱讚','Good job! — Thanks!','做得好！— 謝謝！'],
- ['U3 稱讚','Cool!','好酷！'],
+ ['U3 稱讚','Cool!','酷！'],
  ['U4 顏色','What color is it?','它是什麼顏色的？'],
  ['U4 顏色',"It's blue.",'它是藍色的。'],
  ['U4 顏色',"It's red.",'它是紅色的。'],
@@ -269,10 +270,12 @@ const SENTS=[
 /* 課本總表（Syllabus）和書後字彙頁列出的重點句 */
 const CORE=new Set(["Hi! I'm Edison. / Hello! I'm Edison.","What's your name?","My name is Abu.","I'm Mia.","How are you?","I'm fine. / I'm OK.","How old are you?","I'm ten.","I'm ten years old.","Thank you. — You're welcome.","What's this?","What's that?","It's an eraser.","It's a book.","Good job! — Thanks!","Cool!","What color is it?","It's blue.","Good morning. / Good afternoon.","Happy Halloween!","Trick or treat!","Stand up.","Sit down.","Listen!","Look at me.","Here.","Attention!","Quiet, please.","Line up."]);
 /* 應用字彙：要會拼、會寫（課本印黑色）；認識字彙：聽懂、知道意思就好（課本印藍紫色） */
-const USE=new Set('one two three four five six seven eight nine ten book pen pencil eraser blue green red yellow'.split(' '));
+const USE=new Set('one two three four five six seven eight nine ten book pen pencil eraser blue green red yellow this that it a an'.split(' '));
 const KNOW=new Set('Abu Amber Edison Mia Rocky Teddy ruler marker black white bat ghost pumpkin spider witch vampire'.split(' '));
 /* 課本人物名字：只放單字卡和手寫（看圖認不出名字，語音辨識也聽不準） */
 const NAMEW=[['Abu','男'],['Amber','女'],['Edison','男'],['Mia','女'],['Rocky','男'],['Teddy','男']].map(([n,g])=>[n,g+'子名',g==='男'?'👦':'👧']);
+/* 沒有圖可以選的應用字彙：只放單字卡、手寫和拼字 */
+const FUNW=[['this','這個（近的）','👇'],['that','那個（遠的）','👉'],['it','它；牠','🔎']];
 T.cls=['🏫 教室英語',[['Stand up','起立','🧍'],['Sit down','坐下','🪑'],['Listen','仔細聽','👂'],['Look at me','看著我','👀'],['Here','在這裡','🙋'],['Attention','注意','❗'],['Quiet, please','請安靜','🤫'],['Line up','排隊','🚶']]];
 /* 單元總表：複習單元把幾課合在一起 */
 const UNIT={
@@ -298,6 +301,8 @@ const SENT_Q=[
  ['U2','Line up, please.','老師說「Line up, please.」是什麼意思？','請排隊。',['請排隊。','生日快樂！','這是什麼？','早安。']],
  ['U3',"What's this? ✏️",'看到鉛筆，別人問「What\'s this?」，怎麼回答？',"It's a pencil.",["It's a pencil.","It's an eraser.","It's a ruler.","It's a book."]],
  ['U3',"What's that? 🧽",'指著橡皮擦問「What\'s that?」，怎麼回答？',"It's an eraser.",["It's an eraser.","It's a pen.","It's a marker.","It's a pencil."]],
+ ['U3','👇 📘','東西就在手邊，想問「這是什麼？」，要說哪一句？',"What's this?",["What's this?","What's that?",'What color is it?','How are you?']],
+ ['U3','👉 📘','東西在遠遠的地方，想問「那是什麼？」，要說哪一句？',"What's that?",["What's that?","What's this?",'What color is it?','How old are you?']],
  ['U3','Good job!','別人稱讚你「Good job!」，要怎麼回答？','Thanks!',['Thanks!',"I'm ten.",'Good afternoon.',"It's green."]],
  ['U4','What color is it? 🔵','看到藍色，別人問「What color is it?」，怎麼回答？',"It's blue.",["It's blue.","It's yellow.","It's black.","It's white."]],
  ['U4','Good morning.','早上遇到同學說「Good morning.」，要怎麼回答？','Good morning.',['Good morning.','Good afternoon.','Trick or treat!',"You're welcome."]],
@@ -310,8 +315,11 @@ if(!T[S.topic]&&S.topic!=='mine'&&!String(S.topic).startsWith('r:'))S.topic='sta
 function mine(){return store.get('mine',[])}
 function remote(){let r=[];try{r=JSON.parse(localStorage.getItem('eng.remote')||'[]')||[]}catch(e){}const g={};r.forEach(w=>{if(!w||!w[0])return;const t=w[3]||'學校單字';(g[t]=g[t]||[]).push([w[0],w[1]||'',w[2]||''])});return g}
 function topics(){const t=Object.keys(UNIT).map(k=>[k,T[k][0]]);if(mine().length)t.unshift(['mine','我的單字']);Object.keys(remote()).reverse().forEach(k=>t.unshift(['r:'+k,'⭐ '+k]));return t}
-function words(){if(S.topic.startsWith('r:')){const g=remote()[S.topic.slice(2)];if(g&&g.length)return g}if(S.topic==='mine'&&mine().length)return mine();return (T[S.topic]||T.starter_num)[1]}
-function wordsAll(){const x=UNIT[S.topic];return x&&x.u.includes('U1')?[...NAMEW,...words()]:words()}
+function words(){if(phOn())return phW();if(S.topic.startsWith('r:')){const g=remote()[S.topic.slice(2)];if(g&&g.length)return g}if(S.topic==='mine'&&mine().length)return mine();return (T[S.topic]||T.starter_num)[1]}
+/* 單元的字母單字（Phonics Words），例如 U3 是 P–T */
+const phOn=()=>!!(S.ph&&UNIT[S.topic]&&UNIT[S.topic].az);
+function phW(){const r=UNIT[S.topic].az;return AZW.filter(x=>x.L>=r[0]&&x.L<=r[2]).map(x=>[x.w,x.zh,x.em])}
+function wordsAll(){const x=UNIT[S.topic];if(!x||phOn())return words();return [...(x.u.includes('U1')?NAMEW:[]),...words(),...(x.u.includes('U3')?FUNW:[])]}
 /* 手寫、拼字：要會寫的字排前面 */
 const useFirst=l=>[...l.filter(w=>USE.has(w[0])),...l.filter(w=>!USE.has(w[0]))];
 function sents(){const l=SENT_LIST.filter(s=>inUnit(s[0]));return l.length?l:SENT_LIST}
@@ -327,9 +335,10 @@ $('#back').onclick=()=>{try{rec&&rec.abort()}catch(e){}show('home');renderHome()
 function renderHome(){try{engPts()}catch(e){}const el=$('#topics');el.innerHTML=topics().map(([k,t])=>`<button class="chip" data-t="${k}" aria-pressed="${S.topic===k}">${t}</button>`).join('');
   el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;store.set('set',S);renderHome()});
   const x=UNIT[S.topic];$('#uInfo').classList.toggle('hidden',!x);if(!x)return;
-  const W=wordsAll(),row=(h,l)=>l.length?`<br><span class="k">${h}</span><span class="en">${l.map(w=>w[0]).join('・')}</span>`:'';
-  $('#uInfo').innerHTML=`<b class="en">${x.t}</b>　<span class="k">${x.f}</span>`+row('✍️ 要會拼、會寫：',W.filter(w=>USE.has(w[0])))+row('👂 聽懂、知道意思：',W.filter(w=>KNOW.has(w[0])))+row(S.topic==='cls'?'🏫 ':'➕ 補充：',W.filter(w=>!USE.has(w[0])&&!KNOW.has(w[0])))
-    +(S.topic==='cls'?'':`<br><span class="k">⭐ 重點句：</span><span class="en">${SENTS.filter(s=>inUnit(s[0])&&CORE.has(s[1])).map(s=>s[1]).join('　')}</span>`)+(x.az?`<br><span class="k">🔤 字母單字：${x.az}（按「課本 A–Z 字卡拼字」練習）</span>`:'')}
+  const ph=phOn();S.ph=false;const W=wordsAll();S.ph=ph;const row=(h,l)=>l.length?`<br><span class="k">${h}</span><span class="en">${l.map(w=>w[0]).join('・')}</span>`:'';
+  $('#uInfo').innerHTML=`<b class="en">${x.t}</b>　<span class="k">${x.f}</span>`+row('✍️ 要會拼、會寫：',[...W.filter(w=>USE.has(w[0])),...(x.u.includes('U3')?[['a / an']]:[])])+row('👂 聽懂、知道意思：',W.filter(w=>KNOW.has(w[0])))+row(S.topic==='cls'?'🏫 ':'➕ 補充：',W.filter(w=>!USE.has(w[0])&&!KNOW.has(w[0])))
+    +(S.topic==='cls'?'':`<br><span class="k">⭐ 重點句：</span><span class="en">${SENTS.filter(s=>inUnit(s[0])&&CORE.has(s[1])).map(s=>s[1]).join('　')}</span>`)+(x.az?`<br><span class="k">🔤 字母單字 ${x.az}：</span><span class="en">${phW().map(w=>w[0]).join('・')}</span><div class="phsw"><span class="k">單字練習要練：</span><button class="chip" type="button" data-ph="0" aria-pressed="${!ph}">單元單字</button><button class="chip" type="button" data-ph="1" aria-pressed="${ph}">🔤 字母單字 ${x.az}</button></div>`:'');
+  $$('#uInfo [data-ph]').forEach(b=>b.onclick=()=>{S.ph=b.dataset.ph==='1';store.set('set',S);const y=scrollY;renderHome();scrollTo(0,y)})}
 const pic=w=>w[2]||'🔤';
 /* ABC */
 function abc(){show('abc','字母 ABC');$('#abcGrid').innerHTML=ABC.map(([w,e,w2],i)=>{const L=String.fromCharCode(65+i);return `<button data-i="${i}" class="en">${L}${L.toLowerCase()}<small>${e} ${w}${w2?' / '+w2:''}</small></button>`}).join('');
@@ -352,19 +361,19 @@ function renderQ(){const q=Q.qs[Q.i];Q.tries=0;$('#fb').textContent='';$('#fb').
   $$('#opts button').forEach(b=>b.onclick=()=>pick(b));if(Q.mode==='listen')setTimeout(()=>sayEn(q[0]),250)}
 function pick(b){const q=Q.qs[Q.i];if(b.dataset.w===q[0]){tone(true);b.classList.add('right');if(!Q.tries)Q.ok++;$('#fb').textContent=`Great! ${q[0]} 是「${q[1]}」`;$('#fb').className='fb ok';sayEn(q[0]);$$('#opts button').forEach(x=>x.disabled=true);setTimeout(nextQ,1300)}
   else{tone(false);b.classList.add('wrongc');b.disabled=true;if(!Q.tries)Q.wrong.push(q[0]);Q.tries++;$('#fb').textContent='再聽一次，再試試看';$('#fb').className='fb no';sayEn(q[0])}}
-function nextQ(){Q.i++;if(Q.i<Q.qs.length)renderQ();else done(Q.ok,Q.qs.length,Q.wrong,()=>quiz(Q.mode),`${S.topic}-${Q.mode}`)}
+function nextQ(){Q.i++;if(Q.i<Q.qs.length)renderQ();else done(Q.ok,Q.qs.length,Q.wrong,()=>quiz(Q.mode),`${S.topic}${phOn()?'-ph':''}-${Q.mode}`)}
 function done(ok,n,wrong,again,key){const sc=Math.round(ok/n*100);let gotP=0;try{const dk=parent.gyPts&&parent.gyPts.dk?parent.gyPts.dk():'';gotP=parent.gyPts.practice(ok/n,'英語'+$('#ttl').textContent,dk&&key?`eng-${dk}-${key}`:undefined)||0}catch(e){}const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok,n,w:wrong});store.set('hist',H.slice(0,100));
   show('result','練習成績');$('#resBody').innerHTML=`<div class="big">${sc} 分</div><p>答對 ${ok} / ${n} 題</p>${gotP?`<p style="color:var(--ok);font-weight:700">🌟 +${gotP} 點</p>`:''}${wrong.length?`<p>再練習：<span class="en">${wrong.join(', ')}</span></p>`:'<p>全部第一次就答對！</p>'}<button class="go" id="again">再練一次</button>`;
   sayZh(sc===100?'全部答對，太棒了！':sc>=80?'很不錯喔！':'再練習一次會更好！');$('#again').onclick=again}
 /* spell */
 let SP=null;
-function spell(){const W=words().filter(w=>/^[a-z]+$/i.test(w[0])&&w[0].length<=9);SP={qs:useFirst(shuffle(W)).slice(0,8),i:0,ok:0,wrong:[]};show('spellv','拼字練習');sq()}
+function spell(){const W=wordsAll().filter(w=>!NAMEW.includes(w)).filter(w=>/^[a-z]+$/i.test(w[0])&&w[0].length<=9);SP={qs:useFirst(shuffle(W)).slice(0,8),i:0,ok:0,wrong:[]};show('spellv','拼字練習');sq()}
 function sq(){const q=SP.qs[SP.i];SP.in='';SP.miss=0;$('#sfb').textContent='';$('#sprog').style.width=(SP.i/SP.qs.length*100)+'%';$('#spic').textContent=pic(q);
   const letters=shuffle([...new Set([...q[0].toLowerCase(),...shuffle('abcdefghijklmnopqrstuvwxyz'.split('')).slice(0,4)])]);
   $('#keys').innerHTML=letters.map(l=>`<button data-l="${l}">${l}</button>`).join('');$$('#keys button').forEach(b=>b.onclick=()=>typeL(b.dataset.l));slots();setTimeout(()=>sayEn(q[0]),250)}
 function slots(){const q=SP.qs[SP.i][0].toLowerCase();$('#slots').innerHTML=[...q].map((c,i)=>`<span>${SP.in[i]||''}</span>`).join('')}
 function typeL(l){const q=SP.qs[SP.i][0].toLowerCase();if(SP.in.length>=q.length)return;
-  if(q[SP.in.length]===l){SP.in+=l;slots();if(SP.in===q){tone(true);if(!SP.miss)SP.ok++;else SP.wrong.push(q);$('#sfb').textContent='拼對了！';$('#sfb').className='fb ok';sayEn(q);setTimeout(()=>{SP.i++;SP.i<SP.qs.length?sq():done(SP.ok,SP.qs.length,SP.wrong,spell,`${S.topic}-spell`)},1300)}}
+  if(q[SP.in.length]===l){SP.in+=l;slots();if(SP.in===q){tone(true);if(!SP.miss)SP.ok++;else SP.wrong.push(q);$('#sfb').textContent='拼對了！';$('#sfb').className='fb ok';sayEn(q);setTimeout(()=>{SP.i++;SP.i<SP.qs.length?sq():done(SP.ok,SP.qs.length,SP.wrong,spell,`${S.topic}${phOn()?'-ph':''}-spell`)},1300)}}
   else{tone(false);SP.miss++;$('#sfb').textContent=`不是「${l}」，再聽聽看`;$('#sfb').className='fb no'}}
 $('#sSay').onclick=()=>sayEn(SP.qs[SP.i][0],true);$('#sDel').onclick=()=>{SP.in=SP.in.slice(0,-1);slots()};
 $('#sHint').onclick=()=>{const q=SP.qs[SP.i][0].toLowerCase();SP.miss++;typeL(q[SP.in.length])};
