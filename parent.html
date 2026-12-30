@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=19"></script>
+<script type="module" src="fb-sync.js?v=20"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -152,6 +152,13 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .zj-it .ch button[aria-pressed=true].g{background:#16a34a;border-color:#16a34a;color:#fff}
 .zj-it .ch button[aria-pressed=true].f{background:#d97706;border-color:#d97706;color:#fff}
 .zj-it input{width:100%;border:1.5px solid #e5c9a8;border-radius:8px;padding:6px 8px;font:inherit;font-size:16px;box-sizing:border-box}
+.qa-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.qa-it{border:1.5px solid #fdba74;border-radius:14px;padding:10px;background:#fff;display:grid;gap:8px;align-content:start}
+.qa-it img{width:100%;height:170px;object-fit:cover;border-radius:10px;cursor:zoom-in;background:#f3ece4}
+.qa-it p{margin:0;font-size:15px;word-break:break-word}
+.qa-bt{display:flex;gap:6px;flex-wrap:wrap}
+.qa-bt .btn{flex:1 1 80px;min-height:44px;font-size:15px;padding:6px 8px;text-align:center;text-decoration:none}
+.btn.qdel{background:#fff5f5;color:#c92a2a;border:1.5px solid #ffa8a8}
 .kq-qimg{max-width:100%;max-height:320px;border-radius:12px;border:2px solid #fdba74;cursor:zoom-in;justify-self:start}
 </style>
 </head>
@@ -184,6 +191,12 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     <section id="kidInbox" class="card hidden" style="border:2.5px solid #e04e2b;background:#fff7ed">
       <h2 style="color:#c2410c"><span>👧 女兒的語音、訊息與問題</span><span class="badge wait" id="kidInboxCount"></span></h2>
       <div id="kidInboxList" style="display:grid;gap:10px"></div>
+    </section>
+    <section class="card" id="qAlbum">
+      <h2><span>📷 女兒問題照片簿</span><button type="button" class="btn soft" id="qaToggle">打開</button></h2>
+      <p class="msg" id="qaMsg">女兒拍來問的題目照片都會留在這裡，回答完也不會消失，要你按刪除才會刪掉。</p>
+      <div class="qa-grid hidden" id="qaList"></div>
+      <button type="button" class="btn soft hidden" id="qaMore" style="width:100%;margin-top:12px">看更早的照片</button>
     </section>
     <!-- 1. 即時監看 -->
     <section class="card">
@@ -703,7 +716,7 @@ $('#kpCloseBtn').onclick=closeKidPopup;
 async function markKidRead(cmdId){
   const fb=window.gyFB;
   if(!fb)return;
-  const c=(recentCmds||[]).find(x=>x.id===cmdId);
+  const c=(recentCmds||[]).concat(qaAll).find(x=>x.id===cmdId);
   if(c&&c.ack)return;
   try{await fb.ackCommand(cmdId)}catch(e){}
 }
@@ -868,7 +881,7 @@ function buildKidRow(c){
   if(c.type==='kid_q'){
     head.innerHTML=`<b style="font-size:18px">${newTag}📷 女兒問題目${c.audio?`（附 ${c.duration||'?'} 秒語音）`:''}</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
     row.appendChild(head);
-    if(c.image){const im=document.createElement('img');im.className='kq-qimg';im.src=c.image;im.alt='女兒拍的題目';im.onclick=()=>openLightbox(c.image);row.appendChild(im);const bb=document.createElement('button');bb.type='button';bb.className='btn soft';bb.style.justifySelf='start';bb.textContent='🔍 單獨看照片';bb.onclick=()=>openLightbox(c.image);row.appendChild(bb)}
+    if(c.image){const im=document.createElement('img');im.className='kq-qimg';im.src=c.image;im.alt='女兒拍的題目';im.onclick=()=>openLightbox(c.image);row.appendChild(im);const bb=document.createElement('button');bb.type='button';bb.className='btn soft';bb.style.justifySelf='start';bb.textContent='🔍 單獨看照片';bb.onclick=()=>openLightbox(c.image);bb.classList.add('kq-big');row.appendChild(bb)}
   }else if(c.type==='kid_zj'){
     head.innerHTML=`<b style="font-size:18px">${newTag}✍️ 女兒的造句（${(c.items||[]).length} 句）</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
     row.appendChild(head);
@@ -917,6 +930,12 @@ function buildKidRow(c){
     skip.textContent='當面教了，不用回答';
     skip.onclick=async()=>{try{await window.gyFB.updateCommand(c.id,{ack:true,ackAt:Date.now(),answered:true,answeredAt:Date.now(),answerText:'（當面教了）'});toast('✓ 已標記')}catch(e){toast('更新失敗：'+(e.message||e))}};
     btns.appendChild(skip);
+    if(c.image){
+      const del=document.createElement('button');
+      del.type='button'; del.className='btn qdel'; del.textContent='🗑 刪除照片';
+      del.onclick=()=>deleteQPhoto(c,del);
+      btns.appendChild(del);
+    }
   }
   if(btns.children.length)row.appendChild(btns);
   if(c.type==='kid_q')buildReplyBox(c,row);
@@ -924,11 +943,14 @@ function buildKidRow(c){
 }
 function renderKidInbox(list){
   const box=$('#kidInbox'), wrap=$('#kidInboxList');
-  const show=(list||[]).filter(c=>
+  // 照片簿裡還沒回答、但已被較新訊息擠出最近 15 則的題目，也要能回答
+  const have=new Set((list||[]).map(c=>c.id));
+  list=(list||[]).concat(qaAll.filter(c=>!have.has(c.id)));
+  const show=list.filter(c=>
     (c.type==='kid_voice'&&c.audio&&!c.audioCleared)||
     (c.type==='kid_voice'&&!c.ack)||
     (c.type==='kid_msg'&&!c.ack)||
-    (c.type==='kid_q'&&!c.answered)||
+    (c.type==='kid_q'&&!c.answered&&(c.image||c.audio))||
     (c.type==='kid_zj'&&!c.answered)
   ).sort((a,b)=>(b.at||0)-(a.at||0));
   const unread=show.filter(c=>!c.ack);
@@ -959,6 +981,56 @@ function renderKidInbox(list){
     if(wrap.children[i]!==r.el)wrap.insertBefore(r.el,wrap.children[i]||null);
   });
 }
+
+// ---------- 問題照片簿：照片一直保留，家長手動刪除 ----------
+let qaUnsub=null, qaAll=[], qaShow=12;
+const qaWhen=t=>{const d=new Date(t||0);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${hm(t)}`};
+async function deleteQPhoto(c,btn){
+  const open=!c.answered;
+  if(!confirm(`要永久刪除 ${qaWhen(c.at)} 的問題照片嗎？\n刪掉就找不回來了。`+(open?(c.audio?'\n（這題還沒回答，女兒的語音會留著）':'\n（這題還沒回答，會一起標記成已處理）'):'')))return;
+  if(btn)btn.disabled=true;
+  try{
+    const now=Date.now();
+    await window.gyFB.deleteQuestionPhoto(c.id,open&&!c.audio?{ack:true,ackAt:c.ackAt||now,answered:true,answeredAt:now,answerText:'（照片已刪除）'}:null);
+    const r=document.querySelector(`[data-kid-row="${c.id}"]`);
+    if(r)r.querySelectorAll('.kq-qimg,.kq-big,.qdel').forEach(x=>x.remove());
+    toast('🗑 照片已刪除');
+  }catch(e){toast('刪除失敗：'+(e.message||e));if(btn)btn.disabled=false}
+}
+function renderQAlbum(){
+  const L=qaAll.filter(c=>c.image), box=$('#qaList');
+  $('#qaMsg').textContent=L.length?`共 ${L.length} 張。點照片可以放大；照片會一直留著，按「刪除」才會刪掉。`:'目前沒有問題照片。女兒拍題目來問之後，就會留在這裡。';
+  box.replaceChildren(...L.slice(0,qaShow).map(c=>{
+    const it=document.createElement('div');it.className='qa-it';it.dataset.qa=c.id;
+    const d=new Date(c.at||0), fn=`問題照片_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
+    it.innerHTML=`<img alt="女兒拍的題目" loading="lazy"><p><b>${qaWhen(c.at)}</b><br>${c.answered?`<span class="badge ok">✓ 已回答</span> ${esc(c.answerText||'')}`:'<span class="badge wait">✍️ 還沒回答</span>'}</p><div class="qa-bt">${c.answered?'':'<button type="button" class="btn main" data-a="ans">✍️ 去回答</button>'}<a class="btn soft" data-a="dl">💾 下載</a><button type="button" class="btn qdel" data-a="del">🗑 刪除</button></div>`;
+    const im=it.querySelector('img');im.src=c.image;im.onclick=()=>openLightbox(c.image);
+    const a=it.querySelector('[data-a=dl]');a.href=c.image;a.download=fn;
+    it.querySelector('[data-a=del]').onclick=e=>deleteQPhoto(c,e.currentTarget);
+    const an=it.querySelector('[data-a=ans]');
+    if(an)an.onclick=()=>{markKidRead(c.id);const r=document.querySelector(`[data-kid-row="${c.id}"]`);if(r)r.scrollIntoView({behavior:'smooth',block:'center'})};
+    return it;
+  }));
+  $('#qaMore').classList.toggle('hidden',L.length<=qaShow);
+}
+function closeQAlbum(){
+  if(qaUnsub){try{qaUnsub()}catch(e){}qaUnsub=null}
+  $('#qaList').classList.add('hidden');$('#qaMore').classList.add('hidden');$('#qaToggle').textContent='打開';
+  if(qaAll.length){qaAll=[];$('#qaList').replaceChildren();renderKidInbox(recentCmds)}
+}
+$('#qaToggle').onclick=()=>{
+  if(qaUnsub){closeQAlbum();return}
+  const fb=window.gyFB;
+  if(!fb||!fb.getUser()){toast('請先登入');return}
+  qaShow=12;$('#qaToggle').textContent='收起';$('#qaMsg').textContent='照片載入中…';$('#qaList').classList.remove('hidden');
+  qaUnsub=fb.watchKidQuestions(l=>{
+    qaAll=l;renderQAlbum();
+    const oldest=Math.min(...recentCmds.map(x=>x.at||0));
+    l.forEach(c=>{if((c.at||0)<oldest)seenKidIds.add(c.id)}); // 舊題目不要再跳視窗
+    renderKidInbox(recentCmds);
+  },e=>{closeQAlbum();$('#qaMsg').textContent='照片讀取失敗，請再打開一次：'+(e.message||e)});
+};
+$('#qaMore').onclick=()=>{qaShow+=12;renderQAlbum()};
 
 function renderCommands(list){
   recentCmds=list||[];
@@ -1536,6 +1608,7 @@ function boot(){
       else if(!todayData){todayData={date:TODAY,items:[],notes:[],upd:0};renderDay()}
     }));
     unsubs.push(fb.watchRecentCommands(renderCommands));
+    unsubs.push(closeQAlbum);
     unsubs.push(fb.watchMetaCloud(m=>{
       latestMeta=m;
       try{renderPtsLog()}catch(e){}

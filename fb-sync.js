@@ -345,6 +345,27 @@ export async function clearCommandAudio(cmdId) {
   });
 }
 
+// 問題照片簿：女兒問過的所有題目照片（不自動清除，家長手動刪）
+export function watchKidQuestions(cb, onErr) {
+  return onSnapshot(query(commandsColRef(), where('type', '==', 'kid_q')), (snap) => {
+    const list = [];
+    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (b.at || 0) - (a.at || 0));
+    cb(list);
+  }, (err) => { console.warn('watchKidQuestions error:', err); if (onErr) onErr(err); });
+}
+
+// 家長手動刪除問題照片（永久刪除；提問與回答的文字紀錄保留）
+export async function deleteQuestionPhoto(cmdId, extra) {
+  if (!currentUser) throw new Error('請先登入 Google 帳號');
+  await updateDoc(commandDocRef(cmdId), {
+    image: deleteField(),
+    photoDeleted: true,
+    photoDeletedAt: Date.now(),
+    ...(extra || {})
+  });
+}
+
 // 平板端監聽尚未確認的新指令
 export function watchPendingCommands(cb) {
   const q = query(commandsColRef(), where('ack', '==', false));
@@ -467,6 +488,8 @@ window.gyFB = {
   cancelCommand,
   clearCommandAudio,
   updateCommand,
+  watchKidQuestions,
+  deleteQuestionPhoto,
   loginPassword,
   setTabletPassword,
   startWavRecorder,
