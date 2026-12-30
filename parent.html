@@ -132,7 +132,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .badge.ok{background:#dcfce7;color:#166534}
 .badge.wait{background:#fef3c7;color:#92400e}
 /* 圖片燈箱 */
-.lb{position:fixed;inset:0;background:rgba(20,10,5,.82);display:grid;place-items:center;padding:16px;z-index:200}
+.lb{position:fixed;inset:0;background:#111;display:grid;place-items:center;padding:16px;z-index:200}
 .lb img{max-width:96vw;max-height:88vh;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.4)}
 .lb img{cursor:zoom-in}.lb.zoom{display:block;overflow:auto;padding:0}.lb.zoom img{width:max(1100px,min(200vw,1800px));max-width:none;max-height:none;border-radius:0;cursor:zoom-out;display:block}
 .lb button{position:fixed;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;font-weight:700}
@@ -442,6 +442,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 <div class="lb hidden" id="lightbox">
   <button id="lbClose" aria-label="關閉">×</button>
   <button id="lbRot" aria-label="旋轉照片" title="照片轉向" style="right:72px;width:auto;border-radius:22px;padding:0 16px;font-size:17px">↻ 轉向</button>
+  <button id="lbTab" title="在新分頁單獨打開，可以另存或列印" style="right:176px;width:auto;border-radius:22px;padding:0 16px;font-size:17px">↗ 新分頁</button>
   <img id="lbImg" alt="作業完成照片">
 </div>
 <div id="kidPopupOv" class="kid-ov hidden">
@@ -450,6 +451,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
     <h3 id="kpTitle" style="margin:0 0 8px;font-size:24px;color:#c2410c">女兒傳來語音！</h3>
     <p id="kpBody" style="margin:0 0 12px;font-size:18px;color:#3b2418;word-break:break-word"></p>
     <img id="kpImg" class="hidden" alt="女兒拍的題目" style="max-width:100%;max-height:300px;border-radius:14px;border:2px solid #fdba74;margin-bottom:8px;cursor:zoom-in">
+    <button class="btn soft hidden" id="kpBig" type="button" style="width:100%;margin-bottom:8px;font-weight:700">🔍 單獨看照片</button>
     <audio id="kpAudio" controls playsinline preload="auto" style="width:100%;margin:4px 0 14px"></audio>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
       <button type="button" id="kpPlayBtn" class="btn main" style="flex:1 1 140px;min-height:48px;font-size:17px">🔊 播放語音</button>
@@ -641,11 +643,11 @@ function openLightbox(src){$('#lightbox').classList.remove('zoom');$('#lbImg').s
 function openKidPopup(c){
   activeKidPopupId=c.id;
   const ov=$('#kidPopupOv'), au=$('#kpAudio'), pBtn=$('#kpPlayBtn'), dBtn=$('#kpDoneBtn'), img=$('#kpImg');
-  img.classList.add('hidden'); img.onclick=null;
+  img.classList.add('hidden'); img.onclick=null; $('#kpBig').classList.add('hidden');
   if(c.type==='kid_q'){
     $('#kpTitle').textContent='👧 女兒拍了一題不會的題目！';
     $('#kpBody').textContent=`${hm(c.at)} 傳來${c.audio?`，附 ${c.duration||'?'} 秒語音`:''}`;
-    if(c.image){img.src=c.image;img.classList.remove('hidden');img.onclick=()=>openLightbox(c.image)}
+    if(c.image){img.src=c.image;img.classList.remove('hidden');img.onclick=$('#kpBig').onclick=()=>openLightbox(c.image);$('#kpBig').classList.remove('hidden')}
   }
   if((c.type==='kid_voice'||c.type==='kid_q')&&c.audio){
     if(c.type==='kid_voice'){
@@ -866,7 +868,7 @@ function buildKidRow(c){
   if(c.type==='kid_q'){
     head.innerHTML=`<b style="font-size:18px">${newTag}📷 女兒問題目${c.audio?`（附 ${c.duration||'?'} 秒語音）`:''}</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
     row.appendChild(head);
-    if(c.image){const im=document.createElement('img');im.className='kq-qimg';im.src=c.image;im.alt='女兒拍的題目';im.onclick=()=>openLightbox(c.image);row.appendChild(im)}
+    if(c.image){const im=document.createElement('img');im.className='kq-qimg';im.src=c.image;im.alt='女兒拍的題目';im.onclick=()=>openLightbox(c.image);row.appendChild(im);const bb=document.createElement('button');bb.type='button';bb.className='btn soft';bb.style.justifySelf='start';bb.textContent='🔍 單獨看照片';bb.onclick=()=>openLightbox(c.image);row.appendChild(bb)}
   }else if(c.type==='kid_zj'){
     head.innerHTML=`<b style="font-size:18px">${newTag}✍️ 女兒的造句（${(c.items||[]).length} 句）</b><small style="color:var(--soft)">${hm(c.at)}</small>`;
     row.appendChild(head);
@@ -1288,6 +1290,7 @@ $('#lbImg').onclick=e=>{const lb=$('#lightbox'),im=$('#lbImg'),r=im.getBoundingC
 $('#lbRot').onclick=e=>{e.stopPropagation();const im=$('#lbImg'),w=im.naturalWidth,h=im.naturalHeight;if(!w)return;
   const c=document.createElement('canvas');c.width=h;c.height=w;const g=c.getContext('2d');g.translate(h,0);g.rotate(Math.PI/2);g.drawImage(im,0,0);
   $('#lightbox').classList.remove('zoom');im.src=c.toDataURL('image/jpeg',.92)};
+$('#lbTab').onclick=async e=>{e.stopPropagation();const w=window.open('','_blank');try{const u=URL.createObjectURL(await (await fetch($('#lbImg').src)).blob());if(w)w.location.href=u;else toast('瀏覽器擋住了新分頁，請按允許彈出視窗')}catch(err){if(w)w.close();toast('打不開照片')}};
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
 $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList.add('hidden')};
 
