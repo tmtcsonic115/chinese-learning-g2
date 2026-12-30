@@ -513,8 +513,10 @@ const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.re
 const dataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
 
 async function keepProof(itemId, blob){
-  const compressed=await shrink(blob,960,.65);
-  const url=await dataURL(compressed);
+  let url;
+  if(itemId==='book'){ /* 聯絡簿要看得清楚字：存大張一點，但不能超過 Firebase 單筆 1MB */
+    for(const [m,q] of [[1800,.78],[1600,.72],[1400,.66],[1200,.6],[960,.6]]){url=await dataURL(await shrink(blob,m,q));if(url.length<900000)break}
+  }else url=await dataURL(await shrink(blob,960,.65));
   const key=TODAY+'_'+itemId;
   proofMem.set(key, url);
   const fb=getFB();
@@ -839,12 +841,12 @@ $('#bkIn').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   let q=null;try{q=await bkQuality(f)}catch(err){}
   if(q){const why=q.mean<70?'照片太暗了，開燈或到亮一點的地方再拍。':q.mean>238?'照片太亮（反光）了，換個角度、不要讓燈直接照到。':q.sharp<40?'照片糊掉了，手拿穩、對好焦（點一下螢幕上的聯絡簿）再拍。':q.small?'照片太小了，靠近一點、整頁拍滿再拍。':'';
     if(why){m.innerHTML=`<b style="color:#c92a2a">❌ ${why}</b>`;try{parent.gySay&&parent.gySay(why)}catch(err){}return}}
-  try{bkBlob=await shrink(f,1600,.85)}catch(err){m.textContent=err.message;return}
+  try{bkBlob=await shrink(f,2000,.88)}catch(err){m.textContent=err.message;return}
   m.textContent='';$('#bkPrev').src=URL.createObjectURL(bkBlob);$('#bkChk').hidden=false;$('#bkNeed').hidden=true;
   try{parent.gySay&&parent.gySay('放大看看，聯絡簿上的字都看得清楚嗎？')}catch(err){}});
 $('#bkNo').onclick=()=>{bkBlob=null;$('#bkChk').hidden=true;$('#bkNeed').hidden=false;$('#bkIn').click()};
 $('#bkYes').onclick=async()=>{if(!bkBlob)return;const btn=$('#bkYes');btn.disabled=true;
-  try{await keepProof('book',bkBlob);const small=await shrink(bkBlob,960,.65);proofMem.set(TODAY+'_book',await dataURL(small));
+  try{await keepProof('book',bkBlob);
     day.bookAt=Date.now();save();$('#bkChk').hidden=true;bkRender();
     PUSH('book','📒 女兒拍了今天的聯絡簿',`${hm(day.bookAt)} 拍好聯絡簿，接著要加作業`,{tags:['notebook'],pri:3,img:bkBlob});
     toast('📒 聯絡簿拍好了！現在看著照片，把作業一項一項加進去');try{parent.gySay&&parent.gySay('聯絡簿拍好了，現在看著照片，把作業一項一項加進去。')}catch(e){}

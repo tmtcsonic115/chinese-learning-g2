@@ -246,11 +246,11 @@ export async function saveProofPhoto(dateStr, itemId, dataUrl) {
   return key;
 }
 
-export async function loadProofPhoto(dateStr, itemId) {
+export async function loadProofPhoto(dateStr, itemId, fresh) {
   const key = `${dateStr}_${itemId}`;
   const local = await idbGetPhoto(key);
-  if (local) return local;
-  if (!currentUser) return null;
+  if (local && !fresh) return local;
+  if (!currentUser) return local || null;
   try {
     const snap = await getDoc(proofDocRef(dateStr, itemId));
     if (snap.exists() && snap.data().dataUrl) {
@@ -259,7 +259,7 @@ export async function loadProofPhoto(dateStr, itemId) {
       return url;
     }
   } catch (e) {}
-  return null;
+  return local || null;
 }
 
 // ---------- 即時在線與進度狀態 ----------

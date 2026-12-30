@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffb36b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
-<script type="module" src="fb-sync.js?v=18"></script>
+<script type="module" src="fb-sync.js?v=19"></script>
 <style>
 :root{
   --bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;
@@ -134,6 +134,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 /* 圖片燈箱 */
 .lb{position:fixed;inset:0;background:rgba(20,10,5,.82);display:grid;place-items:center;padding:16px;z-index:50}
 .lb img{max-width:96vw;max-height:88vh;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.lb img{cursor:zoom-in}.lb.zoom{display:block;overflow:auto;padding:0}.lb.zoom img{width:max(1100px,min(200vw,1800px));max-width:none;max-height:none;border-radius:0;cursor:zoom-out;display:block}
 .lb button{position:fixed;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;font-weight:700}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:12px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
@@ -527,14 +528,14 @@ function renderStatus(){
 
 setInterval(renderStatus,1000);
 
-async function ensureProofThumb(dateStr, itemId, imgEl){
-  const key=`${dateStr}_${itemId}`;
+async function ensureProofThumb(dateStr, itemId, imgEl, ver){
+  const key=`${dateStr}_${itemId}${ver?'_'+ver:''}`; /* ver：聯絡簿重拍後時間會變，就重新抓新照片 */
   if(photoCache.has(key)){
     imgEl.src=photoCache.get(key);
     imgEl.classList.remove('hidden');
     return;
   }
-  const url=await window.gyFB.loadProofPhoto(dateStr, itemId);
+  const url=await window.gyFB.loadProofPhoto(dateStr, itemId, !!ver);
   if(url){
     photoCache.set(key, url);
     imgEl.src=url;
@@ -547,7 +548,7 @@ function renderDay(){
   const items=(todayData&&todayData.items)||[];
   const ul=$('#itemsList');
   {let bk=$('#bookRow');if(!bk){bk=document.createElement('div');bk.id='bookRow';bk.style.cssText='display:flex;gap:10px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:12px';ul.before(bk)}
-   if(todayData&&todayData.bookAt){bk.style.background='#ebfbee';bk.innerHTML=`<img class="pf-thumb hidden" data-proof="book" alt="今天的聯絡簿" title="點我放大看" style="width:96px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in"><div><b>📒 今天的聯絡簿</b><br><small>${hm(todayData.bookAt)} 拍的，點照片放大，對照作業有沒有加齊</small></div>`;ensureProofThumb(TODAY,'book',bk.querySelector('img'))}
+   if(todayData&&todayData.bookAt){bk.style.background='#ebfbee';bk.innerHTML=`<img class="pf-thumb hidden" data-proof="book" alt="今天的聯絡簿" title="點我放大看" style="width:96px;height:72px;object-fit:cover;border-radius:8px;cursor:zoom-in"><div><b>📒 今天的聯絡簿</b><br><small>${hm(todayData.bookAt)} 拍的，點照片放大，對照作業有沒有加齊</small></div>`;{const im=bk.querySelector('img');im.onclick=()=>{if(im.src)openLightbox(im.src)};ensureProofThumb(TODAY,'book',im,todayData.bookAt)}}
    else{bk.style.background='#fff4e6';bk.innerHTML='<b>📒 女兒今天還沒拍聯絡簿</b>（拍好之後才能加作業）'}}
   if(!items.length){
     ul.innerHTML='<li class="msg" style="padding:8px 0">女兒今天還沒輸入聯絡簿作業，你可以在上方直接幫她新增。</li>';
@@ -635,7 +636,7 @@ function closeKidPopup(){
   try{au.pause();au.onended=null}catch(e){}
   try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}
 }
-function openLightbox(src){$('#lbImg').src=src;$('#lightbox').classList.remove('hidden')}
+function openLightbox(src){$('#lightbox').classList.remove('zoom');$('#lbImg').src=src;$('#lightbox').classList.remove('hidden')}
 function openKidPopup(c){
   activeKidPopupId=c.id;
   const ov=$('#kidPopupOv'), au=$('#kpAudio'), pBtn=$('#kpPlayBtn'), dBtn=$('#kpDoneBtn'), img=$('#kpImg');
@@ -1225,8 +1226,7 @@ $('#pAddForm').addEventListener('submit',async e=>{
 $('#itemsList').addEventListener('click',async e=>{
   const img=e.target.closest('img[data-proof]');
   if(img&&img.src){
-    $('#lbImg').src=img.src;
-    $('#lightbox').classList.remove('hidden');
+    openLightbox(img.src);
     return;
   }
   const startBtn=e.target.closest('[data-start-id]');
@@ -1280,6 +1280,9 @@ $('#itemsList').addEventListener('click',async e=>{
   }
 });
 
+/* 再點照片一下：放大到看得清楚字，可以上下左右拖；再點一下縮回來 */
+$('#lbImg').onclick=e=>{const lb=$('#lightbox'),im=$('#lbImg'),r=im.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width,fy=(e.clientY-r.top)/r.height;
+  if(lb.classList.toggle('zoom')){lb.scrollLeft=im.offsetLeft+im.offsetWidth*fx-lb.clientWidth/2;lb.scrollTop=im.offsetTop+im.offsetHeight*fy-lb.clientHeight/2}};
 $('#lbClose').onclick=()=>$('#lightbox').classList.add('hidden');
 $('#lightbox').onclick=e=>{if(e.target===$('#lightbox'))$('#lightbox').classList.add('hidden')};
 
