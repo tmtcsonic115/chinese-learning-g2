@@ -243,12 +243,13 @@ function card(c,id){
   const two=a=>a.filter(w=>len(w)===2);
   const s2=two(c.starts),e2=two(c.ends),pairs=[];
   for(let i=0;i<Math.max(s2.length,e2.length);i++){const a=s2[i]||s2[0]||e2[(i+1)%Math.max(e2.length,1)]||'',b=e2[i]||e2[0]||s2[(i+1)%Math.max(s2.length,1)]||'';pairs.push([a,b===a?'':b])}
-  FILL[id]=pairs;FR[id]='{2}、{2}';META[id]={ch,kind:'chr'};
+  const one=c.one||(pairs.length>0&&pairs.every(x=>!x[1])),fr=one?'{2}':'{2}、{2}';
+  FILL[id]=one?pairs.map(x=>[x[0]]):pairs;FR[id]=fr;META[id]={ch,kind:'chr'};
   const grp=(lab,list,note)=>`<div class="grp"><div class="gl">${lab}</div><div class="chips">${list.length?list.map(x=>`<span class="wd">${R(x)}</span>`).join(''):`<span class="none">${note}</span>`}</div></div>`;
   return `<div class="card" data-card="${id}">
     <div class="big">${R(head)}<button class="say" data-word="${esc(ch)}" aria-label="唸出來">${spk}</button><span class="tick">完成</span></div>
-    <div class="ln">${R('—')}${line('{2}、{2}',id)}</div>
-    <div class="note">每格一個字，兩個詞</div>
+    <div class="ln">${R('—')}${line(fr,id)}</div>
+    <div class="note">每格一個字，${one?'一':'兩'}個詞</div>
     <div class="ans"><div class="lab">參考答案</div>
       ${grp(`「${esc(ch)}」在開頭的詞`,c.starts,'這個字很少放在開頭')}
       ${grp(`「${esc(ch)}」在結尾的詞`,c.ends,'這個字很少放在結尾')}
