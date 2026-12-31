@@ -1935,7 +1935,7 @@ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(documen
 {const seen={};let lastChk=0;
  const chk=async()=>{if(!/^http/.test(location.protocol)||Date.now()-lastChk<60000)return;lastChk=Date.now();
    for(const u of ['index.html',...new Set(Object.values(SRC).map(x=>x.split('?')[0])),'math-units.js']){
-     try{const r=await fetch(u,{method:'HEAD',cache:'no-store'});if(!r.ok)continue;const v=r.headers.get('etag')||r.headers.get('last-modified');if(!v)continue;
+     try{const r=await fetch(u,{method:'HEAD',cache:'no-store'});if(!r.ok)continue;if(u==='index.html'&&Date.parse(r.headers.get('last-modified')||'')>Date.parse(document.lastModified)+1000)$('#updBtn').classList.remove('hidden');const v=r.headers.get('etag')||r.headers.get('last-modified');if(!v)continue;
        if(seen[u]&&seen[u]!==v)$('#updBtn').classList.remove('hidden');else seen[u]=v}catch(e){return}}};
  setTimeout(chk,8000);setInterval(chk,600000);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});

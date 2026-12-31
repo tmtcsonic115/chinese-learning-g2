@@ -179,6 +179,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
   </div>
 </header>
 
+<button id="updBar" class="hidden" type="button" style="position:sticky;top:0;z-index:80;display:block;width:100%;min-height:54px;border:0;background:#e04e2b;color:#fff;font:inherit;font-size:18px;font-weight:700;cursor:pointer">🔄 家長頁面有新版，點這裡更新</button>
 <main class="wrap">
   <section class="card login-gate" id="loginGate">
     <h2>請先登入 Google 帳號</h2>
@@ -1434,6 +1435,13 @@ async function applyPointAdjust(p, why, extra){
   toast('點數更新失敗，請確認已用 Google 登入（Firebase）再試');
   return false;
 }
+
+// ---------- 有新版就提醒（比對這一頁載入的版本和網站上的版本，不自動重新整理，避免打到一半的字不見） ----------
+{const mine=Date.parse(document.lastModified);let last=0;
+ const chk=async()=>{if(!/^http/.test(location.protocol)||Date.now()-last<60000)return;last=Date.now();
+   try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}),t=Date.parse(r.headers.get('last-modified')||'');if(r.ok&&t>mine+1000)$('#updBar').classList.remove('hidden')}catch(e){}};
+ setTimeout(chk,3000);setInterval(chk,300000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+ $('#updBar').onclick=()=>location.reload()}
 
 // ---------- 登記成績：低於 80 分、等第低於 A 自動扣點 ----------
 const ptsCloud=()=>{try{return JSON.parse(((latestMeta&&latestMeta.data)||{})['hw-pts']||'{}')||{}}catch(e){return {}}};
