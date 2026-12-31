@@ -1326,6 +1326,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
       wc: wcCnt,
       wcOpen,
       actRunning: actRun,
+      play: window.gyPlay?window.gyPlay.summary():null,
       date: todayStr
     };
     // 1. 優先同步狀態到 Google 雲端硬碟（零 Firebase 額度消耗、有變動才上傳）
@@ -1907,6 +1908,29 @@ document.addEventListener('visibilitychange',()=>{lastTick=Date.now();if(documen
    try{const L=JSON.parse(localStorage.getItem('hw-away-log')||'[]');L.push({d:today(),s:a.t,e:Date.now(),m,what});localStorage.setItem('hw-away-log',JSON.stringify(L.slice(-60)))}catch(e){}
    try{gyAlert('你剛剛離開了！',`作業還沒寫完，你離開作業監視器 ${m} 分鐘了。記得規則：作業沒寫完不可以玩平板遊戲、看影片。爸爸媽媽已經收到通知了，快回來寫作業吧！`,{btn:'好，我馬上寫'})}catch(e){}});
  window.gyLaw={open,acked}}
+/* 作業沒寫完卻去玩複習小遊戲：記下玩什麼、玩多久，顯示在家長頁「女兒目前狀態」
+   只算真的有在點的時間（90 秒沒碰就停）；正在計時的作業和練習同一科、ㄋ本頁都不算 */
+{const PK='hw-play',NAME={review:'生字複習',tang:'唐詩',zaoju:'國語造句',math:'數學練習',english:'英語練習'},SUBJ={國語:['review','tang','zaoju'],數學:['math'],英語:['english']};
+ const dk=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const ld=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(PK)||'null')}catch(e){}return o&&o.d===dk()&&Array.isArray(o.segs)?o:{d:dk(),segs:[]}};
+ let touch=0,last=0,wasOn=false,pushed=0;
+ const hit=()=>{touch=Date.now()};
+ Object.keys(NAME).forEach(m=>{const f=$('#f-'+m),bind=()=>{try{['pointerdown','keydown','input'].forEach(ev=>f.contentWindow.addEventListener(ev,hit,true))}catch(e){}};f.addEventListener('load',bind);bind()});
+ const work=()=>{let d=null;try{d=JSON.parse(localStorage.getItem('hw-day')||'null')}catch(e){}if(!d||d.date!==dk()||!Array.isArray(d.items))return null;
+   const l=d.items.filter(x=>x.status!=='done');return l.length?{left:l.length,doing:l.find(x=>x.status==='doing')||null}:null};
+ const playing=()=>{if(document.visibilityState!=='visible'||!NAME[cur]||Date.now()-touch>90000)return null;const w=work();
+   if(!w||(w.doing&&(SUBJ[w.doing.subject]||[]).includes(cur)))return null;return w};
+ const title=()=>{let t='';try{t=($('#f-'+cur).contentDocument.getElementById('ttl')||{}).textContent||''}catch(e){}t=t.trim().slice(0,24);return t&&t!==NAME[cur]?t:''};
+ function tick(){const now=Date.now(),dt=Math.min(now-last,10000);last=now;const w=playing();
+   if(w){const o=ld();let g=o.segs[o.segs.length-1];
+     if(!g||g.mode!==cur||now-g.e>120000){g={s:now-dt,e:now,ms:0,mode:cur,act:[],left:w.left,doing:w.doing?String(w.doing.name||'').slice(0,40):null};o.segs.push(g);if(o.segs.length>40)o.segs.shift()}
+     g.e=now;g.ms+=dt;g.left=w.left;const t=title();if(t&&!g.act.includes(t)&&g.act.length<6)g.act.push(t);
+     try{localStorage.setItem(PK,JSON.stringify(o))}catch(e){}}
+   /* 開始、結束時馬上回報，玩的時候每分鐘回報一次 */
+   if(!!w!==wasOn||(w&&now-pushed>60000)){wasOn=!!w;pushed=now;try{window.gyPushLive&&window.gyPushLive()}catch(e){}}}
+ setInterval(tick,5000);last=Date.now();
+ window.gyPlay={tick,summary(){const L=ld().segs.filter(g=>g.ms>=15000),w=playing();
+   return {d:dk(),on:!!w,mode:w?cur:null,act:w?title():'',n:L.length,ms:L.reduce((a,g)=>a+g.ms,0),segs:L.slice(-15)}}}}
 /* 平板常常整天開著：每 10 分鐘（和螢幕再亮起時）看 GitHub 有沒有新版，有就出現更新按鈕，不會自己重新整理打斷作業 */
 {const seen={};let lastChk=0;
  const chk=async()=>{if(!/^http/.test(location.protocol)||Date.now()-lastChk<60000)return;lastChk=Date.now();

@@ -160,6 +160,9 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
 .qa-bt .btn{flex:1 1 80px;min-height:44px;font-size:15px;padding:6px 8px;text-align:center;text-decoration:none}
 .qa-bt a.btn{color:inherit}.qa-bt .btn{white-space:nowrap}
 .btn.qdel{background:#fff5f5;color:#c92a2a;border:1.5px solid #ffa8a8}
+.playbox{margin-top:12px;border:2px solid var(--line);border-radius:16px;padding:12px 16px;font-size:17px;line-height:1.6}
+.playbox.some{border-color:#ffc078;background:#fff4e6}.playbox.on{border-color:#e03131;background:#fff0f0}.playbox.on #playNow{color:#c92a2a;font-size:20px}
+.playbox summary{cursor:pointer;padding:8px 0;font-weight:700}.playbox .pl{border-top:1px dashed var(--line);padding:8px 0}.playbox .pl small{color:var(--soft);font-size:15px}
 .kq-qimg{max-width:100%;max-height:320px;border-radius:12px;border:2px solid #fdba74;cursor:zoom-in;justify-self:start}
 </style>
 </head>
@@ -220,6 +223,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
         <div class="kpi"><small>今天喝水</small><b id="kWater">💧 0</b></div>
         <div class="kpi"><small>今天廁所</small><b id="kWc">🚽 0</b></div>
       </div>
+      <div class="playbox" id="playBox"><b id="playNow">🎮 沒寫作業跑去玩複習：等待平板回報…</b><div id="playSum"></div><details id="playDet" class="hidden"><summary>看今天的明細</summary><div id="playList"></div></details></div>
     </section>
 
     <div class="grid2">
@@ -515,6 +519,17 @@ const photoCache=new Map();
 
 function clearSubs(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[]}
 
+/* 作業沒寫完卻跑去玩複習小遊戲（平板回報） */
+let playSig='';
+function renderPlay(s,diff){
+  const y=s.play,ok=y&&y.d===dkey(Date.now()),box=$('#playBox'),on=!!(ok&&y.on&&diff<150),L=ok?(y.segs||[]):[];
+  const min=ms=>ms<60000?'不到 1 分鐘':Math.round(ms/60000)+' 分鐘',nm=m=>MODE_NAME[m]||m;
+  const sig=JSON.stringify([ok,on,y,s.date]);if(sig===playSig)return;playSig=sig;
+  box.className='playbox'+(on?' on':L.length?' some':'');
+  $('#playNow').textContent=on?`🎮 作業還沒寫完，正在玩：${nm(y.mode)}${y.act?`（${y.act}）`:''}`:L.length?'🎮 今天有沒寫完作業就跑去玩複習':ok?'👍 今天沒有「作業沒寫完就去玩複習」':'🎮 沒寫作業跑去玩複習：平板更新後才會開始記錄';
+  $('#playSum').textContent=L.length?`今天共 ${y.n} 次，合計 ${min(y.ms)}`:'';
+  $('#playDet').classList.toggle('hidden',!L.length);
+  $('#playList').innerHTML=L.slice().reverse().map(g=>`<div class="pl"><b>${esc(hhmm(g.s))}–${esc(hhmm(g.e))}　${esc(nm(g.mode))}　${min(g.ms)}</b><br><small>${(g.act||[]).length?'玩了：'+esc(g.act.join('、'))+'<br>':''}當時還有 ${+g.left||0} 項作業沒寫完${g.doing?`，「${esc(g.doing)}」計時中`:'，沒有在計時寫作業'}</small></div>`).join('')}
 function renderStatus(){
   const s=liveStatus||{};
   const now=Date.now();
@@ -545,6 +560,7 @@ function renderStatus(){
     $('#doingTime').textContent='--:--';
   }
 
+  renderPlay(s,diff);
   const doneCnt=items.filter(x=>x.status==='done').length;
   $('#kProg').textContent=`${doneCnt} / ${items.length}`;
   $('#kPts').textContent=`⭐ ${metaPoints!=null?metaPoints:(s.points??0)}`;
