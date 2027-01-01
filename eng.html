@@ -91,6 +91,9 @@ h2{font-size:30px;margin:4px 0 12px}
 .mck{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:10px auto;max-width:640px;text-align:left;font-size:19px}
 .mck select{font:inherit;font-size:18px;padding:6px;border-radius:10px;border:2px solid var(--line);max-width:100%}
 .mck .bad{color:var(--bad);font-weight:700}.mck .ok{color:#2b8a3e;font-weight:700}
+.phx{background:#fff;border:3px solid #ffa8a8;border-radius:18px;padding:12px 16px;margin:10px auto;max-width:720px;text-align:left;font-size:22px;line-height:1.55}
+.phx .pw{font-size:46px;font-weight:700;line-height:1.2;letter-spacing:1px}.phx .pw i{font-style:normal;color:#2b8a3e}.phx .pw i.q{color:#adb5bd}.phx .pw i.x{color:#fff;background:#e03131;border-radius:8px;padding:0 6px}
+.phx .pe{margin:6px 0}.phx .pe b{color:#c92a2a}.phx .pt{color:var(--soft);font-size:20px}.phx.soft{border-color:#ffd43b}.phx.ai{border-color:#74c0fc}
 .heard{font-size:22px;color:var(--soft)}.tip{background:#fff7e0;border:2px dashed var(--sun);border-radius:14px;padding:10px 14px;text-align:left;font-size:22px;margin:8px 0}
 textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid var(--line);border-radius:14px;padding:10px}
 .note{color:var(--soft);font-size:17px}
@@ -202,7 +205,9 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
     <p style="margin:4px 0"><button class="btn" id="mckBtn" type="button">🛠️ 麥克風檢查／選擇麥克風</button></p>
     <div class="mck hidden" id="mck"></div>
     <div id="spRes"></div>
+    <div id="aiBox" class="hidden" style="margin:10px 0"><button class="btn" id="aiGo" type="button" style="font-size:22px;min-height:60px">🔬 AI 細聽：哪個音不對？</button><div id="aiRes"></div></div>
     <p><button class="go hidden" id="spNext">下一題 →</button> <button class="btn" id="spEnd" type="button">🏁 結束測驗看成績</button></p>
+    <details style="text-align:left;margin-top:14px"><summary class="note" style="cursor:pointer">🔒 家長設定：AI 細聽發音</summary><div class="note" id="aiSet" style="padding:8px 0"></div></details>
   </div></section>
 
   <section id="result" class="hidden"><div class="box res" id="resBody"></div></section>
@@ -212,6 +217,7 @@ textarea{width:100%;min-height:180px;font:18px/1.6 monospace;border:2px solid va
     <textarea id="mineT" placeholder="pencil, 鉛筆, ✏️&#10;eraser, 橡皮擦&#10;ruler, 尺, 📏"></textarea>
     <p><button class="go" id="mineSave">儲存</button> <span id="mineMsg" class="note"></span></p></div></section>
 </main>
+<script src="eng-phon.js?v=1"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const store={get(k,d){try{const v=localStorage.getItem('eng.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('eng.'+k,JSON.stringify(v))}catch(e){}}};
@@ -503,12 +509,51 @@ const NAMES=new Set(['abu','edison','rocky','mia','amber','teddy']);
 function toks(t){t=' '+String(t).toLowerCase().replace(/[’‘]/g,"'")+' ';
   t=t.replace(/\bi'm\b/g,'i am').replace(/\bwhat's\b/g,'what is').replace(/\bit's\b/g,'it is').replace(/\byou're\b/g,'you are').replace(/\bthat's\b/g,'that is').replace(/\blet's\b/g,'let us');
   return t.replace(/[^a-z0-9' ]/g,' ').replace(/'/g,'').split(/\s+/).filter(Boolean).map(w=>NUM[w]||SAME[w]||w)}
-function near(a,b){if(a===b)return true;if(a.replace(/s$/,'')===b.replace(/s$/,''))return true;if(a.length<4||b.length<4)return false;
+function near(a,b){if(a===b||samePh(a,b))return true;if(a.replace(/s$/,'')===b.replace(/s$/,''))return true;if(a.length<4||b.length<4)return false;
   const m=a.length,n=b.length;if(Math.abs(m-n)>1)return false;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let p=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[n]<=1}
 function align(T,H){const n=T.length,m=H.length,D=Array.from({length:n+1},()=>new Array(m+1).fill(0));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=near(T[i],H[j])||NAMES.has(T[i])?1+D[i+1][j+1]:Math.max(D[i+1][j],D[i][j+1]);
   const ok=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(near(T[i],H[j])||NAMES.has(T[i])){ok[i]=true;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
   for(let k=0;k<n;k++)if(NAMES.has(T[k]))ok[k]=true;return ok}
+/* ---- 發音比對：把「應該唸的音」和「平板聽到的字的音」一個一個對照，找出哪個音不一樣 ---- */
+const PHH=new Map();try{PHON.h.split(' ').forEach(x=>{const k=x.indexOf(':');PHH.set(x.slice(0,k),x.slice(k+1))})}catch(e){}
+const PV=new Set('aAuoOIeEiYwWUQR'),phOf=w=>PHH.get(w)||'';
+/* 代號 → [寫法, 像什麼音, 怎麼唸] */
+const PHN={a:['o','ㄚ','嘴巴張大唸「ㄚ」。'],A:['a','ㄝ 嘴巴張更大','嘴巴張很大，像要咬蘋果，唸「ㄝ」。'],u:['u','短短的 ㄜ','嘴巴放鬆，輕輕短短的唸。'],o:['o','ㄛ','嘴巴圓圓的唸「ㄛ」。'],O:['ow','ㄠ','從「ㄚ」滑到「ㄨ」。'],I:['i','ㄞ','從「ㄚ」滑到「ㄧ」。'],b:['b','ㄅ（喉嚨要震動）','兩片嘴唇閉起來再打開，喉嚨要震動。'],C:['ch','ㄑ','嘴唇往前嘟，短短用力吹出來。'],d:['d','ㄉ（喉嚨要震動）','舌尖頂上排牙齒後面再放開，喉嚨要震動。'],D:['th','咬著舌尖的 ㄌ（喉嚨要震動）','舌尖輕輕放在上下牙齒中間，喉嚨要震動。'],E:['a','ㄟ','從「ㄝ」滑到「ㄧ」。'],e:['e','短短的 ㄝ','嘴巴半開，短短的唸「ㄝ」。'],R:['er','ㄦ','舌頭往後捲，唸「ㄦ」。'],f:['f','ㄈ','上排牙齒輕碰下嘴唇，吹氣。'],g:['g','ㄍ（喉嚨要震動）','舌根頂住再放開，喉嚨要震動。'],H:['h','ㄏ（輕輕吹氣）','像對著鏡子哈氣，輕輕吹。'],i:['i','短短的 ㄧ','短短的唸，嘴巴放鬆，不要拉長。'],Y:['ee','拉長的 ㄧ','嘴角往兩邊拉開，像在笑，拉長唸。'],J:['j','ㄐ（喉嚨要震動）','嘴唇往前嘟，喉嚨要震動。'],k:['k','ㄎ','舌根頂住再放開，用力吹氣。'],l:['l','ㄌ','舌尖頂住上排牙齒後面。'],m:['m','ㄇ（嘴巴閉起來）','嘴唇要閉起來，用鼻子出聲。'],n:['n','ㄋ（舌尖頂上面）','舌尖頂住上排牙齒後面，用鼻子出聲。'],N:['ng','ㄥ','嘴巴打開，舌根往後，用鼻子出聲。'],w:['o','ㄡ','從「ㄛ」滑到「ㄨ」，嘴巴變圓。'],W:['oy','ㄛㄧ','從「ㄛ」滑到「ㄧ」。'],p:['p','ㄆ','嘴唇閉起來，用力噴氣打開。'],r:['r','ㄖ（舌頭捲起來）','嘴巴稍微嘟起來，舌頭往後捲，不要碰到上面。'],s:['s','ㄙ','牙齒合起來，輕輕吹氣。'],S:['sh','噓（叫人安靜的噓）','嘴唇嘟起來，像叫人「噓」安靜。'],t:['t','ㄊ','舌尖頂上排牙齒後面，吹氣放開。'],T:['th','咬著舌尖的 ㄙ','舌尖輕輕放在上下牙齒中間，吹氣出聲。'],U:['oo','短短的 ㄨ','短短的唸「ㄨ」，嘴巴放鬆。'],Q:['oo','拉長的 ㄨ','嘴巴嘟成小圓，拉長唸。'],v:['v','咬下嘴唇（喉嚨要震動）','上排牙齒輕輕咬住下嘴唇，再出聲。'],V:['w','ㄨ','嘴巴嘟圓，再很快打開。'],y:['y','ㄧ（很快滑過去）','像「ㄧ」，很快滑到下一個音。'],z:['z','ㄙ 加上喉嚨震動','像「ㄙ」，可是喉嚨要震動。'],Z:['s','輕輕的 ㄖ','嘴唇嘟起來，喉嚨要震動。']};
+function phSubst(x,y){if(x===y)return 0;const q=new Set([x,y]),is=s=>q.has(s[0])&&q.has(s[1]);if(is('ao'))return 0;if(is('ui'))return .2;
+  const a=PV.has(x),b=PV.has(y);if(a!==b)return 1.5;if(a)return .6;
+  return ['Ts','Tf','Tt','TS','Dd','Dz','Dl','vb','vf','vV','lr','ln','rV','pb','td','kg','sz','sS','CS','CJ','nN','mn','ZJ','tC','dJ'].some(is)?.5:.9}
+function phDiff(want,got){const n=want.length,m=got.length,G=.75,M=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?j?0:i*G:j*G));
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)M[i][j]=Math.min(M[i-1][j-1]+phSubst(want[i-1],got[j-1]),M[i-1][j]+G,M[i][j-1]+G);
+  const ops=[];let i=n,j=m;while(i||j){if(i&&j&&Math.abs(M[i][j]-M[i-1][j-1]-phSubst(want[i-1],got[j-1]))<1e-9){const c=phSubst(want[i-1],got[j-1]);if(c>.25)ops.push({k:'sub',at:i-1,w:want[i-1],g:got[j-1]});i--;j--}
+    else if(i&&Math.abs(M[i][j]-M[i-1][j]-G)<1e-9){ops.push({k:'del',at:i-1,w:want[i-1]});i--}else{ops.push({k:'ins',at:i,g:got[j-1]});j--}}
+  return {cost:M[n][m],ops:ops.reverse()}}
+function samePh(a,b){const x=phOf(a),y=phOf(b);return !!x&&!!y&&phDiff(x,y).cost<.05}
+/* 一個字的比對：回傳 {segs, bad:Set(字母段), ops, far} */
+function phWord(w,got){let segs=null,best=null;const V=(window.PHON&&PHON.seg[w])||(phOf(w)?[[[w,phOf(w)]]]:null);if(!V||!got)return null;
+  V.forEach(s=>{const d=phDiff(s.map(x=>x[1]).join(''),got);if(!best||d.cost<best.cost){best=d;segs=s}});
+  const owner=[];segs.forEach((s,k)=>{for(const _ of s[1])owner.push(k)});
+  const L=Math.max(owner.length,got.length);const bad=new Set();best.ops.forEach(o=>{o.seg=o.k==='ins'?owner[Math.min(o.at,owner.length-1)]:owner[o.at];if(o.k!=='ins')bad.add(o.seg)});
+  return {w,segs,bad,ops:best.ops,len:owner.length,far:best.cost/L>.5&&best.ops.length>1||(owner.length<=2&&best.cost>1)}}
+/* 句子：先把每個字配對到聽到的字（沒配到＝沒聽到） */
+function pairWords(T,H){const n=T.length,m=H.length,c=(a,b)=>{if(a===b||NAMES.has(a))return 0;const x=phOf(a),y=phOf(b);return x&&y?Math.min(1.3,phDiff(x,y).cost/Math.max(x.length,y.length)*1.6):1.2};
+  const M=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?j?0:i:j*.7));
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)M[i][j]=Math.min(M[i-1][j-1]+c(T[i-1],H[j-1]),M[i-1][j]+1,M[i][j-1]+.7);
+  const r=new Array(n).fill(null);let i=n,j=m;while(i&&j){if(Math.abs(M[i][j]-M[i-1][j-1]-c(T[i-1],H[j-1]))<1e-9){r[i-1]=H[j-1];i--;j--}else if(Math.abs(M[i][j]-M[i-1][j]-1)<1e-9)i--;else j--}return r}
+function phAnalyse(target,heard,word){const T=toks(target),H=toks(heard),out=[];if(!PHH.size)return out;
+  if(word&&T.length===1){if(H.join('')===T[0])return out;const ps=H.map(phOf);if(ps.every(Boolean)){const d=phWord(T[0],ps.join(''));if(d&&(d.ops.length))out.push({...d,heard:H.join(' ')})}return out}
+  pairWords(T,H).forEach((h,k)=>{const w=T[k];if(NAMES.has(w)||h===w)return;if(!h){out.push({w,miss:true});return}const d=phWord(w,phOf(h));if(d&&d.ops.length)out.push({...d,heard:h})});
+  return out}
+const PS=c=>`「${PHN[c][0]}」`,PL=c=>PHN[c][1];
+function phText(d,o){const last=o.at>=d.len-1,L=o.seg!=null?d.segs[o.seg][0]:'',vow=PV.has(o.w||o.g);
+  if(o.k==='sub')return `<b>「${esc(L)}」</b>要唸成 <b>${PL(o.w)}</b>，你唸的聽起來像 <b>${PL(o.g)}</b>。`;
+  if(o.k==='del')return last&&!vow?`最後的 <b>「${esc(L)}」</b>（${PL(o.w)}）沒有聽到，結尾要輕輕唸出來。`:`<b>「${esc(L)}」</b>（${PL(o.w)}）這個音沒有聽到，要唸出來。`;
+  return o.at>=d.len?`最後面多唸了一個音（像 ${PL(o.g)}），唸完「${esc(L)}」就要停。`:`「${esc(L)}」前面多唸了一個音（像 ${PL(o.g)}）。`}
+function phCard(d,soft){if(d.miss)return `<div class="phx${soft?' soft':''}"><div class="pw en"><i class="x">${esc(d.w)}</i></div><div class="pe">這個字<b>沒有聽到</b>，不要跳過，大聲唸出來。</div></div>`;
+  if(d.far)return `<div class="phx${soft?' soft':''}"><div class="pw en"><i class="x">${esc(d.w)}</i></div><div class="pe">聽起來像 <b class="en">${esc(d.heard)}</b>，差比較多。先聽老師慢慢唸，再整個字唸一次。</div></div>`;
+  const ops=d.ops.slice(0,2);
+  return `<div class="phx${soft?' soft':''}"><div class="pw en">${d.segs.map((s,k)=>`<i class="${d.bad.has(k)?'x':s[1]?'':'q'}">${esc(s[0])}</i>`).join('')}</div>
+    <div class="pt">平板聽到的像：<span class="en">${esc(d.heard)}</span></div>${ops.map(o=>`<div class="pe">👉 ${phText(d,o)}${o.w?`<br><span class="pt">💡 ${PHN[o.w][2]}</span>`:''}</div>`).join('')}</div>`}
 const TIPS=[[/th/,'th：舌尖輕輕放在上下牙齒中間，吹氣出聲。'],[/^r|[^a-z]r/,'r：嘴巴稍微嘟起來，舌頭往後捲，不要碰到上面。'],[/^l|l/,'l：舌尖頂住上排牙齒後面。'],[/v/,'v：上排牙齒輕輕咬住下嘴唇，再出聲。'],[/f/,'f：上排牙齒輕碰下嘴唇，吹氣。'],[/sh/,'sh：嘴唇嘟起來，像叫人「噓」安靜。'],[/(ee|ea)/,'ee：嘴角往兩邊拉開，像在笑。'],[/[tdkpgsz]$/,'最後一個音要輕輕唸出來，不要吃掉。']];
 function tipFor(w){w=w.toLowerCase();for(const [re,t] of TIPS)if(re.test(w))return t;return '跟著老師的聲音，一個音一個音慢慢唸。'}
 function spStart(mode){if(!SR){show('sp',mode==='word'?'口說單字':'口說句子');$('#spRes').innerHTML='<p class="fb no">這個瀏覽器不能語音辨識。請用 Chrome 或 Edge 打開作業監視器。</p>';$('#spMic').disabled=true;return}
@@ -521,7 +566,7 @@ function spDots(){$('#spDots').innerHTML=SPK.list.map((_,k)=>{const r=SPK.res[k]
   const R=SPK.res.filter(Boolean),pass=R.filter(r=>r.passed).length;
   $('#spSum').textContent=R.length?`已過關 ${pass} / ${SPK.list.length} 題　｜　平均 ${Math.round(R.reduce((a,r)=>a+r.best,0)/R.length)} 分`:'唸到 70 分以上就過關；沒過可以一直再唸，也可以點上面的數字換題';
   $('#spPrev').disabled=SPK.i===0;$('#spNext2').disabled=SPK.i>=SPK.list.length-1}
-function spShow(){spCancel();const it=SPK.list[SPK.i],word=SPK.mode==='word',r=SPK.res[SPK.i];
+function spShow(){spCancel();aiReset();const it=SPK.list[SPK.i],word=SPK.mode==='word',r=SPK.res[SPK.i];
   $('#spPic').textContent=word?pic(it):'💬';$('#spTarget').textContent=spTarget();$('#spTarget').style.fontSize=word?'60px':'40px';
   $('#spZh').textContent=word?it[1]:it[2];$('#spN').textContent=`第 ${SPK.i+1} 題／共 ${SPK.list.length} 題`;
   spDots();
@@ -539,11 +584,11 @@ $('#spEnd').onclick=()=>{spCancel();spFinish()};
 
 /* ---- 錄音辨識：等麥克風真的開好（變綠）才唸；唸完停頓一下自動結束；沒有最終結果時用即時結果 ---- */
 let spTimer=null,spHard=null,spSession=0;
-function spCancel(){clearTimeout(spTimer);clearTimeout(spHard);spSession++;if(rec){const r=rec;rec=null;try{r.onresult=r.onerror=r.onend=null;r.abort()}catch(e){}}
+function spCancel(){if(typeof aiStop==='function')aiStop(true);clearTimeout(spTimer);clearTimeout(spHard);spSession++;if(rec){const r=rec;rec=null;try{r.onresult=r.onerror=r.onend=null;r.abort()}catch(e){}}
   const mic=$('#spMic');if(mic){mic.classList.remove('on','ready')}}
 function spListen(){
   if(rec){try{rec.stop()}catch(e){}return}
-  if(!SPK)return;const cur=SPK.res[SPK.i];if(cur&&cur.passed)return;
+  if(!SPK||AIR)return;const cur=SPK.res[SPK.i];if(cur&&cur.passed)return;
   try{speechSynthesis.cancel()}catch(e){}
   mckStop();$('#mck').classList.add('hidden');
   const mic=$('#spMic'),word=SPK.mode==='word',my=++spSession;
@@ -574,16 +619,21 @@ function spListen(){
   spHard=setTimeout(()=>{if(rec===r)try{r.stop()}catch(e){}},word?12000:16000);
   try{setTimeout(()=>{if(rec===r&&my===spSession)try{r.start()}catch(e){rec=null;mic.classList.remove('on')}},150)}catch(e){rec=null;mic.classList.remove('on')}}
 function spScore(alts){const target=spTarget(),word=SPK.mode==='word',T=toks(target);
-  let best=null;alts.forEach((a,idx)=>{const ok=align(T,toks(a.t)),n=ok.filter(Boolean).length;if(!best||n>best.n)best={ok,n,idx,a}});
+  let best=null;alts.forEach((a,idx)=>{let ok=align(T,toks(a.t));if(word&&T.length===1&&!ok[0]){const ps=toks(a.t).map(phOf);if(ps.every(Boolean)&&ps.length){const d=phWord(T[0],ps.join(''));if(d&&!d.ops.length)ok=[true]}}const n=ok.filter(Boolean).length;if(!best||n>best.n)best={ok,n,idx,a}});
   let sc=best.n/Math.max(1,T.length)*100;if(best.idx>0)sc-=20;if(best.idx===0&&alts[0].c>0)sc*=.75+.25*alts[0].c;sc=Math.max(0,Math.min(100,Math.round(sc)));
-  const bad=T.filter((w,k)=>!best.ok[k]);const lvl=sc>=85?'good':sc>=70?'mid':'low';
+  const bad=T.filter((w,k)=>!best.ok[k]);
+  /* 哪個音不對：用平板第一個聽到的結果比對 */
+  const ph=phAnalyse(target,alts[0].t,word).slice(0,3),phw=new Set(ph.map(d=>d.w));
+  ph.forEach(d=>{if(d.miss||d.far||d.ops.some(o=>o.w)){if(!bad.includes(d.w))bad.push(d.w);if(sc>84)sc=84}});
+  ph.forEach(d=>{(SPK.errs=SPK.errs||[]).push(...(d.ops&&!d.far?d.ops.filter(o=>o.w).slice(0,2).map(o=>({w:d.w,l:d.segs[o.seg][0],p:o.w})):[]))});
+  const lvl=sc>=85?'good':sc>=70?'mid':'low';
   const raw=target.replace(/[^A-Za-z' ]/g,' ').split(/\s+/).filter(Boolean);
   const chips=raw.map(w=>{const ts=toks(w);const k=T.indexOf(ts[0]);const isBad=ts.some(x=>bad.includes(x));return `<span class="${isBad?'bad':''}">${esc(w)}</span>`}).join('');
   let got=0;if(sc>=70){const key=word?`eng-${DK()}-sp-w-${normW(target)}`:`eng-${DK()}-sp-s-${hashS(target)}`;got=giveEng(word?1:2,`英語口說${word?'單字':'句子'}：${target}`,key)}
-  const tips=[...new Set(bad.map(tipFor))].slice(0,2);
+  const tips=[...new Set(bad.filter(w=>!phw.has(w)).map(tipFor))].slice(0,2);
   $('#spRes').innerHTML=`<div class="score ${lvl}">${sc} 分</div><div class="wds">${chips}</div><div class="heard">平板聽到你唸：「${esc(alts[0].t)}」</div>`+
     (sc>=85?`<p class="fb ok">🎉 過關！發音很清楚！${got?`+${got} 點`:''}</p>`:sc>=70?`<p class="fb ok">✓ 過關！${got?`+${got} 點。`:''}紅色的字再唸清楚一點會更好。</p>`:`<p class="fb no">還沒過關：紅色的字聽不清楚，先聽老師唸，再試一次！</p>`)+
-    tips.map(t=>`<div class="tip">💡 ${esc(t)}</div>`).join('')+(bad.length?`<p><button class="btn" id="spBad">🔊 聽紅色的字怎麼唸</button></p>`:'');
+    ph.map(d=>phCard(d,sc>=85)).join('')+tips.map(t=>`<div class="tip">💡 ${esc(t)}</div>`).join('')+(bad.length?`<p><button class="btn" id="spBad">🔊 聽紅色的字怎麼唸</button></p>`:'');
   tone(sc>=SP_PASS);
   const prev=SPK.res[SPK.i];const passed=sc>=SP_PASS;
   SPK.res[SPK.i]={t:target,best:Math.max(sc,prev?prev.best:0),last:sc,tries:(prev?prev.tries:0)+1,heard:alts[0].t,bad,passed:passed||(prev&&prev.passed),got:(prev?prev.got||0:0)+got};
@@ -591,13 +641,17 @@ function spScore(alts){const target=spTarget(),word=SPK.mode==='word',T=toks(tar
   if(passed){mic.classList.add('hidden');spNextBtn()}else{mic.querySelector('b').textContent='再唸一次';$('#spNext').classList.add('hidden');$('#spRes').insertAdjacentHTML('beforeend','<p class="note">沒關係！聽老師再唸一次，再按麥克風試試看。想先跳過可以按「下一題 →」。</p>')}
   spDots();
   const zh=sc>=85?'過關！發音很清楚！':sc>=70?'過關！紅色的字再唸清楚一點會更好。':'還沒過關，聽老師再唸一次，再試試看。';
-  const say=[[zh,'zh-TW',1]];if(sc<85){if(tips[0])say.push([tips[0].replace(/^[a-z]+：/,''),'zh-TW',1]);say.push([bad.length&&!word?bad.join(' '):target,'en-US',.55]);if(!word)say.push([target,'en-US',.8])}
+  const say=[[zh,'zh-TW',1]];if(sc<85){const o0=ph[0]&&!ph[0].miss&&!ph[0].far&&ph[0].ops.find(o=>o.w);if(o0)say.push([PHN[o0.w][2].replace(/[「」]/g,''),'zh-TW',1]);else if(tips[0])say.push([tips[0].replace(/^[a-z]+：/,''),'zh-TW',1]);say.push([bad.length&&!word?bad.join(' '):target,'en-US',.55]);if(!word)say.push([target,'en-US',.8])}
   seq(say);
-  const b=$('#spBad');if(b)b.onclick=()=>seq([[bad.join(', '),'en-US',.5]])}
+  const b=$('#spBad');if(b)b.onclick=()=>seq([[bad.join(', '),'en-US',.5]]);aiShow()}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#spMic').onclick=spListen;$('#spSay').onclick=()=>sayEn(spTarget());$('#spSlow').onclick=()=>sayEn(spTarget(),true);
 $('#spNext').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}if(SPK.res.every(r=>r&&r.passed)){spFinish();return}
   const n=SPK.list.length;for(let k=1;k<=n;k++){const j=(SPK.i+k)%n;if(!(SPK.res[j]&&SPK.res[j].passed)){spGo(j);return}}spFinish()};
+/* 這一輪最常唸錯的音 */
+function phSum(){const m=new Map();(SPK.errs||[]).forEach(e=>{const k=e.p,x=m.get(k)||{n:0,ws:new Set()};x.n++;x.ws.add(e.w);m.set(k,x)});
+  const L=[...m].sort((a,b)=>b[1].n-a[1].n).slice(0,3);if(!L.length)return '';
+  return `<div class="phx"><b>🔎 這次要加強的音</b>${L.map(([p,x])=>`<div class="pe"><b>${PHN[p][0]}</b>：${PL(p)}　<span class="en">${[...x.ws].slice(0,4).map(esc).join(', ')}</span><br><span class="pt">💡 ${PHN[p][2]}</span></div>`).join('')}</div>`}
 function spFinish(){spCancel();const L=SPK.list,R=SPK.res,word=SPK.mode==='word',lv=sc=>sc>=85?'good':sc>=70?'mid':'low';
   const done=R.filter(Boolean),n=L.length,pass=R.filter(r=>r&&r.passed).length,avg=done.length?Math.round(done.reduce((a,r)=>a+r.best,0)/done.length):0,pts=done.reduce((a,r)=>a+(r.got||0),0);
   const H=store.get('hist',[]);H.unshift({d:new Date().toLocaleString('zh-TW',{hour12:false}),k:$('#ttl').textContent,ok:pass,n,w:L.filter((_,i)=>!(R[i]&&R[i].passed)).map(it=>word?it[0]:it[1]),avg});store.set('hist',H.slice(0,100));
@@ -605,6 +659,7 @@ function spFinish(){spCancel();const L=SPK.list,R=SPK.res,word=SPK.mode==='word'
   show('result',word?'口說單字成績':'口說句子成績');
   $('#resBody').innerHTML=`<div style="font-size:60px">${star}</div><div class="big">${pass} / ${n} 題過關</div><p>平均最高分 ${avg} 分${pts?`　｜　<b style="color:var(--ok)">🌟 +${pts} 點</b>`:''}</p>
     <table style="margin:10px auto;border-collapse:collapse;font-size:22px;text-align:left">${L.map((it,i)=>{const r=R[i],t=word?it[0]:it[1];return `<tr style="border-bottom:1px dashed #ddd"><td style="padding:6px 10px;color:#888">${i+1}</td><td class="en" style="padding:6px 10px">${esc(t)}</td><td style="padding:6px 10px;color:#888;font-size:17px">${r?`唸了 ${r.tries} 次`:'沒有唸'}</td><td class="score ${r?lv(r.best):'low'}" style="font-size:26px;padding:6px 10px;text-align:right">${r?r.best:'—'}</td><td style="padding:6px 10px;font-size:22px">${r&&r.passed?'✅':'❌'}</td><td style="padding:6px 6px"><button class="btn" data-hear="${i}">🔊</button></td></tr>`}).join('')}</table>
+    ${phSum()}
     ${pass<n?`<p>還沒過關：<span class="en">${L.filter((_,i)=>!(R[i]&&R[i].passed)).map(it=>esc(word?it[0]:it[1])).join(', ')}</span></p>`:'<p>10 題全部過關，太厲害了！</p>'}
     <p><button class="go" id="again">再測一次（換 10 題）</button>${pass<n?' <button class="btn" id="spRetry">繼續練沒過關的</button>':''}</p>`;
   $$('#resBody [data-hear]').forEach(b=>b.onclick=()=>{const it=L[+b.dataset.hear];sayEn(word?it[0]:it[1])});
@@ -752,6 +807,61 @@ async function mckOpen(){
     $('#mckClose').onclick=()=>{mckStop();box.classList.add('hidden')};
   }catch(e){box.innerHTML=h.replace(/<p id="mckSt">.*<\/p>/,'')+`<p class="bad">${micErrText(e)}</p><p><button class="btn" id="mckRe" type="button">🔄 再試一次</button></p>`;$('#mckRe').onclick=mckOpen}}
 $('#mckBtn').onclick=()=>{if($('#mck').classList.contains('hidden'))mckOpen();else{mckStop();$('#mck').classList.add('hidden')}};
+
+/* ---------- AI 細聽：錄一段，請 Gemini 聽哪個音不對（家長打開才有；不影響分數和點數） ---------- */
+let AIR=null,aiWav=null,aiRun=0;
+const gKey=()=>{try{return JSON.parse(localStorage.getItem('gemini-cfg')||'{}')}catch(e){return {}}};
+const aiOn=()=>!!(store.get('spai',0)&&gKey().key);
+function aiReset(){aiRun++;$('#aiRes').innerHTML='';$('#aiBox').classList.toggle('hidden',!aiOn());const b=$('#aiGo');b.disabled=false;b.textContent='🔬 AI 細聽：哪個音不對？'}
+function aiShow(){$('#aiBox').classList.toggle('hidden',!aiOn())}
+function aiSet(){const on=store.get('spai',0),k=!!gKey().key;
+  $('#aiSet').innerHTML=`打開後，小孩按「AI 細聽」會錄一小段（最多 8 秒）唸英文的聲音，傳給 Google Gemini 分析哪個音不對。聲音只用來分析這一次，作業監視器不會存檔；Google 怎麼使用，依照 Gemini 的服務條款（免費版可能會用來改進產品）。<br>Gemini 金鑰：${k?'<b style="color:#2b8a3e">✓ 這台已經設定</b>':'<b style="color:#c92a2a">還沒設定</b>（到「今天作業」最下面的 AI 設定貼上）'}<br><button class="btn" type="button" id="aiTg" style="margin-top:8px">${on?'關閉 AI 細聽':'打開 AI 細聽'}</button> 目前：<b>${on?(k?'已打開':'已打開，但缺金鑰'):'關閉'}</b>`;
+  $('#aiTg').onclick=()=>{let pin='';try{pin=localStorage.getItem('hw-pts-pin')||''}catch(e){}
+    if(!on){if(!pin){alert('請先到「加分項目 → 家長專區」設定家長密碼');return}const v=prompt('輸入家長密碼，打開 AI 細聽');if(v===null)return;if(v!==pin){alert('密碼不對');return}}
+    store.set('spai',on?0:1);aiSet();aiShow()}}
+aiSet();
+function wav16(chunks,rate){const n=chunks.reduce((a,c)=>a+c.length,0),all=new Float32Array(n);let o=0;chunks.forEach(c=>{all.set(c,o);o+=c.length});
+  const R=Math.min(16000,rate),k=rate/R,m=Math.floor(n/k),b=new DataView(new ArrayBuffer(44+m*2)),S=(p,t)=>[...t].forEach((c,i)=>b.setUint8(p+i,c.charCodeAt(0)));
+  S(0,'RIFF');b.setUint32(4,36+m*2,true);S(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,R,true);b.setUint32(28,R*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);S(36,'data');b.setUint32(40,m*2,true);
+  for(let i=0;i<m;i++){const s=Math.floor(i*k),e=Math.max(s+1,Math.floor((i+1)*k));let v=0;for(let j=s;j<e;j++)v+=all[j];v=Math.max(-1,Math.min(1,v/(e-s)));b.setInt16(44+i*2,v*32767,true)}
+  return new Blob([b.buffer],{type:'audio/wav'})}
+function aiStop(cancel){const A=AIR;if(!A)return null;AIR=null;clearTimeout(A.tm);try{A.pr.disconnect();A.src.disconnect()}catch(e){}A.st.getTracks().forEach(t=>t.stop());const rate=A.ac.sampleRate;try{A.ac.close()}catch(e){}
+  const b=$('#aiGo');b.disabled=false;b.textContent='🔬 AI 細聽：再聽一次';if(cancel){aiRun++;return null}return A.voice?wav16(A.ch,rate):null}
+async function aiStart(){if(AIR){aiDone();return}if(!SPK)return;spCancel();mckStop();$('#mck').classList.add('hidden');try{speechSynthesis.cancel()}catch(e){}
+  const b=$('#aiGo'),my=++aiRun,word=SPK.mode==='word';b.disabled=true;b.textContent='準備麥克風…';let st;
+  try{st=await openMic(micId())}catch(e){b.disabled=false;b.textContent='🔬 AI 細聽：再試一次';$('#aiRes').innerHTML=`<p class="fb no">${micErrText(e)}</p>`;return}
+  if(my!==aiRun){st.getTracks().forEach(t=>t.stop());return}
+  const ac=new (window.AudioContext||window.webkitAudioContext)();try{await ac.resume()}catch(e){}
+  if(my!==aiRun){st.getTracks().forEach(t=>t.stop());ac.close();return}
+  const src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(2048,1,1),A=AIR={st,ac,src,pr,ch:[],voice:0,quiet:0};
+  pr.onaudioprocess=e=>{if(AIR!==A)return;const d=new Float32Array(e.inputBuffer.getChannelData(0));A.ch.push(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v));const sec=d.length/ac.sampleRate;
+    if(m>.06){A.voice+=sec;A.quiet=0}else A.quiet+=sec;if(A.voice>.15&&A.quiet>(word?1:1.4))aiDone()};
+  src.connect(pr);pr.connect(ac.destination);b.disabled=false;b.textContent='🟢 請唸！唸完會自動停（或按一下停止）';$('#aiRes').innerHTML='';tone(true);A.tm=setTimeout(aiDone,word?5000:8000)}
+const b64w=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+async function aiDone(){const wav=aiStop();const my=++aiRun,target=spTarget();if(!wav){$('#aiRes').innerHTML='<p class="fb no">沒有聽到聲音，按一下再唸一次。</p>';return}
+  aiWav=wav;const b=$('#aiGo');b.disabled=true;b.textContent='🔬 AI 正在聽…';
+  try{const g=gKey(),c=new AbortController(),to=setTimeout(()=>c.abort(),30000);
+    const prompt=`你是英語發音老師。錄音是台灣國小二年級學生在唸英文：「${target}」。請仔細聽每一個音，找出真的唸錯、漏掉或多唸的音。規則：
+1. 只寫你真的聽到的錯誤，不確定就不要寫，不可以編造；台灣口音但聽得懂不算錯。唸得正確就讓 errors 是空陣列。
+2. 最多 3 個，最重要的先寫。word 必須是「${target}」裡的字；letters 是那個字裡唸錯的字母（要照原字連續的字母）。
+3. want、got 用小孩看得懂的方式寫，例如「th（舌尖在牙齒中間）」「像 s（ㄙ）」；tip 用一句繁體中文教嘴巴和舌頭怎麼放，20 字以內。
+4. 如果錄音沒有人聲，或唸的完全不是這個內容，clear 填 false。
+只回 JSON：{"clear":true,"heard":"你聽到的英文","good":"一句繁體中文稱讚","errors":[{"word":"","letters":"","want":"","got":"","tip":""}]}`;
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(g.model||'gemini-3.8-flash')+':generateContent',{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','x-goog-api-key':g.key},body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},{inline_data:{mime_type:'audio/wav',data:await b64w(wav)}}]}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
+    clearTimeout(to);const j=await r.json().catch(()=>({}));if(!r.ok)throw {message:r.status===429?'今天 AI 用太多次了，晚一點再試。':'AI 沒有回應（'+((j.error&&j.error.message)||r.status).toString().slice(0,80)+'）'};
+    const t=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(x=>x.text||'').join(''),m=t.match(/\{[\s\S]*\}/);if(!m)throw {message:'AI 沒有給答案，再試一次。'};
+    const v=JSON.parse(m[0]);if(my!==aiRun)return;aiRender(v,target)}
+  catch(e){if(my!==aiRun)return;$('#aiRes').innerHTML=`<p class="fb no">${esc(e.name==='AbortError'?'AI 太久沒有回應，再試一次。':e.name==='TypeError'?'連不上 AI，請確認網路。':e.message||'AI 出錯了，再試一次。')}</p>`}
+  b.disabled=false;b.textContent='🔬 AI 細聽：再聽一次'}
+function aiRender(v,target){const W=target.replace(/[’‘]/g,"'").match(/[A-Za-z']+/g)||[];
+  /* AI 給的字和字母一定要真的在題目裡，不然不顯示 */
+  const E=(Array.isArray(v.errors)?v.errors:[]).map(e=>{const w=W.find(x=>x.toLowerCase()===String(e.word||'').toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z']/g,'')),l=String(e.letters||'').toLowerCase(),k=w&&l?w.toLowerCase().indexOf(l):-1;return w&&k>=0?{...e,w,k,l}:null}).filter(Boolean).slice(0,3);
+  const S=x=>esc(String(x||'').slice(0,60));
+  $('#aiRes').innerHTML=(v.clear===false?'<p class="fb no">聽不清楚，靠近一點、大聲再唸一次。</p>':E.length?E.map(e=>`<div class="phx ai"><div class="pw en"><i>${esc(e.w.slice(0,e.k))}</i><i class="x">${esc(e.w.slice(e.k,e.k+e.l.length))}</i><i>${esc(e.w.slice(e.k+e.l.length))}</i></div><div class="pe">👉 要唸 <b>${S(e.want)}</b>，AI 聽到 ${S(e.got)}。</div><div class="pt">💡 ${S(e.tip)}</div></div>`).join(''):`<div class="phx ai"><div class="pe">🎉 ${S(v.good)||'每個音都很清楚！'}<br><span class="pt">AI 沒有聽到明顯唸錯的音。</span></div></div>`)
+    +`<p><button class="btn" id="aiMe" type="button">▶️ 聽我唸的</button> <button class="btn" id="aiT" type="button">🔊 聽老師唸</button></p><p class="note">AI 也可能聽錯，只當參考，不影響分數和點數。</p>`;
+  $('#aiMe').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}const u=URL.createObjectURL(aiWav),a=new Audio(u);a.onended=()=>URL.revokeObjectURL(u);a.play().catch(()=>{})};$('#aiT').onclick=()=>sayEn(target,true);
+  if(E[0])seq([[String(E[0].tip||'').slice(0,40),'zh-TW',1],[E[0].w,'en-US',.55]])}
+$('#aiGo').onclick=aiStart;
 
 /* ---------- 聽力測驗：聽句子選中文意思 ---------- */
 let LS=null;
