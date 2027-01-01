@@ -542,6 +542,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   .sub{padding:5px 10px}
   .sm{min-height:36px;font-size:15px;padding:3px 13px}
 }
+/* 測驗中：其他分頁、搜尋、上一頁先不能按；喝水、上廁所照常 */
+.examlock .mode:not([data-m=exam]),.examlock .gs,.examlock #backb,.examlock #sub,.examlock #ptBtn,.examlock #hwChip{opacity:.3;pointer-events:none}
 </style>
 </head>
 <body>
@@ -555,6 +557,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
     <button class="mode" role="tab" data-m="chinese"><span class="m-ic" aria-hidden="true">📖</span>國語</button>
     <button class="mode" role="tab" data-m="math"><span class="m-ic" aria-hidden="true">🔢</span>數學</button>
     <button class="mode" role="tab" data-m="english"><span class="m-ic" aria-hidden="true">🔤</span>英語</button>
+    <button class="mode" role="tab" data-m="exam"><span class="m-ic" aria-hidden="true">📝</span>測驗</button>
     <button class="mode" role="tab" data-m="points"><span class="m-ic" aria-hidden="true">🌟</span>加分項目</button>
     <button class="mode" role="tab" data-m="shop"><span class="m-ic" aria-hidden="true">🎁</span>兌換獎勵</button>
   </nav>
@@ -589,6 +592,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   <iframe id="f-zaoju" class="hidden" title="造句練習" allow="fullscreen; autoplay; microphone"></iframe>
   <iframe id="f-math" class="hidden" title="數學" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-english" class="hidden" title="英語" allow="fullscreen; autoplay; microphone"></iframe>
+  <iframe id="f-exam" class="hidden" title="測驗" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-points" class="hidden" title="點數" allow="fullscreen; autoplay"></iframe>
   <iframe id="f-shop" class="hidden" title="兌換獎勵" allow="fullscreen; autoplay"></iframe>
   <div class="ptpop" id="ptPop"></div>
@@ -730,11 +734,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 <script>
 {
 const $=s=>document.querySelector(s);
-const MODES=['today','review','homework','tang','zaoju','math','english','points','shop'],SRC={shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',tang:'tang.html',zaoju:'zj.html',math:'math.html',english:'eng.html',points:'points.html'};
+const MODES=['today','review','homework','tang','zaoju','math','english','exam','points','shop'],SRC={exam:'exam.html',shop:'points.html?v=shop',today:'today.html',review:'review.html',homework:'hw.html',tang:'tang.html',zaoju:'zj.html',math:'math.html',english:'eng.html',points:'points.html'};
 const GROUP={review:'chinese',homework:'chinese',tang:'chinese',zaoju:'chinese'};let lastZh='review';try{lastZh=localStorage.getItem('gyall.zh')||'review'}catch(e){}
 const BOOT=Date.now().toString(36);/* 每次打開都帶新網址，分頁內容一定是最新版，不會被瀏覽器舊檔卡住 */
 let cur=null;const hist=[];
-function setMode(m,fromBack){if(m==='chinese')m=lastZh;if(!MODES.includes(m))m='today';
+function setMode(m,fromBack){if(m==='chinese')m=lastZh;if(!MODES.includes(m))m='today';if(m!=='exam'&&window.gyExam&&gyExam.locked()){m='exam';fromBack=true;toast('測驗中，交卷以後才能離開喔')}
   if(GROUP[m]==='chinese'){lastZh=m;try{localStorage.setItem('gyall.zh',m)}catch(e){}}
   if(cur&&cur!==m&&!fromBack){hist.push(cur);if(hist.length>30)hist.shift()}cur=m;$('#backb').disabled=!canBack();
   const g=GROUP[m]||m;document.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-selected',b.dataset.m===g));$('#ptBtn')&&$('#ptBtn').setAttribute('aria-selected',m==='points');
@@ -751,6 +755,19 @@ setInterval(()=>{$('#backb').disabled=!canBack()},700);
 document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)setMode(b.dataset.m)});
 document.querySelector('#sub').addEventListener('click',e=>{const b=e.target.closest('.sm');if(b)setMode(b.dataset.m)});
 window.addEventListener('hashchange',()=>setMode(location.hash.slice(1)));
+/* ---------- 測驗：收家長派的考卷、作答時鎖住分頁、把成績傳回家長頁 ---------- */
+{const ld=(k,d)=>{try{const v=localStorage.getItem('exam.'+k);return v?JSON.parse(v):d}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem('exam.'+k,JSON.stringify(v));return true}catch(e){return false}};
+ /* 沒有限時的考卷最多鎖 3 小時，避免忘記交卷一直卡住 */
+ let lock=false;const calc=()=>{const r=ld('run',null);lock=!!(r&&r.lock&&Date.now()<(r.end||r.t0+108e5)+5000);document.body.classList.toggle('examlock',lock)};
+ const frame=()=>{try{const w=$('#f-exam').contentWindow;w&&w.examReload&&w.examReload()}catch(e){}};
+ let busy=false;async function flush(){const O=ld('out',[]);if(busy||!O.length||!window.gyFB||!gyFB.getUser())return;busy=true;const h=O[0];
+   try{await gyFB.sendCommand({type:'kid_exam',pid:h.id,self:h.self,title:h.title,doneAt:h.at,sec:h.sec,ok:h.ok,n:h.n,score:h.score,leave:h.leave,late:h.late,label:'女兒測驗成績',res:JSON.stringify(h.res)});sv('out',ld('out',[]).filter(x=>x.id!==h.id));
+     try{gyPush('exam','📝 測驗成績',`${h.title}：${h.score} 分（答對 ${h.ok}／${h.n} 題）`)}catch(e){}}catch(e){busy=false;return}busy=false;flush()}
+ window.gyExam={locked:()=>lock,changed(){calc();flush()},
+  receive(cmd){let p=null;try{p=JSON.parse(cmd.paper)}catch(e){}if(!p||!p.qs)return;const I=ld('in',[]);if(!I.some(x=>x.id===p.id)){I.push(p);if(!sv('in',I)){toast('平板儲存空間滿了，考卷存不下');return}}
+    frame();if(cmd.autoOpen!==false)setMode('exam');toast(`📝 爸爸媽媽派了考卷：${p.title}`);try{say(`爸爸媽媽派了考卷，${p.title}`)}catch(e){}},
+  cancel(cmd){const r=ld('run',null);sv('in',ld('in',[]).filter(x=>x.id!==cmd.pid));if(r&&r.p&&r.p.id===cmd.pid)try{localStorage.removeItem('exam.run')}catch(e){}calc();frame();toast(`🚫 爸爸媽媽收回了考卷：${cmd.title}`)}};
+ calc();setInterval(calc,5000);setInterval(flush,20000)}
 let saved='today';try{saved=JSON.parse(localStorage.getItem('gyall.mode'))||'today'}catch(e){}
 setMode(location.hash.slice(1)||saved);
 const gq=$('#gq'),ga=$('#ga');
@@ -799,7 +816,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
   if(ch)P.refresh();
  }catch(e){}},1500);
 /* ---------- 手機即時推播（ntfy） ---------- */
-{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0,eye:1,scr:1,away:1,law:1,book:1};
+{const PK='gy-push',EV={open:1,start:1,done:1,all:1,over:1,wc:1,redeem:1,act:1,water:0,eye:1,scr:1,away:1,law:1,book:1,exam:1};
  const cfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(PK)||'{}')||{}}catch(e){}c.ev=Object.assign({},EV,c.ev||{});if(c.on===undefined)c.on=true;c.server=(c.server||'https://ntfy.sh').replace(/\/+$/,'');return c};
  const hm=t=>{const d=new Date(t||Date.now());return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
  window.gyPush=async function(ev,title,msg,o={}){const c=cfg();if(!c.on||!c.topic||(ev!=='test'&&!c.ev[ev]))return false;
@@ -1405,7 +1422,7 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
     // 3. 監聽家長即時指令（語音／文字播報／派送網址）
     unsubCmd=fb.watchPendingCommands(cmds=>{
       cmds.forEach(cmd=>{
-        if(cmd.type==='kid_voice'||cmd.type==='kid_msg'||cmd.type==='kid_q'||cmd.type==='kid_zj')return;
+        if(cmd.type==='kid_voice'||cmd.type==='kid_msg'||cmd.type==='kid_q'||cmd.type==='kid_zj'||cmd.type==='kid_exam')return;
         if(handledCmds.has(cmd.id))return;
         handledCmds.add(cmd.id);
         fb.ackCommand(cmd.id).catch(()=>{});
@@ -1416,6 +1433,8 @@ setTimeout(async()=>{try{if(window.claude&&claude.use&&location.hostname.endsWit
           const lines=(cmd.marks||[]).map(m=>(m.ok?'✅ ':'✏️ ')+m.text+(m.fix?`\n　👉 ${m.fix}`:'')).join('\n');
           receiveAnswer({id:cmd.id,at:cmd.at,title:'爸爸媽媽批改你的造句了！',text:(cmd.comment?cmd.comment+'\n\n':'')+lines+(cmd.bonus>0?`\n\n🌟 爸媽加你 ${cmd.bonus} 點！`:''),audio:cmd.audio||null,mime:cmd.mime||null});
         }
+        else if(cmd.type==='exam')gyExam.receive(cmd);
+        else if(cmd.type==='cancel'&&cmd.pid)gyExam.cancel(cmd);
         else if(cmd.type==='answer')receiveAnswer(cmd);
         else if(cmd.type==='voice'&&cmd.audio)playVoiceOverlay(cmd);
         else if(cmd.type==='tts'&&cmd.text)playTtsOverlay(cmd);

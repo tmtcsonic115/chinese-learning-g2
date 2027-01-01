@@ -877,7 +877,7 @@ window.renderBreak=function(){const b=brkLine(TODAY);
   $('#brkList').innerHTML=b.list.length?b.list.slice().reverse().map((r,i)=>`<li>${r.t==='water'?'💧 喝水':'🚽 上廁所'}　${hm(r.s)}${r.t==='wc'?`–${hm(r.e)}（${msec(r.e-r.s)}）`:''} <button class="resend" data-bk="${b.list.length-1-i}" title="刪除這筆">刪除</button></li>`).join(''):'<li class="msg">今天還沒有登記。</li>';
   document.querySelectorAll('#brkList [data-bk]').forEach(x=>x.onclick=()=>{if(!confirm('刪除這筆登記？'))return;const o=BRK();(o[TODAY]||[]).splice(+x.dataset.bk,1);try{localStorage.setItem('hw-break',JSON.stringify(o))}catch(e){}renderBreak();try{parent.gyBreakCount&&parent.gyBreakCount()}catch(e){}})};
 renderBreak();setInterval(renderBreak,30000);
-{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水'],['eye','平板休息時間'],['scr','平板用超過時間'],['away','寫作業時離開作業監視器'],['law','看完每日規則'],['book','拍聯絡簿（附照片）']];
+{const P=()=>parent.gyPushCfg;const EVN=[['open','打開作業監視器'],['start','開始寫作業'],['done','寫完一項（附照片）'],['over','作業超時'],['wc','上廁所太久'],['redeem','兌換獎勵'],['act','練琴、運動結束'],['water','喝水'],['exam','測驗交卷'],['eye','平板休息時間'],['scr','平板用超過時間'],['away','寫作業時離開作業監視器'],['law','看完每日規則'],['book','拍聯絡簿（附照片）']];
  const rnd=()=>'gy-'+Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(36).padStart(2,'0')).join('').slice(0,12);
  try{const c=P().get();if(!c.topic){c.topic=rnd();P().set(c)}
   const draw=()=>{const c=P().get();$('#pOn').checked=c.on;$('#pTopic').value=c.topic||'';$('#pEv').innerHTML=EVN.map(([k,n])=>`<label><input type="checkbox" data-ev="${k}" ${c.ev[k]?'checked':''}>${n}</label>`).join('');

@@ -253,6 +253,13 @@ h1{font-size:clamp(24px,5vw,32px);margin:0;display:flex;align-items:center;gap:8
         </div>
       </section>
 
+      <!-- 出考題（國語、數學、英語自動出題，成績也在那一頁） -->
+      <section class="card">
+        <h2>📝 出考題給女兒</h2>
+        <p class="msg">選課次和單元就會自動出國語、數學、英語題目，也可以自己打題目。派到平板後，交卷馬上看得到分數和錯題。</p>
+        <a class="btn main" href="exam-make.html">出考題、看成績</a>
+      </section>
+
       <!-- 3. 派送任務網址與作業監視器功能 -->
       <section class="card">
         <h2>🚀 派送任務到平板</h2>
@@ -503,7 +510,7 @@ const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{if(!t)return '—';const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const mins=ms=>{if(ms==null)return '時間不明';const m=Math.max(1,Math.round((ms||0)/60000));return m<60?m+' 分鐘':Math.floor(m/60)+' 小時 '+(m%60)+' 分'};
 const SUBJ={國語:'#e04e2b',數學:'#d98200',生活:'#9a6a12',英語:'#d6457a',其他:'#a0622d'};
-const MODE_NAME={today:'今天作業',review:'國語生字複習',homework:'國語ㄋ本',tang:'國語唐詩作業',zaoju:'國語造句練習',math:'數學練習',english:'英語練習',points:'加分項目',shop:'兌換獎勵',task:'外部任務視窗'};
+const MODE_NAME={today:'今天作業',review:'國語生字複習',homework:'國語ㄋ本',tang:'國語唐詩作業',zaoju:'國語造句練習',math:'數學練習',english:'英語練習',exam:'測驗',points:'加分項目',shop:'兌換獎勵',task:'外部任務視窗'};
 
 function toast(t){
   const el=$('#toast');el.textContent=t;el.classList.add('on');
@@ -1073,10 +1080,12 @@ function renderCommands(list){
     return;
   }
   ul.innerHTML=list.slice(0,12).map(c=>{
-    const icon=c.type==='kid_zj'?'👧✍️':c.type==='zj_review'?'📝':c.type==='kid_q'?'👧📷':c.type==='answer'?'💡':c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
-    const label=c.type==='kid_zj'?`女兒造句 ${(c.items||[]).length} 句${c.answered?`（已批改：${c.answerText||''}）`:''}`:c.type==='zj_review'?`批改造句${c.bonus?`（加 ${c.bonus} 點）`:''}`:c.type==='kid_q'?`女兒問題目${c.answered?`（已回答：${c.answerText||''}）`:''}`:c.type==='answer'?`回答題目：${c.text||(c.audio?'語音回答':'圖片回答')}`:c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
+    const icon=c.type==='kid_exam'||c.type==='exam'?'📝':c.type==='kid_zj'?'👧✍️':c.type==='zj_review'?'📝':c.type==='kid_q'?'👧📷':c.type==='answer'?'💡':c.type==='cancel'?'🚫':c.type==='kid_voice'?'👧🎙️':c.type==='kid_msg'?'👧💬':c.type==='voice'?'🎙️':c.type==='tts'?'🔊':'🔗';
+    const label=c.type==='kid_exam'?`女兒測驗成績：${c.title} ${c.score} 分`:c.type==='exam'?`派考卷：${c.title}${c.canceled?'（已收回）':''}`:c.type==='kid_zj'?`女兒造句 ${(c.items||[]).length} 句${c.answered?`（已批改：${c.answerText||''}）`:''}`:c.type==='zj_review'?`批改造句${c.bonus?`（加 ${c.bonus} 點）`:''}`:c.type==='kid_q'?`女兒問題目${c.answered?`（已回答：${c.answerText||''}）`:''}`:c.type==='answer'?`回答題目：${c.text||(c.audio?'語音回答':'圖片回答')}`:c.type==='cancel'?`取消任務：${c.title}`:c.type==='kid_voice'?`女兒語音（${c.duration||'?'} 秒）`:c.type==='kid_msg'?`女兒訊息：${c.text}`:c.type==='voice'?`家長語音（${c.duration||'?'} 秒）`:c.type==='tts'?`文字播報：${c.text}`:`派送任務：${c.title}`;
     let badge;
-    if(c.type==='kid_q'||c.type==='kid_zj'){
+    if(c.type==='kid_exam'){
+      badge=`<a class="badge ok" href="exam-make.html">看錯題</a>`;
+    }else if(c.type==='kid_q'||c.type==='kid_zj'){
       badge=c.answered?`<span class="badge ok">✓ 已回答 ${hm(c.answeredAt)}</span>`:`<span class="badge wait">✍️ 待回答</span>`;
     }else if(c.type==='kid_voice'||c.type==='kid_msg'){
       badge=c.audioCleared?`<span class="badge ok">✓ 家長已聽並清除音檔 ${hm(c.playedAt||c.ackAt)}</span>`:c.ack?`<span class="badge ok">✓ 家長已讀 ${hm(c.ackAt)}</span>`:`<span class="badge wait">🔔 待家長收聽</span>`;

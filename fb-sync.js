@@ -355,6 +355,16 @@ export function watchKidQuestions(cb, onErr) {
   }, (err) => { console.warn('watchKidQuestions error:', err); if (onErr) onErr(err); });
 }
 
+// 某一類指令的全部紀錄（測驗：exam 派出的考卷、kid_exam 交回的成績）
+export function watchType(type, cb, onErr) {
+  return onSnapshot(query(commandsColRef(), where('type', '==', type)), (snap) => {
+    const list = [];
+    snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (b.at || 0) - (a.at || 0));
+    cb(list);
+  }, (err) => { console.warn('watchType error:', err); if (onErr) onErr(err); });
+}
+
 // 家長手動刪除問題照片（永久刪除；提問與回答的文字紀錄保留）
 export async function deleteQuestionPhoto(cmdId, extra) {
   if (!currentUser) throw new Error('請先登入 Google 帳號');
@@ -467,6 +477,7 @@ export async function startWavRecorder() {
 
 // 掛載到全域方便非 module 腳本（如 index.html / today.html）直接存取
 window.gyFB = {
+  watchType,
   FIREBASE_CONFIG,
   onUser,
   getUser,

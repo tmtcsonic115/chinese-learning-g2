@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出考題｜家長監控台</title>
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet">
+<script type="module" src="fb-sync.js?v=21"></script>
+<style>
+:root{color-scheme:light;--bg:#ffe9d2;--paper:#fffaf3;--ink:#3b2418;--soft:#86624c;--line:#f2cfae;--red:#e04e2b;--sun:#ffc845;--ok:#2f7d32;--bad:#c62f2f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "LXGW WenKai TC","PingFang TC","Noto Sans TC",sans-serif;padding-bottom:110px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hidden{display:none!important}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:16px;flex-wrap:wrap}h1{font-size:28px;margin:0;flex:1}
+h2{font-size:21px;margin:0 0 8px}h3{font-size:17px;margin:14px 0 6px}
+.card{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+.btn{min-height:46px;padding:6px 16px;border-radius:12px;border:2px solid var(--ink);background:var(--paper);font-weight:700;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}.btn.soft{border-color:var(--line);font-weight:400}.btn[disabled]{opacity:.45;cursor:default}
+.msg{color:var(--soft);font-size:15px;margin:4px 0}.err{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:4px 14px;border-radius:22px;border:2px solid var(--line);background:#fff}.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.sj{border-top:1.5px solid var(--line);padding:12px 0}.sj:first-of-type{border-top:0;padding-top:0}
+.sjh{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}.sjh b{font-size:20px}
+.num{display:inline-flex;align-items:center;gap:6px}.num button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:20px}.num output{min-width:3.4em;text-align:center;font-weight:700}
+.sub{margin:6px 0 2px;padding-left:12px;border-left:3px solid var(--line)}
+select,input[type=text],textarea{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}textarea{min-height:120px;resize:vertical}
+.ql{display:grid;gap:10px;margin:0;padding:0;list-style:none}.ql li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px}.ql li.off{opacity:.45}
+.ql input{width:26px;height:26px;accent-color:var(--red);margin:2px 0}.ql .t{font-size:18px;font-weight:700}.ql .op{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}.ql .op .r{color:var(--ok);font-weight:700}.ql svg{max-height:110px;width:auto!important}.ql .clock{width:110px!important;height:110px!important}.ql .plate{transform:scale(.8)}
+.opt{display:grid;gap:12px}@media(min-width:700px){.opt{grid-template-columns:1fr 1fr}}
+label.ck{display:flex;gap:10px;align-items:flex-start;min-height:44px}label.ck input{width:24px;height:24px;accent-color:var(--red);flex:none}
+.dock{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:2px solid var(--line);padding:10px 0;z-index:5}.dock .wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dock span{flex:1;min-width:120px}
+details.rs{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin:8px 0}details.rs summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;min-height:32px;align-items:center}.rs b.s{font-size:22px;color:var(--red)}
+.rs ol{padding-left:1.6em;margin:8px 0}.rs li{margin-bottom:8px}.rs .y{color:var(--bad)}.rs .a{color:var(--ok)}
+.weak{display:grid;gap:6px}.weak div{display:grid;grid-template-columns:minmax(0,1fr) 90px 88px;gap:10px;align-items:center}.weak i{display:block;height:12px;border-radius:6px;background:var(--line);overflow:hidden}.weak i::before{content:"";display:block;height:100%;width:var(--w);background:var(--red)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;max-width:90vw;z-index:9}
+@media(max-width:520px){.ql li{grid-template-columns:30px minmax(0,1fr)}.ql li>.btn{grid-column:2;justify-self:start}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="btn soft" href="parent.html">← 家長監控台</a><h1>出考題</h1></div></header>
+<main class="wrap">
+  <p class="card err hidden" id="login">還沒有登入，可以出題和列印，但不能派到平板。請先到<a href="parent.html">家長監控台</a>登入 Google 帳號，再回來這一頁。</p>
+
+  <section class="card"><h2>1. 選科目和範圍</h2><div id="sub"></div>
+    <button class="btn main" id="mk" style="margin-top:10px">出題</button> <span class="msg" id="mkMsg" role="status"></span></section>
+
+  <section class="card hidden" id="pvw"><h2>2. 檢查題目</h2><p class="msg">不要的題目取消勾選，或按「換一題」。</p><ul class="ql" id="ql"></ul></section>
+
+  <section class="card hidden" id="set"><h2>3. 考卷設定</h2><div class="opt">
+    <div><h3 style="margin-top:0">考卷名稱</h3><input type="text" id="ttl" maxlength="40"></div>
+    <div><h3 style="margin-top:0">作答時間</h3><div class="chips" id="min"></div></div></div>
+    <label class="ck" style="margin-top:12px"><input type="checkbox" id="lock" checked><span>作答時鎖住其他分頁，交卷或時間到才能離開</span></label>
+    <label class="ck"><input type="checkbox" id="auto" checked><span>平板收到後馬上跳到測驗畫面</span></label>
+    <label class="ck"><input type="checkbox" id="shuf" checked><span>題目順序打散，各科混在一起</span></label>
+    <h3>紙本考卷</h3><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="size" style="width:auto" aria-label="紙張大小"><option value="A4">A4</option><option value="B4">B4</option><option value="B3">B3</option></select><label class="ck" style="align-items:center"><input type="checkbox" id="key" checked><span>附答案頁</span></label><button class="btn" id="prt">列印</button></div>
+    <p class="msg">國語印出來會改成寫國字、寫注音；英語聽力題不會印。</p></section>
+
+  <section class="card"><h2>成績</h2><div id="sent"></div><div id="rs"><p class="msg">登入後，這裡會顯示她交回來的考卷。</p></div></section>
+  <section class="card hidden" id="wk"><h2>比較弱的地方</h2><p class="msg">根據已收到的成績，答錯率高的排前面。</p><div class="weak" id="wl"></div><button class="btn main" id="wkGo" style="margin-top:12px">用這些弱點出一張 10 題的考卷</button></section>
+</main>
+<div class="dock hidden" id="dock"><div class="wrap"><span id="cnt"></span><button class="btn" id="try">我先試做</button><button class="btn main" id="send">派到平板</button></div></div>
+<div id="toast" class="hidden" role="status"></div>
+
+<script src="exam-core.js?v=2"></script>
+<script src="exam-math100.js?v=1"></script>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{esc,SUBJ,ld,sv,mix,ansText,strip}=EX;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hidden'),3800)}
+/* ---------- 選範圍 ---------- */
+const S=Object.assign({zh:{n:10,r:[],t:['zy','wz','sim','poly'],file:'data.json'},ma:{n:10,r:[],t:[]},mb:{n:10,r:[],t:[]},en:{n:10,r:[],t:['e2c','c2e','lis','sp']},my:{n:0,txt:''},on:{zh:true,ma:true,mb:true,en:true}},ld('mk',{}));
+const SC={},ER={};let GR=[{file:'data.json',name:'115 二上（康軒）'}];
+const keep=()=>sv('mk',S);
+const chip=(v,t,on,k)=>`<button type="button" class="chip" data-${k}="${esc(v)}" aria-pressed="${!!on}">${esc(t)}</button>`;
+function drawSub(){$('#sub').innerHTML=['zh','ma','mb','en'].map(s=>{const x=S[s],L=SC[s];let h=`<div class="sj" data-s="${s}"><div class="sjh"><button type="button" class="chip" data-on aria-pressed="${!!S.on[s]}"><b>${SUBJ[s][1]} ${SUBJ[s][0]}</b></button>${S.on[s]?`<span class="num"><button type="button" data-d="-5" aria-label="減少題數">−</button><output>${x.n} 題</output><button type="button" data-d="5" aria-label="增加題數">＋</button></span>`:''}</div>`;
+    if(S.on[s]){if(s==='zh'&&GR.length>1)h+=`<h3>學期</h3><select data-file aria-label="學期">${GR.map(g=>`<option value="${esc(g.file)}" ${g.file===x.file?'selected':''}>${esc(g.name)}</option>`).join('')}</select>`;
+      h+=`<h3>${s==='zh'?'課次':'單元'}（可以選很多個）</h3>`+(ER[s]?`<p class="msg err">資料讀不到。<button type="button" class="btn soft" data-re>再試一次</button></p>`:!L?'<p class="msg">讀取中…</p>':`<div class="chips">${L.map(l=>chip(l.id,l.name,x.r.includes(l.id),'r')).join('')}</div>`);
+      if(s[0]==='m'&&L)L.filter(u=>x.r.includes(u.id)).forEach(u=>h+=`<div class="sub"><div class="msg">${esc(u.name)}：只考其中幾${s==='mb'?'回':'小節'}就點掉其他的</div><div class="chips">${u.sub.map(z=>chip(z.id,z.name,!x.t.includes(z.id),'x')).join('')}</div></div>`);
+      if(s[0]!=='m')h+=`<h3>題型</h3><div class="chips">${Object.entries(EX.types(s)).map(([k,t])=>chip(k,t,x.t.includes(k),'t')).join('')}</div>`}
+    return h+'</div>'}).join('')+`<div class="sj" data-s="my"><div class="sjh"><b>${SUBJ.my[1]} ${SUBJ.my[0]}</b></div><p class="msg">一行一題，用「｜」或「|」隔開：題目｜正確答案｜其他選項。沒有寫其他選項就是填空題。</p><textarea id="my" aria-label="自己出的題" placeholder="小明有 20 元，買一枝 8 元的鉛筆，剩下幾元？｜12&#10;「蘋果」的英文是哪一個？｜apple｜banana｜orange">${esc(S.my.txt)}</textarea></div>`}
+async function load(s){ER[s]=0;SC[s]=null;const f=S.zh.file;try{const L=await EX.scopes(s,f);if(s==='zh'&&f!==S.zh.file)return;SC[s]=L;S[s].r=S[s].r.filter(r=>L.some(l=>l.id===r))}catch(e){ER[s]=1}drawKeep()}
+/* 重畫時不要蓋掉正在打的字 */
+function drawKeep(){const a=document.activeElement,on=a&&a.id==='my',p=on?a.selectionStart:0;drawSub();if(on){const t=$('#my');t.focus({preventScroll:true});t.setSelectionRange(p,p)}}
+$('#sub').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.closest('.sj').dataset.s,x=S[s],d=b.dataset,tg=(k,v)=>x[k]=x[k].includes(v)?x[k].filter(y=>y!==v):[...x[k],v];
+  if('on' in d)S.on[s]=!S.on[s];else if(d.d)x.n=Math.max(5,Math.min(50,x.n+ +d.d));else if(d.r)tg('r',d.r);else if(d.t)tg('t',d.t);else if(d.x)tg('t',d.x);else if('re' in d){load(s);return drawSub()}keep();drawSub()});
+$('#sub').addEventListener('change',e=>{if('file' in e.target.dataset){S.zh.file=e.target.value;S.zh.r=[];keep();load('zh');drawSub()}});
+$('#sub').addEventListener('input',e=>{if(e.target.id==='my'){S.my.txt=e.target.value;keep()}});
+function sources(s){const x=S[s];if(s==='zh')return x.r.flatMap(r=>x.t.map(t=>`zh|${x.file}|${r}|${t}`));if(s==='en')return x.r.flatMap(r=>x.t.map(t=>`en|${r}|${t}`));
+  return (SC[s]||[]).filter(u=>x.r.includes(u.id)).flatMap(u=>u.sub.filter(z=>!x.t.includes(z.id)).map(z=>s+'|'+z.id))}
+
+/* ---------- 出題、預覽 ---------- */
+let Q=[],edited=false;
+async function build(list,title){const b=$('#mk');b.disabled=true;$('#mkMsg').className='msg';$('#mkMsg').textContent='出題中…';const out=[],used=new Set(),short=[];
+  try{for(const [s,gs,n] of list){const L=await EX.gen(gs,n,used);if(L.length<n)short.push(`${SUBJ[s]?SUBJ[s][0]:'弱點'}只出得了 ${L.length} 題，多選一些範圍或題型就能出更多`);out.push(...L)}
+    const M=EX.parseMine(S.my.txt);if(!title)out.push(...M.ok);if(!title&&M.bad.length)short.push(`自己出的題第 ${M.bad.join('、')} 行少了答案，沒有放進來`);
+    if(!out.length)throw new Error('沒有題目，請先選課次或單元、題型。');Q=out.map(q=>({q,on:true}));
+    const d=new Date();if(!edited||title)$('#ttl').value=(title||([...new Set(out.map(q=>q.s))].filter(s=>s!=='my').map(s=>SUBJ[s][0]).join('、')||'綜合')+'測驗')+` ${d.getMonth()+1}/${d.getDate()}`;
+    $('#mkMsg').textContent=short.length?short.join('；')+'。':'';list_();$('#pvw').scrollIntoView({behavior:'smooth'})}
+  catch(e){$('#mkMsg').className='msg err';$('#mkMsg').textContent=/沒有題目/.test(e.message)?e.message:'題目資料讀不到，請檢查網路後再按一次。'}b.disabled=false}
+$('#mk').onclick=()=>{const L=['zh','ma','mb','en'].filter(s=>S.on[s]).map(s=>[s,sources(s),S[s].n]).filter(x=>x[1].length);build(L)};
+$('#ttl').oninput=()=>edited=true;
+const qh=({q,on},i)=>`<li class="${on?'':'off'}"><input type="checkbox" data-c="${i}" ${on?'checked':''} aria-label="要這一題"><div><div class="t qx">${q.q}</div>${q.pic?`<div class="qx">${q.pic}</div>`:''}<div class="op qx">${q.t==='pick'?q.opts.map((o,k)=>`<span class="${k===q.a?'r':''}">${k===q.a?'✓ ':''}${o}</span>`).join(''):`<span class="r">✓ ${esc(ansText(q))}</span>`}</div><div class="msg">${esc([SUBJ[q.s][0],q.unit,q.en&&q.auto?'唸出：'+q.en:''].filter(Boolean).join('，'))}</div></div>${q.g?`<button type="button" class="btn soft" data-w="${i}">換一題</button>`:''}</li>`;
+function list_(){$('#ql').innerHTML=Q.map(qh).join('');['#pvw','#set','#dock'].forEach(x=>$(x).classList.toggle('hidden',!Q.length));count()}
+const picked=()=>Q.filter(x=>x.on).map(x=>x.q);
+function count(){const n=picked().length;$('#cnt').textContent=`已選 ${n} 題`;['#send','#try','#prt'].forEach(x=>$(x).disabled=!n)}
+$('#ql').addEventListener('change',e=>{const c=e.target.dataset.c;if(c!=null){Q[c].on=e.target.checked;e.target.closest('li').classList.toggle('off',!Q[c].on);count()}});
+$('#ql').addEventListener('click',async e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w;b.disabled=true;const o=Q[i],L=await EX.gen([o.q.g],1,new Set(Q.map(x=>EX.keyOf(x.q)))).catch(()=>[]);if(Q[i]!==o)return;if(!L.length){b.disabled=false;return toast('這個範圍的這種題目已經用完了，可以取消勾選。')}Q[i]={q:L[0],on:true};b.closest('li').outerHTML=qh(Q[i],i);count()});
+
+/* ---------- 設定、派送 ---------- */
+let MIN=0;function mins(){$('#min').innerHTML=[[0,'不限'],[10,'10 分'],[20,'20 分'],[30,'30 分'],[40,'40 分']].map(([v,t])=>chip(v,t,v===MIN,'m')).join('')}mins();$('#min').onclick=e=>{const b=e.target.closest('[data-m]');if(b){MIN=+b.dataset.m;mins()}};
+function paper(){let qs=picked();if($('#shuf').checked)qs=mix(qs);return {id:EX.id(),title:$('#ttl').value.trim()||'測驗',min:MIN,lock:$('#lock').checked,qs:qs.map(q=>{const {w,noprint,k,...r}=q;return r})}}
+$('#try').onclick=()=>{const p=paper();p.lock=false;if(!sv('pv.in',[p]))return toast('這台裝置的儲存空間滿了，無法試做。');sv('pv.run',null);window.open('exam.html?preview=1','_blank')};
+$('#prt').onclick=()=>{const p={title:$('#ttl').value.trim()||'測驗',qs:picked()},w=window.open('','_blank');if(!w)return toast('瀏覽器擋住了列印視窗，請允許彈出視窗後再按一次。');w.document.write(EX.printHTML(p,$('#size').value,$('#key').checked));w.document.close();setTimeout(()=>w.print(),600)};
+const fb=()=>window.gyFB,user=()=>fb()&&fb().getUser();
+$('#send').onclick=async()=>{if(!user())return toast('請先到家長監控台登入 Google 帳號。');const p=paper(),js=JSON.stringify(p);if(new Blob([js]).size>900000)return toast('圖片題太多，考卷太大了。請減少一些題目再派。');
+  const b=$('#send');b.disabled=true;try{await fb().sendCommand({type:'exam',title:p.title,pid:p.id,n:p.qs.length,min:p.min,autoOpen:$('#auto').checked,paper:js});toast(`「${p.title}」已派到平板。`)}catch(e){toast('派送失敗：'+(/permission/.test(e.code||'')?'這個帳號沒有權限。':'請檢查網路後再試一次。'))}b.disabled=false;count()};
+
+/* ---------- 成績 ---------- */
+const hm=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+let SENT=[],RES=[];const res=c=>{if(!c._r)try{c._r=JSON.parse(c.res||'[]')}catch(e){c._r=[]}return c._r};
+function drawRes(){const done=new Set(RES.map(r=>r.pid)),W=SENT.filter(c=>!c.canceled&&!done.has(c.pid));
+  $('#sent').innerHTML=W.slice(0,10).map(c=>`<div class="sjh" style="padding:6px 0"><span><b style="font-size:17px">${esc(c.title)}</b><br><span class="msg">${hm(c.at)}，${c.ack?'平板已收到，還沒交卷':'等平板上線接收'}</span></span><button class="btn soft" data-x="${esc(c.id)}">收回</button></div>`).join('');
+  $('#rs').innerHTML=RES.length?RES.slice(0,30).map(c=>{const R=res(c),B=R.filter(x=>!x.ok);return `<details class="rs" data-id="${esc(c.id)}"><summary><span>${esc(c.title)}<br><span class="msg">${hm(c.at)}，答對 ${c.ok}／${c.n} 題，${Math.floor(c.sec/60)} 分 ${c.sec%60} 秒${c.late?'，時間到自動交卷':''}${c.leave?`，中途離開畫面 ${c.leave} 次`:''}</span></span><b class="s">${c.score} 分</b></summary>${B.length?`<ol>${B.map(x=>`<li>${esc(x.q)}<br><span class="y">她寫的：${esc(x.y)}</span>　<span class="a">正確答案：${esc(x.a)}</span></li>`).join('')}</ol>`:'<p class="msg">全部答對。</p>'}</details>`}).join(''):'<p class="msg">還沒有成績。派出考卷、她交卷後就會出現在這裡。</p>';
+  /* 弱點：同一種題目來源的答錯率；最近 15 張 */
+  const G={};RES.slice(0,15).forEach(c=>res(c).forEach(x=>{if(!x.g)return;const o=G[x.g]=G[x.g]||{g:x.g,n:0,w:0,s:x.s,u:x.unit};o.n++;if(!x.ok)o.w++;if(x.s[0]==='m'&&x.s!=='my')o.t=x.tag+(/h$/.test(x.g)?'（進階）':'')}));
+  WK=Object.values(G).filter(o=>o.w).sort((a,b)=>b.w/b.n-a.w/a.n||b.w-a.w).slice(0,8);$('#wk').classList.toggle('hidden',!WK.length);
+  $('#wl').innerHTML=WK.map(o=>{const t=o.t||EX.types(o.s)[o.g.split('|').pop()]||'';return `<div><span>${esc([SUBJ[o.s][0],o.u,t].filter(Boolean).join('　'))}</span><i style="--w:${Math.round(o.w/o.n*100)}%"></i><span class="msg">錯 ${o.w}／${o.n} 題</span></div>`}).join('')}
+let WK=[];$('#wkGo').onclick=()=>build([['',WK.map(o=>o.g),10]],'弱點加強');
+$('#sent').onclick=async e=>{const b=e.target.closest('[data-x]');if(!b)return;const c=SENT.find(x=>x.id===b.dataset.x);b.disabled=true;try{await fb().cancelCommand(c.id);if(c.ack)await fb().sendCommand({type:'cancel',ref:c.id,pid:c.pid,title:c.title});toast(`已收回「${c.title}」。`)}catch(err){b.disabled=false;toast('收回失敗，請檢查網路後再試一次。')}};
+let un=[];function boot(){if(!fb())return setTimeout(boot,300);fb().onUser(u=>{un.forEach(f=>f());un=[];$('#login').classList.toggle('hidden',!!u);if(!u)return;const bad=()=>{$('#rs').innerHTML='<p class="msg err">成績讀不到，請重新整理這一頁。</p>'};
+  un.push(fb().watchType('exam',L=>{SENT=L;drawRes()},bad),fb().watchType('kid_exam',L=>{const open=new Set($$('details.rs[open]').map(d=>d.dataset.id));RES=L;drawRes();$$('details.rs').forEach(d=>{if(open.has(d.dataset.id))d.open=true});L.filter(c=>!c.ack).slice(0,20).forEach(c=>fb().ackCommand(c.id).catch(()=>{}))},bad))})}
+setTimeout(()=>{if(!user())$('#login').classList.remove('hidden')},5000);boot();
+drawSub();['zh','ma','mb','en'].forEach(load);EX.grades().then(g=>{GR=g;drawKeep()});
+</script>
+</body>
+</html>
